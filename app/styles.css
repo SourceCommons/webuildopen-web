@@ -1939,7 +1939,64 @@ body:has(.zoom[open]) { overflow: hidden; }
 .linking .suggested { box-shadow: 0 5px 14px rgb(10 25 50 / 12%); max-height: 45dvh; overflow: auto; }
 .linking [hidden], .linking [role=status]:empty { display: none; }
 .linking .action > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-.item-text pre, .item-more pre { max-width: 100%; overflow-x: auto; }
+main pre { max-width: 100%; overflow-x: auto; }
+main code {
+	font: 0.9em/1.5 ui-monospace, monospace;
+	background: var(--field);
+	padding: 0.1em 0.25em;
+}
+main pre code { display: block; padding: 12px; min-width: max-content; }
+main blockquote {
+	margin: 12px 0;
+	border-inline-start: 3px solid var(--rule);
+	padding-inline-start: 14px;
+	color: var(--soft);
+}
+main blockquote > :first-child { margin-top: 0; }
+main blockquote > :last-child { margin-bottom: 0; }
+.messages > li, .message-foot > details, .list > li { min-width: 0; overflow-wrap: anywhere; }
+
+@supports (field-sizing: content) {
+	.wanting textarea[data-markdown] {
+		field-sizing: content;
+		min-height: 68px;
+		max-height: 50vh;
+	}
+}
+
+.format {
+	display: flex;
+	flex-wrap: wrap;
+	margin-bottom: -6px;
+	background: var(--field);
+	border: 1px solid var(--second);
+	border-bottom: 0;
+}
+.format button {
+	display: grid;
+	place-items: center;
+	width: min(44px, 14.28%);
+	min-height: var(--touch);
+	border: 0;
+	padding: 0;
+	font-size: 17px;
+}
+.format button:focus-visible { z-index: 1; }
+[data-format=bold] { font-weight: 800; }
+[data-format=italic] { font-style: italic; }
+[data-format=strike] { text-decoration: line-through; }
+[data-format=underline] { text-decoration: underline; }
+.format [data-format=quote] { font: 700 30px/1 Georgia, serif; padding-top: 9px; }
+[data-format=link]::before, [data-format=link]::after {
+	content: "";
+	grid-area: 1 / 1;
+	transform: rotate(-42deg) translateX(-5px);
+	width: 10px;
+	height: 5px;
+	border: 2px solid currentColor;
+	border-radius: 8px;
+}
+[data-format=link]::after { transform: rotate(-42deg) translateX(5px); }
 .list .task { list-style: none; margin-left: -20px; }
 .list .list { margin-block: 8px; }
 

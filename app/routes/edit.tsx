@@ -1,6 +1,6 @@
 import { data, redirect } from "react-router";
 import { z } from "zod";
-import { CommunityField, ErrorText, Field } from "~/components/forms";
+import { CommunityField, ErrorText, Field, RequestFields } from "~/components/forms";
 import { LinkForm } from "~/components/link-form";
 import { ImageField } from "~/components/item-image";
 import { ItemTabs } from "~/components/item-tabs";
@@ -160,7 +160,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const parsed = parseForm(
 		z.object({
 			title: line(limits.title, "error.title.required"),
-			summary: line(limits.summary, "error.summary.required"),
+			summary: paragraphs(limits.summary, "error.summary.required"),
 			body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField),
 			spaces: spaceNames, url: address(limits), license: line(limits.license),
 		}),
@@ -282,7 +282,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 			<ItemTabs tabs={tabs} current="edit" />
 			<h1 className="visually-hidden">{page.title}</h1>
 			{state === "pending" && <p>{t("edit.to_translate", note)}</p>}
-			<form method="post" encType={loaderData.canIllustrate ? "multipart/form-data" : undefined} className="stack wide editor edit-page">
+			<form method="post" encType={loaderData.canIllustrate ? "multipart/form-data" : undefined} className={missing ? "stack wide editor edit-page wanting" : "stack wide editor edit-page"}>
 				<CsrfField />
 				<input type="hidden" name="intent" value="text" />
 				<input type="hidden" name="shown" value={failed?.values.shown ?? shown} />
@@ -294,12 +294,17 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						{failed.errors.rest && <p>{t("edit.partly")}</p>}
 					</div>
 				)}
-				{field("title", limits.title, 1)}
-				{loaderData.canIllustrate && <ImageField current={loaderData.image} error={failed?.errors.image} reselect={failed?.reselect} />}
-				{field("summary", limits.summary, 3)}
-				{field("body", limits.body, 6)}
-				{missing || isProject || fields.already ? field("already", limits.listField, 3) : <input type="hidden" name="already" value="" />}
-				{missing || isProject || fields.todo ? field("todo", limits.listField, 4) : <input type="hidden" name="todo" value="" />}
+				{missing ? (
+					<RequestFields values={{ ...fields, ...failed?.values }} errors={failed?.errors ?? {}} limits={limits}
+						lang={textLang === lang ? undefined : textLang} />
+				) : <>
+					{field("title", limits.title, 1)}
+					{loaderData.canIllustrate && <ImageField current={loaderData.image} error={failed?.errors.image} reselect={failed?.reselect} />}
+					{field("summary", limits.summary, 3)}
+					{field("body", limits.body, 6)}
+					{isProject || fields.already ? field("already", limits.listField, 3) : <input type="hidden" name="already" value="" />}
+					{isProject || fields.todo ? field("todo", limits.listField, 4) : <input type="hidden" name="todo" value="" />}
+				</>}
 				{current && (
 					<>
 						<Field

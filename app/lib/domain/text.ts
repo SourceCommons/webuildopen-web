@@ -108,6 +108,8 @@ export function shorten(text: string, max: number): string {
 
 /** A line written after "which is used to" becomes a sentence of its own. */
 export function toSentence(text: string, max: number): string {
+	// Punctuation added after Markdown can break a fence or change an address.
+	if (/[\n*_`~[\]<>]|\+\+|https:\/\//.test(text)) return text;
 	const line = capitalize(text);
 	return !line || line.length >= max || /[\p{P}\p{Lo}]$/u.test(line) ? line : `${line}.`;
 }

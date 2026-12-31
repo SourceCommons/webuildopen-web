@@ -11,7 +11,7 @@ import { createLiveImporter } from "~/lib/importer/live";
 import { emptyDemoState } from "~/lib/session/demo-state";
 import { Session } from "~/lib/session/session";
 import { seal, unseal } from "~/lib/session/signed-cookie";
-import { toParagraphs } from "~/lib/views/rich-text";
+import { resolve } from "~/lib/views/rich-text";
 
 const SECRET = "a".repeat(40);
 const problems = (env: object) => {
@@ -179,15 +179,15 @@ describe("requests", () => {
 		expect(policy).toContain("default-src 'none'");
 		expect(policy).not.toMatch(/unsafe/);
 		expect(policy.split("; ").find(part => part.startsWith("script-src"))).toBe(
-			"script-src " + ["copy", "live", "audience", "editor", "paste", "relations", "drafts"].map((name) =>
-				`'sha256-${createHash("sha256").update(readFileSync(`app/components/${name}.js`)).digest("base64")}'`,
-			).join(" ") + " 'sha256-" + createHash("sha256").update(readFileSync("public/mentions.js")).digest("base64") + "'",
+			"script-src " + ["copy", "live", "audience", "editor", "paste", "relations", "drafts", "format", "mentions"].map((name) =>
+				`'sha256-${createHash("sha256").update(readFileSync(["format", "mentions"].includes(name) ? `public/${name}.js` : `app/components/${name}.js`)).digest("base64")}'`,
+			).join(" "),
 		);
 	});
 });
 
 describe("contributions", () => {
-	const kinds = (text: string) => toParagraphs(text, () => undefined).flat().map((part) => part.kind);
+	const kinds = (text: string) => resolve(text, () => undefined).map((part) => part.kind);
 
 	it("only turn https addresses into links", () => {
 		expect(kinds("voir https://example.org/a.")).toEqual(["text", "url", "text"]);
@@ -196,7 +196,7 @@ describe("contributions", () => {
 	});
 
 	it("show an unknown [[name]] as plain text", () => {
-		expect(toParagraphs("avec [[Inconnu]]", () => undefined)[0]).toContainEqual({ kind: "text", text: "Inconnu" });
+		expect(resolve("avec [[Inconnu]]", () => undefined)).toContainEqual({ kind: "text", text: "Inconnu" });
 	});
 });
 

@@ -1,10 +1,11 @@
+import type { TextLimits } from "~/lib/domain/limits";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import type { FormErrors } from "~/lib/http/forms";
 import { pagePath } from "~/lib/i18n/paths";
 import { ADD_KINDS, type AddKind } from "~/lib/views/addition";
 import type { ItemRef } from "~/lib/views/present";
 import { EditorScript, ProjectField } from "./suggestions";
-import { CommunityField, ErrorText, Field, LanguageField } from "./forms";
+import { CommunityField, ErrorText, Field, LanguageField, RequestFields } from "./forms";
 import { ImageField } from "./item-image";
 import { ItemSeries } from "./items";
 import { CsrfField, Rich, TextToCopy, useShell, useTexts } from "./shell";
@@ -31,7 +32,7 @@ interface AddFormProps {
 	spaceIds: Record<string, string>;
 	projects: ItemRef[];
 	repositories: { name: string; url: string }[];
-	limits: { title: number; summary: number; url: number; license: number };
+	limits: TextLimits;
 }
 
 /** One address for importing and publishing. Only clicking the grey suggestion accepts it. */
@@ -80,6 +81,7 @@ export function AddForm(props: AddFormProps) {
 	const takesRepository = kind === "project" || kind === "resource";
 	const isRequest = kind === "missing";
 	const user = useShell()?.user;
+	const focusTitle = !values.title && !Object.keys(errors).length;
 	return (
 		<>
 			<h1>{t(`add.link.${kind}`)}</h1>
@@ -118,16 +120,14 @@ export function AddForm(props: AddFormProps) {
 				{takesRepository && <AddressField {...props} />}
 				<input type="hidden" name="kind" value={kind} />
 				{kind === "project" && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
-				<Field
-					id="title" name="title" rows={1} {...{ autoFocus: !values.title && !Object.keys(errors).length }} maxLength={limits.title} required error={errors.title} defaultValue={values.title}
-					label={t(isRequest ? "add.title.missing" : "add.title.default")}
-					hint={isRequest ? t("add.title.missing_hint") : undefined}
-				/>
-				<Field
-					id="summary" name="summary" maxLength={limits.summary} required error={errors.summary} rows={3}
-					label={t(isRequest ? "add.summary.missing" : "add.summary.default")}
-					defaultValue={values.summary}
-				/>
+				{isRequest ? (
+					<RequestFields values={values} errors={errors} limits={limits} focusTitle={focusTitle} />
+				) : <>
+					<Field id="title" name="title" rows={1} {...{ autoFocus: focusTitle }} maxLength={limits.title}
+						required error={errors.title} defaultValue={values.title} label={t("add.title.default")} />
+					<Field id="summary" name="summary" maxLength={limits.summary} required error={errors.summary}
+						rows={3} label={t("add.summary.default")} defaultValue={values.summary} />
+				</>}
 				{props.canIllustrate && <ImageField guest={!user} draftKey={values.imageKey ?? ""} error={errors.image} reselect={props.reselect && !values.imageKey} />}
 				{(kind === "resource" || isRequest) && (
 					<div className="field">

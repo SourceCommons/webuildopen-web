@@ -1,6 +1,7 @@
 import { guessLang } from "~/lib/domain/text";
 import type { AdditionResult } from "~/lib/views/addition";
 import { evidenceText } from "~/lib/views/present";
+import { Markdown } from "./markdown";
 import { ErrorText } from "./forms";
 import { ImageField } from "./item-image";
 import { ItemLink, ItemSeries, NeededText, Tags } from "./items";
@@ -28,11 +29,12 @@ export function AddCheck({
 	return (
 		<>
 			<h1>{t("add.check.title")}</h1>
-			<p lang={written}>
+			<div lang={written}>
 				<b>{title}</b>
-				<br />
-				{summary}
-			</p>
+				<Markdown value={summary} />
+				{result.kind === "missing" && (["body", "already", "todo"] as const).map(name =>
+					values[name] && <Markdown key={name} list={name !== "body"} value={values[name]} />)}
+			</div>
 			{projects.length > 0 && (
 				<p>
 					<Rich k="add.check.same_project" projects={<ItemSeries items={projects} tags />} />{" "}
@@ -60,9 +62,8 @@ export function AddCheck({
 											<Tags type={ref.type} missing={ref.missing} />
 										</span>
 									</label>
+									<Markdown value={line} lang={summaryLang ?? undefined} />
 									<p>
-										<span lang={summaryLang ?? undefined}>{line}</span>
-										<br />
 										{needed === null ? <span className="meta">{evidenceText(lang, evidence)}</span> : <NeededText value={needed} />}{" "}
 										<ItemLink item={ref} label={t("add.check.see")} newTab />
 									</p>

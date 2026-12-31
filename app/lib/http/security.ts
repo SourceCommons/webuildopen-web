@@ -1,6 +1,7 @@
 import type { Config } from "../config";
 
 export const MENTIONS_INTEGRITY = "sha256-xBJA4FgpwzqH2XNqrkARgum6adAoDZWgVYaFQyoCLKU=";
+export const FORMAT_INTEGRITY = "sha256-POz5OlnV18wtRHMcGcwrgbFb820+nvZvWJzwECu/kWU=";
 
 /**
  * Only the fingerprinted helpers can run. Forms only post to this site; in
@@ -14,7 +15,7 @@ export function contentSecurityPolicy(config: Config): string {
 			: `'self' ${new URL(config.supabaseUrl).origin} https://accounts.google.com https://github.com https://x.com https://twitter.com`;
 	return [
 		"default-src 'none'",
-		`script-src 'sha256-28B/djMObHvU6XY93s5m7Y+OhnyJtjs8FXN2aXrViDc=' 'sha256-yLB0lLXgGvkYyq4xtLQY4eHgfeWSES8M0//gahxCc+U=' 'sha256-F7XMpRRGqgPy3qZTHNuoAmhVK54lTtGBNqQsGDsf464=' 'sha256-LnkOM7xb12700bA3sTZ4nB2Mdsj5m8WnSle3gMtpIc8=' 'sha256-/DbO4lWYXs4Db15pOoKiFieq5AMiHXAwu1BrKEHWVOI=' 'sha256-TAVBVnZkpbeg64qvuA6ulnI6lpGU0BzVmgNoDchQjv4=' 'sha256-I2mLaigu2xCeSNCnktlxUl12ytyqd3Vn/7N+/fSAig0=' '${MENTIONS_INTEGRITY}'`,
+		`script-src 'sha256-28B/djMObHvU6XY93s5m7Y+OhnyJtjs8FXN2aXrViDc=' 'sha256-yLB0lLXgGvkYyq4xtLQY4eHgfeWSES8M0//gahxCc+U=' 'sha256-F7XMpRRGqgPy3qZTHNuoAmhVK54lTtGBNqQsGDsf464=' 'sha256-LnkOM7xb12700bA3sTZ4nB2Mdsj5m8WnSle3gMtpIc8=' 'sha256-/DbO4lWYXs4Db15pOoKiFieq5AMiHXAwu1BrKEHWVOI=' 'sha256-TAVBVnZkpbeg64qvuA6ulnI6lpGU0BzVmgNoDchQjv4=' 'sha256-YR6WKT7sXzmTiqWGe1WNusUs5fVdp4zlbXSovaPHlMs=' '${FORMAT_INTEGRITY}' '${MENTIONS_INTEGRITY}'`,
 		"style-src 'self'",
 		"font-src 'self'",
 		"manifest-src 'self'",

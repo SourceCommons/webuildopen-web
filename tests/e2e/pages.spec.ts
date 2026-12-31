@@ -1,3 +1,4 @@
+import { FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -99,7 +100,11 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 		const html = await response.text();
 		const allowed = ["copy", "drafts", ...(path.includes("/ajouter") || path.includes("/add?") || path.endsWith("/registres-anciens-transcrits") ? ["editor"] : [])];
 		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html);
-		expect(remaining.replace(/<script src="\/mentions\.js" integrity="sha256-[\w+/=]+" defer="" data-labels="[^"]*"><\/script>/g, "").replace(/<script type="application\/ld\+json">.*?<\/script>/gs, ""), path).not.toMatch(/<script|onclick=|style="/);
+		const withoutFormatting = remaining.replace(/<script src="\/(format|mentions)\.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/g, (_, name, integrity) => {
+			expect(integrity).toBe(name === "format" ? FORMAT_INTEGRITY : MENTIONS_INTEGRITY);
+			return "";
+		});
+		expect(withoutFormatting.replace(/<script type="application\/ld\+json">.*?<\/script>/gs, ""), path).not.toMatch(/<script|onclick=|style="/);
 		expect(Buffer.byteLength(html), path).toBeLessThan(38_000);
 	}
 });
@@ -374,9 +379,10 @@ test("a private thread can be revised without appearing on the profile", async (
 	await page.getByLabel("Votre message privé").fill("Une première idée");
 	await page.getByRole("button", { name: "Envoyer", exact: true }).click();
 	await page.locator(".messages summary").getByText("modifier").click();
-	await page.locator(".messages textarea").fill("Une meilleure idée");
+	await page.locator(".messages textarea").fill("Une **meilleure** idée");
 	await page.locator(".messages button").getByText("Enregistrer").click();
 	await expect(page.locator(".messages p")).toHaveText("Une meilleure idée");
+	await expect(page.locator(".messages strong")).toHaveText("meilleure");
 	await page.goto("/fr/ruth");
 	await expect(page.locator("body")).not.toContainText("Une meilleure idée");
 });

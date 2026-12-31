@@ -8,9 +8,8 @@ import { useLang, usePageInfo, useShell, useTexts } from "./components/shell";
 import { CsrfField } from "./components/shell";
 import { picturePath } from "./lib/domain/drawings";
 import { LIMITS } from "./lib/domain/limits";
-import { langFromPath, messagesPath, pagePath, homePath, itemPath, SOURCE_CODE } from "./lib/i18n/paths";
-import { MENTIONS_INTEGRITY } from "./lib/http/security";
-import { draftsPath } from "./lib/i18n/paths";
+import { FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "./lib/http/security";
+import { langFromPath, draftsPath, messagesPath, pagePath, homePath, itemPath, SOURCE_CODE } from "./lib/i18n/paths";
 import { visitorLang } from "./lib/http/lang";
 import { getServices } from "./lib/services.server";
 import { isEmptyDemoState } from "./lib/session/demo-state";
@@ -283,6 +282,14 @@ export function Layout({ children }: { children: ReactNode }) {
 					</footer>
 				</div>
 				{shell?.writing && <script dangerouslySetInnerHTML={{ __html: drafts }} />}
+				{shell && (shell.writing || shell.path === messagesPath(lang) || shell.path.startsWith(draftsPath(lang))) && (
+					<script src="/format.js" integrity={FORMAT_INTEGRITY} defer data-labels={JSON.stringify({
+						group: t("format.group"), initial: t("format.initial"), bold: t("format.bold"),
+						italic: t("format.italic"), strike: t("format.strike"), underline: t("format.underline"),
+						link: t("format.link"), code: t("format.code"), quote: t("format.quote"),
+						text: t("format.text"), limit: t("format.limit"),
+					})} />
+				)}
 				{shell && (shell.writing || shell.path.startsWith(draftsPath(lang))) && (
 					<script src="/mentions.js" integrity={MENTIONS_INTEGRITY} defer data-labels={JSON.stringify({
 						pick: t("mention.pick"), none: t("link.none"), retry: t("link.retry"), long: t("mention.long"), hint: t("mention.hint"),

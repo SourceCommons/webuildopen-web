@@ -65,8 +65,8 @@ export async function loader(args: Route.LoaderArgs) {
 		return {
 			id: message.id, at: message.at, edited: message.edited, author: author.name, authorHref: null, verified: !!people.get(author.itemId ?? "")?.verified,
 			picture: picturePath(author), lang: shown.lang, state: shown.state, from: shown.from, provenance: shown.provenance,
-			paragraphs: [[{ kind: "text", text: shown.fields.text }]],
-			original: shown.original && [[{ kind: "text", text: shown.original.text }]],
+			text: shown.fields.text,
+			original: shown.original?.text ?? null,
 			reported: false, isMine, editableText: isMine ? message.text.original.text : null,
 		};
 	});

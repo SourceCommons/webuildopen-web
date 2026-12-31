@@ -99,7 +99,7 @@ test.describe("without JavaScript", () => {
 
 		await page.getByRole("link", { name: "Commenter", exact: true }).click();
 		await page.getByLabel("Votre message").fill("Un premier commentaire.");
-		await page.locator("#reply button").click();
+		await page.locator("#reply > button").click();
 		await expect(page).toHaveURL(/connexion\?next=/);
 		expect(page.url()).not.toContain("commentaire");
 		await page.getByRole("button", { name: "Continuer avec Google" }).click();
@@ -633,7 +633,7 @@ test("character counts follow both languages, prefill, user input and edit", asy
 test("a guest reply can be discarded and is never shown on another item", async ({ page }) => {
 	await page.goto("/fr/racines");
 	await page.locator("#reply-text").fill("Brouillon privé");
-	await page.locator("#reply button").click();
+	await page.locator("#reply > button").click();
 	await page.getByRole("link", { name: "Revenir au brouillon" }).click();
 	await expect(page.locator("#reply-text")).toHaveValue("Brouillon privé");
 	await page.goto("/fr/vieux-papiers");
@@ -646,23 +646,23 @@ test("a guest reply can be discarded and is never shown on another item", async 
 test("an expired reply can be resubmitted without losing the text", async ({ page }) => {
 	await page.goto("/fr/racines");
 	await page.locator("#reply-text").fill("Comment proposer une traduction ?");
-	await page.locator("#reply button").click();
+	await page.locator("#reply > button").click();
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Émile" }).click();
 	await expect(page.locator("#reply input[name=draft]")).toHaveCount(1);
 	await page.context().clearCookies({ name: "wbo_contribution" });
-	await page.locator("#reply button").first().click();
+	await page.locator("#reply > button").first().click();
 	await expect(page.locator("#reply .error")).toContainText("expiré");
 	await expect(page.locator("#reply input[name=draft]")).toHaveCount(0);
 	await expect(page.locator("#reply-text")).toHaveValue("Comment proposer une traduction ?");
-	await page.locator("#reply button").click();
+	await page.locator("#reply > button").click();
 	await expect(page.locator(".messages")).toContainText("Comment proposer une traduction ?");
 });
 
 test("confirming a reply twice in quick succession sends only one request", async ({ page }) => {
 	await page.goto("/fr/racines");
 	await page.locator("#reply-text").fill("Voici ma proposition.");
-	await page.locator("#reply button").click();
+	await page.locator("#reply > button").click();
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Ruth" }).click();
 	await expect(page.locator("#reply input[name=draft]")).toHaveCount(1);
@@ -722,12 +722,12 @@ test("replies and reviews resume independently on the right page and language", 
 	await page.reload();
 	await expect(page.locator("#reply-text")).toHaveValue("");
 	await expect(page.locator("#review-text")).toHaveValue("Très utile !");
-	await page.locator("[data-write=use] button").first().click();
+	await page.locator("[data-write=use] > button").first().click();
 	await expect(page).toHaveURL(/sign-in\?next=/);
 	await page.getByRole("button", { name: "Continue with Google" }).click();
 	await page.getByRole("button", { name: "Continue as Ruth" }).click();
 	await expect(page.locator("#review-text")).toHaveValue("Très utile !");
-	await page.locator("[data-write=use] button").first().click();
+	await page.locator("[data-write=use] > button").first().click();
 	await expect(page.locator(".reviews .messages")).toContainText("Très utile !");
 	expect(await page.evaluate(() => Object.keys(localStorage).filter(key => key.startsWith("wbo-write:")))).toEqual([]);
 });
@@ -746,7 +746,7 @@ test("a reaction returns focused for confirmation, with the unsubmitted text int
 	await page.keyboard.press("Enter");
 	await expect(love).toHaveAttribute("aria-pressed", "true");
 	await expect(page.locator("#reply-text")).toHaveValue("On peut travailler ensemble.");
-	await page.locator("#reply button").first().click();
+	await page.locator("#reply > button").first().click();
 	await expect(page.locator(".messages")).toContainText("On peut travailler ensemble.");
 	await expect(page.locator("#reply-text")).toHaveValue("");
 	await page.locator("#reply-text").fill("Un texte privé");
@@ -772,12 +772,12 @@ test("an upvote from a list resumes on that request only", async ({ page }) => {
 test("cancelling two sign-ins keeps both drafts, even after the first cookie expires", async ({ page }) => {
 	await page.goto("/fr/lecteur-d-arbres");
 	await page.locator("#reply-text").fill("Ma première réponse.");
-	await page.locator("#reply button").first().click();
+	await page.locator("#reply > button").first().click();
 	await page.getByRole("link", { name: "Revenir au brouillon" }).click();
 	await page.locator("#reply-text").fill("Ma réponse corrigée.");
 	await page.getByText("J’utilise cette ressource").click();
 	await page.locator("#review-text").fill("Mon deuxième brouillon.");
-	await page.locator("[data-write=use] button").first().click();
+	await page.locator("[data-write=use] > button").first().click();
 	await page.getByRole("link", { name: "Revenir au brouillon" }).click();
 	await expect(page.locator("#reply-text")).toHaveValue("Ma réponse corrigée.");
 	await expect(page.locator("#review-text")).toHaveValue("Mon deuxième brouillon.");
@@ -883,12 +883,12 @@ test("a project suggestion complements a reply without closing the request", asy
 	await search.press("ArrowDown");
 	await search.press("Enter");
 	await expect(page.locator("#reply-text")).toHaveValue(/Cela pourrait aider\.\n\nJe propose .*\/fr\/racines$/);
-	await page.locator("#reply button").first().click();
+	await page.locator("#reply > button").first().click();
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Émile" }).click();
 	await expect(page.locator("#reply-text")).toHaveValue(/\/fr\/racines$/);
 	await expect(page.locator(".messages")).not.toContainText("Cela pourrait aider.");
-	await page.locator("#reply button").first().click();
+	await page.locator("#reply > button").first().click();
 	await expect(page.locator(".messages")).toContainText("Cela pourrait aider.");
 	await expect(page.locator("h1")).toContainText("demande");
 	await page.locator(".tabs").getByText("Modifier").click();

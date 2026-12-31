@@ -75,11 +75,6 @@ export function resolve(text: string, lookup: NameLookup): Segment[] {
 	});
 }
 
-/** A text split into paragraphs, on empty lines. */
-export function toParagraphs(text: string, lookup: NameLookup): Segment[][] {
-	return text.split(/\n{2,}/).filter((part) => part.trim()).map((part) => resolve(part, lookup));
-}
-
 /** Older lists have no bullets. Keep explicit Markdown blocks intact. */
 export function asListMarkdown(text: string): string {
 	if (/^ {0,3}(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|(?:=+|-+)\s*$|>|~~~|\x60{3}|\|)|\n\s*\n/m.test(text)) return text;

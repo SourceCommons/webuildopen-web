@@ -74,7 +74,10 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 		);
 
 	for (const added of state.items) {
-		const original = { ...EMPTY_FIELDS, title: added.title, summary: added.summary };
+		const original = {
+			title: added.title, summary: added.summary, body: added.body ?? "",
+			already: added.already ?? "", todo: added.todo ?? "",
+		};
 		items.set(added.id, {
 			id: added.id, type: added.type, isMissing: added.missing, url: added.url ?? null,
 			license: added.license ?? null, spaces: added.spaces, createdBy: added.by,
