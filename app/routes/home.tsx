@@ -19,7 +19,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, origin } = getServices(context);
 	const name = t(lang, "site.name");
-	const description = `${t(lang, "home.look")} ${t(lang, "home.intro")}`;
 	const [missing, projects, resources, communities] = await Promise.all([
 		repository.listItems({ missing: true }),
 		repository.listItems({ missing: false, types: ["project"] }),
@@ -28,11 +27,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	]);
 	return {
 		page: pageInfo(lang, {
-			title: t(lang, "home.head_title"), description,
+			title: t(lang, "home.head_title"), description: `${t(lang, "home.look")} ${t(lang, "home.intro")}`,
 			alternates: bothLangs(homePath), crumbs: [], feed: feedPath(lang),
 			text: siteTextPath(lang),
 			jsonLd: {
-				"@context": "https://schema.org", "@type": "WebSite", name, description,
+				"@context": "https://schema.org", "@type": "WebSite", name,
 				alternateName: ["webuildopen", "wbo"], url: origin, inLanguage: ["fr", "en"],
 				publisher: { "@type": "Organization", name, url: origin, logo: `${origin}/icon-512.png` },
 			},

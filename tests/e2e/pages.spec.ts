@@ -463,7 +463,7 @@ test("home and privacy use the same introductions on the page and in previews", 
 			const site = await page.locator('script[type="application/ld+json"]').evaluate((script) => JSON.parse(script.textContent!));
 			expect(lead).toContain("We Build Open");
 			expect(site).toMatchObject({
-				"@type": "WebSite", name: "We Build Open", description: lead,
+				"@type": "WebSite", name: "We Build Open",
 				publisher: { "@type": "Organization", logo: new URL("/icon-512.png", page.url()).href },
 			});
 			await expect(page.locator("section[data-nosnippet] .entries")).toHaveCount(3);
