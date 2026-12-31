@@ -943,39 +943,23 @@ summary {
 	color: var(--link);
 	font: 400 16px/1.5 var(--font);
 }
-.original > summary {
+.original > summary,
+.report > summary {
 	display: inline-flex;
+	font: 400 13px/1.5 var(--font);
 	align-items: center;
 	gap: 6px;
 	min-height: var(--touch);
 	color: var(--link);
 	list-style: none;
 }
-.report > summary {
-	display: inline;
-	list-style: none;
-}
 :is(.original, .report) > summary::-webkit-details-marker {
 	display: none;
-}
-/* A line of details is small to read, and large enough to press. */
-.message-foot .link-like {
-	display: inline-block;
-	padding-block: 8px;
 }
 .link-like {
 	color: var(--link);
 	text-decoration: underline 1px;
 	text-underline-offset: 3px;
-}
-.meta .original,
-.meta .report {
-	display: inline;
-}
-.item-text > .original {
-	margin-top: 10px;
-	color: var(--second);
-	font: var(--small);
 }
 .original > div {
 	max-width: var(--measure);
@@ -1234,7 +1218,7 @@ summary {
 .message-foot {
 	display: flex;
 	flex-wrap: wrap;
-	align-items: baseline;
+	align-items: center;
 	gap: 0 16px;
 	margin-top: 4px;
 	font-size: 14px;
@@ -1863,7 +1847,6 @@ html:has(#audience:not([hidden])) {
 	.request-support summary { font-size: inherit; }
 }
 .page-tools { gap: 0 20px; font: var(--small); }
-.page-tools .original > summary { font: var(--small); }
 .tabs.with-management ul { column-gap: clamp(10px, 2vw, 24px); }
 @media (max-width: 520px) {
 	.tabs.with-management { font-size: 14px; }

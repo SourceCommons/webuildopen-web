@@ -15,7 +15,7 @@ export function Original({ from, provenance, children }: {
 	return (
 		<details className="original">
 			<summary title={source}>
-				<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none"
+				<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none"
 					stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
 					<path d="M2 5h13M8.5 2v3M12.5 5C11 11 7 15 2.5 17M5 8c1.2 3 3.6 5.4 6 6.5M12 22l5-12 5 12M13.7 18h6.6" />
 				</svg>
