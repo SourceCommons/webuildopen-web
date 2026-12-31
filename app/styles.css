@@ -2102,7 +2102,6 @@ main blockquote > :last-child { margin-bottom: 0; }
 .draft-extra { border-block: 1px solid var(--line); }
 .draft-extra .field { margin-top: 18px; }
 .draft-columns .facts, .draft-columns .item-text > :first-child { margin-top: 0; }
-.draft-columns .item-text > p:first-child { font-size: 21px; line-height: 1.5; }
 .draft-columns .item-image { margin-bottom: 0; }
 .draft-columns .draft-image-actions {
 	align-items: center;
@@ -2162,7 +2161,6 @@ main blockquote > :last-child { margin-bottom: 0; }
 	.draft-owner-fields { grid-template-columns: minmax(0, 1fr); }
 	.draft-owner-fields select { width: auto; }
 	.draft-columns, .draft-editor { margin-top: 22px; }
-	.draft-columns .item-text > p:first-child { font-size: 19px; }
 }
 
 /* Mentions share their type colours with the links on the page. */

@@ -1,18 +1,33 @@
 import type { Token } from "marked";
 import { markdownTokens, type MarkdownToken } from "~/lib/views/markdown";
 import { Fragment, type ReactNode } from "react";
+import type { ItemFields } from "~/lib/domain/types";
 import { parseHttpsUrl } from "~/lib/domain/urls";
 import type { ItemRef } from "~/lib/views/present";
 import { asListMarkdown, lookupIn, resolve } from "~/lib/views/rich-text";
 import { WebLink } from "./shell";
 import { RichText } from "./items";
 
-/** Only render known elements. Never insert raw HTML or load a third-party image. */
-export function Markdown({ value, names = [], lang, seen, list, lead }: {
-	value: string;
+interface MarkdownOptions {
 	names?: (readonly [string, ItemRef])[];
 	lang?: string;
 	seen?: Set<string>;
+}
+
+/** Only the description gets the introductory type size. An overview is ordinary text. */
+export function PageDescription({ text: { summary, body }, lead, ...options }: MarkdownOptions & {
+	text: Pick<ItemFields, "summary" | "body">;
+	lead?: string;
+}) {
+	return <>
+		{summary && <Markdown value={summary} lead={lead} {...options} />}
+		{body && body !== summary && <Markdown value={body} {...options} />}
+	</>;
+}
+
+/** Only render known elements. Never insert raw HTML or load a third-party image. */
+export function Markdown({ value, names = [], lang, seen, list, lead }: MarkdownOptions & {
+	value: string;
 	list?: boolean;
 	lead?: string;
 }) {

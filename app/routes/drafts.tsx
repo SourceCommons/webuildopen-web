@@ -4,7 +4,7 @@ import { CommunityField, ErrorText, Field, LanguageField } from "~/components/fo
 import { ItemImage } from "~/components/item-image";
 import { ItemHeading } from "~/components/item-tabs";
 import { ExternalLink, ItemSeries, NetworkIcon, Tags } from "~/components/items";
-import { Markdown } from "~/components/markdown";
+import { Markdown, PageDescription } from "~/components/markdown";
 import { CsrfField, TextToCopy, useTexts, WebLink } from "~/components/shell";
 import { repositoryPath } from "~/lib/domain/mentions";
 import { findSpace } from "~/lib/domain/spaces";
@@ -308,8 +308,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 								<button className="as-link" name="intent" value="remove-image">{t("image.remove")}</button>
 							</form>
 						</>}
-						{item.body && <div className="meta" lang={item.lang}><Markdown value={item.summary} names={names} /></div>}
-						<Markdown value={item.body || item.summary} names={names} lang={item.lang} lead={item.title} />
+						<PageDescription text={item} names={names} lang={item.lang} lead={item.title} />
 						{(["already", "todo"] as const).map(name => item[name] && <section key={name}>
 							<h2>{t(fieldKey(item, name))}</h2>
 							<Markdown list value={item[name]} names={names} lang={item.lang} />

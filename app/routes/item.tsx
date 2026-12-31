@@ -12,7 +12,7 @@ import { Discussion } from "~/components/discussion";
 import { ItemImage } from "~/components/item-image";
 import { ItemHeading, ItemTabs } from "~/components/item-tabs";
 import { ExternalLink, ItemLink, ItemList, ItemSeries, NetworkIcon } from "~/components/items";
-import { Markdown } from "~/components/markdown";
+import { Markdown, PageDescription } from "~/components/markdown";
 import { ReviewForm, Reviews } from "~/components/reviews";
 import { LinkForm } from "~/components/link-form";
 import { Original } from "~/components/original";
@@ -145,10 +145,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		const found = versions.find(({ fields }) => fields[name]);
 		return { lines: found?.fields[name] ?? "", lang: found && found.lang !== lang ? found.lang : undefined };
 	};
-	const lead = body || summary;
-	const description = markdownText(summary || lead);
-	const introduction = (fields: typeof passage.fields) =>
-		(item.isMissing || namesIn([fields.summary]).some(name => name.startsWith("@") && lookup(name))) && fields.body && fields.summary !== fields.body ? fields.summary : "";
+	const description = markdownText(summary || body);
 	// Give social networks a fresh address after an edit, without putting the text into the URL.
 	const content = JSON.stringify([item.isMissing ? "v6" : "v5", item.type, item.isMissing, title, summary || body, owner && picturePath(owner)]);
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
@@ -206,15 +203,15 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		picture: owner ? picturePath(owner) : null,
 		contact: item.verified && owner && owner.id !== user?.id ? messagesPath(lang, owner.id) : null,
 		// Someone who just arrived is shown where to say who they are.
-		completeProfile: item.id === user?.itemId && !lead ? itemPath(lang, item.slugs[lang], "edit") : null,
+		completeProfile: item.id === user?.itemId && !summary && !body ? itemPath(lang, item.slugs[lang], "edit") : null,
 		text: {
 			lang: passage.lang, state: passage.state, from: passage.from, provenance: passage.provenance,
 			names: references(written),
-			summary: introduction(passage.fields), lead, already: listOf("already"), todo: listOf("todo"),
+			summary, body, already: listOf("already"), todo: listOf("todo"),
 			original: passage.original && {
 				title: passage.original.title,
-				summary: introduction(passage.original),
-				paragraphs: passage.original.body || passage.original.summary,
+				summary: passage.original.summary,
+				body: passage.original.body,
 				lists: [passage.original.already, passage.original.todo].filter(Boolean),
 			},
 		},
@@ -472,8 +469,7 @@ function TranslationNote({ text }: { text: Route.ComponentProps["loaderData"]["t
 			<p>
 				<b>{text.original?.title}</b>
 			</p>
-			{text.original?.summary && <Markdown value={text.original.summary} names={text.names} />}
-			{text.original && <Markdown value={text.original.paragraphs} names={text.names} />}
+			{text.original && <PageDescription text={text.original} names={text.names} />}
 			{text.original?.lists.map((lines, index) => <Markdown key={index} list value={lines} names={text.names} />)}
 		</Original>
 	);
@@ -639,8 +635,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 				<div className="item-text">
 					<ErrorText error={failed("claim")?.errors.form} />
 					{loaderData.imageVersion && <ItemImage id={item.id} version={loaderData.imageVersion} title={item.title} />}
-					{text.summary && <Markdown value={text.summary} names={text.names} lang={textLang} lead={item.title} seen={seen} />}
-					<Markdown value={text.lead} names={text.names} lang={textLang} lead={text.summary ? undefined : item.title} seen={seen} />
+					<PageDescription text={text} names={text.names} lang={textLang} lead={item.title} seen={seen} />
 					{completeProfile && (
 						<p>
 							<a className="button primary" href={completeProfile}>
@@ -653,7 +648,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							<a className="button" href={signedIn ? loaderData.contact : pagePath(lang, "signIn", { next: loaderData.contact })}>{t("profile.write")}</a>
 						</p>
 					)}
-					{text.lead.length === 0 && !completeProfile && !picture && <p className="empty">{t("item.no_text")}</p>}
+					{!text.summary && !text.body && !completeProfile && !picture && <p className="empty">{t("item.no_text")}</p>}
 					{(canOpen || canUse) && (
 						<div className="open-row" id={canUse ? "use" : undefined}>
 							{canOpen && <WebLink className={viewer?.toConfirm.length ? "button" : "button primary"} href={canOpen}>
@@ -668,7 +663,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						<ConfirmUse item={item} projects={viewer.toConfirm} error={failed("confirm")?.errors.project} />
 					)}
 					<div className="page-tools">
-						{(text.lead.length > 0 || item.titleLang) && <TranslationNote text={text} />}
+						{(text.summary || text.body || item.titleLang) && <TranslationNote text={text} />}
 					</div>
 					{item.missing && <div className="item-more request-details">{details}{discussion}</div>}
 				</div>
@@ -748,6 +743,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						</ul>
 					)}
 					{linking && <LinkForm here={item} linking={linking} error={(failed("link") ?? failed("unlink"))?.errors.form} />}
+					{!item.missing && discussion}
 					{neighbours.length > 0 && (
 						<section>
 							<h2 id="neighbours">{t("item.neighbours")}</h2>
@@ -761,7 +757,6 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							</ul>
 						</section>
 					)}
-					{!item.missing && discussion}
 				</div>
 			</div>
 		</>
