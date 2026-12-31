@@ -152,7 +152,7 @@ The role grants no additional access to published pages. Removing the role or ac
 its submission key. Revoking just the key keeps pending drafts. An agent key only allows submissions. The site shows
 it once and stores its SHA-256 digest. Keep it in a secret manager and send it only to this site's HTTPS endpoint.
 
-Agents send a JSON body (up to 32 KiB, with Content-Length) to `POST /api/drafts` with
+Agents send a JSON body (up to 32 KiB of text plus an optional image, with Content-Length) to `POST /api/drafts` with
 `Authorization: Bearer <submission key>` and `Content-Type: application/json`. A 201 response gives the draft ID.
 An invalid key returns 401, invalid fields 400 and a full inbox 429.
 
@@ -169,5 +169,16 @@ Use `project`, `resource` or `request`. The last two require `type` set to `code
 A resource needs an address. Omit address and licence on requests. Optional fields include `license`, `body`,
 `already`, `todo` (projects and requests only), and up to five community names in `spaces`. The usual page limits apply.
 
+For projects and resources, inspect original screenshots or visualizations from the creator. Pick one that shows
+the work clearly at a glance, with little text and permission for reuse. Skip logos, ads, synthetic images,
+blurry pictures and screenshots full of text. When in doubt, leave the image out.
+Run `sh scripts/draft-image.sh path/to/screenshot.png` with ImageMagick 7 to strip metadata and compress
+the image. Inspect the result. Send it as `"image":{"source":"https://example.org/demo.png","webp":"<base64>"}`.
+The WebP must be under 300,000 bytes. The entire JSON request must fit in 432,768 bytes.
+
 Trusted editorial jobs using the database connection can insert normalized rows into `agent_drafts` directly.
+Use separate columns `image_webp` (base64) and `image_source` (HTTPS), or omit both. Never embed them in `content`.
+The recipient can remove the preview before approval. A refusal requires a reason and deletes the draft and its
+image together. Read the recipient’s `agent_draft_refusals` before each search to avoid repeating declined suggestions.
+Only the recipient sees the latest 20 decisions on the site. Revoking the role also clears this history.
 Keep sources and editorial context in `review_note`, separate from the page. Only approval creates public content.

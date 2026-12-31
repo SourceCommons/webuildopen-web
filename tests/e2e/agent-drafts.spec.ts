@@ -51,3 +51,21 @@ test("only the superadmin can claim an unowned request", async ({ page }) => {
 	await claim.click();
 	await expect(page.locator(".facts tr").filter({ hasText: "Propriétaire" })).toContainText("Émile");
 });
+
+test("declining requires a private explanation and closes the preview", async ({ page }) => {
+	const inbox = "/fr/nouveautes/brouillons";
+	await signIn(page, "fr", "Émile", inbox);
+	await page.getByRole("link", { name: "Pocket Atlas" }).click();
+	const preview = page.url();
+	const reason = page.locator("#reason");
+	await reason.fill("   ");
+	await page.getByRole("button", { name: "Confirmer le refus" }).click();
+	await expect(page.getByText(/indiquez un motif de refus/)).toBeVisible();
+	await reason.fill("Déjà couvert par un projet similaire.");
+	await page.getByRole("button", { name: "Confirmer le refus" }).click();
+	await page.locator("#refusals summary").click();
+	await expect(page.locator("#refusals")).toContainText("Déjà couvert par un projet similaire.");
+	await expect(page.getByRole("link", { name: "Pocket Atlas" })).toHaveCount(0);
+	expect((await page.goto(preview))?.status()).toBe(404);
+	expect((await page.request.get("/fr/pocket-atlas.md")).status()).toBe(404);
+});

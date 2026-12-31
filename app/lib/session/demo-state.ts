@@ -14,6 +14,7 @@ const lang = z.enum(WRITING_LANGS);
  * server keeps nothing, since two requests may not reach the same machine.
  */
 export const demoStateSchema = z.object({
+	draftRefusal: z.object({ id: z.uuid(), title: z.string(), rejected_at: z.string(), reason: z.string() }).optional(),
 	agentDraft: z.object({ revision: z.uuid(), content: draftContent }).nullable().optional(),
 	user: z.enum(DEMO_ACCOUNTS).optional(),
 	teams: z.record(z.string(), z.array(z.object({

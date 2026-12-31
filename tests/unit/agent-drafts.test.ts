@@ -40,3 +40,16 @@ it("uses only the submission RPC with the public key", async () => {
 	}));
 	expect(await (await send(input)).json()).toEqual({ id: "received", status: "draft" });
 });
+
+it("only accepts an optional sourced WebP, with no remote fetch", async () => {
+	const image = { source: "https://example.org/map.png", webp: "UklGRi4AAABXRUJQVlA4TCEAAAAvz8JZAAdQrIqUuf8BAEX6/58i+p/63//+97///e//SgEA" };
+	vi.stubGlobal("fetch", vi.fn(async (_, options) => {
+		expect(JSON.parse(options.body).draft.image).toEqual(image);
+		return Response.json("received");
+	}));
+	for (const bad of [{ ...image, source: "file:///map" }, { webp: image.webp }, { ...image, webp: "abcd" }]) {
+		expect((await send({ ...input, image: bad })).status).toBe(400);
+	}
+	expect((await send({ ...input, image })).status).toBe(201);
+	expect(fetch).toHaveBeenCalledTimes(1);
+});

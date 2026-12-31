@@ -1,12 +1,14 @@
 import { data, redirect } from "react-router";
 import { z } from "zod";
 import { CommunityField, ErrorText, Field, LanguageField } from "~/components/forms";
+import { ItemImage } from "~/components/item-image";
 import { ItemHeading } from "~/components/item-tabs";
 import { ExternalLink, ItemSeries, Tags } from "~/components/items";
 import { Markdown } from "~/components/markdown";
 import { CsrfField, TextToCopy, useTexts } from "~/components/shell";
 import { findSpace } from "~/lib/domain/spaces";
 import { socialProfile } from "~/lib/domain/team";
+import { parseHttpsUrl } from "~/lib/domain/urls";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts";
 import { attempt, checkRate, joinPickedSpaces, readForm, typedValues, type FormErrors } from "~/lib/http/forms";
@@ -39,7 +41,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const content = draft?.content;
 	const texts = content ? [content.body, content.summary, content.already, content.todo] : [];
-	const [rows, lookup, similar, spaces] = await Promise.all([
+	const [rows, lookup, similar, spaces, refusals] = await Promise.all([
 		draft ? [] : repository.listDrafts(),
 		lookupNames(repository, lang, texts),
 		content && !edit ? findLookAlikes(repository, lang, {
@@ -47,13 +49,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			title: content.title, url: content.url,
 		}) : null,
 		content ? repository.spaces() : [],
+		draft ? [] : repository.recentRefusals(),
 	]);
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "drafts.title"), description: t(lang, "drafts.private"), noindex: true,
 			alternates: bothLangs(other => draftsPath(other, draft?.id, edit)),
 		}),
-		inbox, rows, draft, edit, limits, live: config.mode === "supabase",
+		inbox, rows, refusals, draft, edit, limits, live: config.mode === "supabase",
 		names: namesIn(texts).flatMap(name => {
 			const ref = lookup(name);
 			return ref ? [[name, ref] as const] : [];
@@ -94,9 +97,17 @@ export async function action({ request, context }: Route.ActionArgs) {
 	if (!draft) throw data(null, { status: 400 });
 	const { id, revision, content } = draft;
 	if (revision !== form.get("revision")) return fail({ form: { key: "error.draft.changed" } });
-	if (intent === "discard") {
-		await repository.saveDraft(id, revision, null);
-		return redirect(draftsPath(lang), 303);
+	if (!edit && intent === "reject") {
+		const reason = String(form.get("reason") ?? "").trim();
+		if (!reason || reason.length > 1000) return fail({ reason: { key: "error.draft.reason" } });
+		const result = await attempt(() => repository.rejectDraft(id, revision, reason));
+		if (result.error) return fail({ form: result.error });
+		return redirect(draftsPath(lang) + "#refusals", 303);
+	}
+	if (!edit && intent === "remove-image" && draft.image_source) {
+		const result = await attempt(() => repository.removeDraftImage(id, revision));
+		if (result.error) return fail({ form: result.error });
+		return redirect(draftsPath(lang, id), 303);
 	}
 	if (!content) throw data(null, { status: 400 });
 	if (edit && intent === "save") {
@@ -176,6 +187,13 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 			<span className="meta">{row.ownerNetwork === "github" ? "GitHub" : "X"} @{row.ownerHandle}</span>{" "}
 			<time className="meta" dateTime={row.created}>{formatDate(lang, row.created)}</time>
 		</li>)}</ul> : <p className="empty">{t("drafts.empty")}</p>}
+		<section id="refusals">
+			<h2>{t("drafts.history")}</h2>
+			{loaderData.refusals.length ? loaderData.refusals.map(row => <details key={row.id} className="fill-in">
+				<summary>{row.title} · <time dateTime={row.rejected_at}>{formatDate(lang, row.rejected_at)}</time></summary>
+				<p className="refusal-reason">{row.reason}</p>
+			</details>) : <p className="meta">{t("drafts.no_refusals")}</p>}
+		</section>
 		{loaderData.live && <section>
 			<h2>{t("drafts.key")}</h2>
 			<p>{t("drafts.key_info")}</p>
@@ -190,6 +208,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 		</section>}
 	</>;
 	const { content: item, id, revision } = draft;
+	const source = draft.image_source && parseHttpsUrl(draft.image_source);
 	const stale = actionData?.errors.form?.key === "error.draft.changed";
 	return <>
 		<div className="draft-banner row">
@@ -216,9 +235,19 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 					<span className="meta">{t("drafts.maintainer")}</span>
 					<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
 				</form>
+				<a href="#reject-draft">{t("drafts.reject")}</a>
 				{similar.length > 0 && <p>{t("add.check.found")} <ItemSeries items={similar} /></p>}
 				<div className="item">
 					<div className="item-text">
+						{draft.image_source && <>
+							<ItemImage id={id} version={revision} title={item.title} draft />
+							<form method="post" className="row">
+								<CsrfField />
+								<input type="hidden" name="revision" value={revision} />
+								{source && <a rel="noreferrer" href={source}>{t("drafts.image_source")}</a>}
+								<button name="intent" value="remove-image">{t("image.remove")}</button>
+							</form>
+						</>}
 						{item.body && <p className="meta" lang={item.lang}>{item.summary}</p>}
 						<Markdown value={item.body || item.summary} names={names} lang={item.lang} lead={item.title} />
 						{(["already", "todo"] as const).map(name => item[name] && <section key={name}>
@@ -235,13 +264,15 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 				</div>
 			</>}
 		</> : <h1>{t("drafts.invalid")}</h1>}
-		{!edit && !stale && <details className="fill-in">
-			<summary>{t("add.discard")}</summary>
-			<form method="post">
+		{!edit && !stale && <section id="reject-draft">
+			<h2>{t("drafts.reject")}</h2>
+			<form method="post" className="stack wide">
 				<CsrfField />
 				<input type="hidden" name="revision" value={revision} />
-				<button name="intent" value="discard">{t("drafts.delete")}</button>
+				<Field id="reason" name="reason" label={t("drafts.reason")} hint={t("drafts.reason_hint")}
+					defaultValue={actionData?.values?.reason ?? ""} required maxLength={1000} rows={3} error={actionData?.errors.reason} />
+				<button name="intent" value="reject">{t("drafts.confirm_reject")}</button>
 			</form>
-		</details>}
+		</section>}
 	</>;
 }

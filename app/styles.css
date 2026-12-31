@@ -834,6 +834,7 @@ legend {
 	border-color: var(--error);
 }
 .fill-ins { margin: 8px 0 16px; }
+.refusal-reason { white-space: pre-wrap; overflow-wrap: anywhere; }
 .fill-in { min-width: 0; }
 .fill-in > summary, .team > summary, .team-rights > summary {
 	list-style: none;
