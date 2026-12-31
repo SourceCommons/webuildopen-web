@@ -191,7 +191,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 			<h2>{t("drafts.history")}</h2>
 			{loaderData.refusals.length ? loaderData.refusals.map(row => <details key={row.id} className="fill-in">
 				<summary>{row.title} · <time dateTime={row.rejected_at}>{formatDate(lang, row.rejected_at)}</time></summary>
-				<p className="refusal-reason">{row.reason}</p>
+				<div className="refusal-reason"><Markdown value={row.reason} /></div>
 			</details>) : <p className="meta">{t("drafts.no_refusals")}</p>}
 		</section>
 		{loaderData.live && <section>
@@ -248,7 +248,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 								<button name="intent" value="remove-image">{t("image.remove")}</button>
 							</form>
 						</>}
-						{item.body && <p className="meta" lang={item.lang}>{item.summary}</p>}
+						{item.body && <div className="meta" lang={item.lang}><Markdown value={item.summary} names={names} /></div>}
 						<Markdown value={item.body || item.summary} names={names} lang={item.lang} lead={item.title} />
 						{(["already", "todo"] as const).map(name => item[name] && <section key={name}>
 							<h2>{t(fieldKey(item, name))}</h2>

@@ -1,4 +1,5 @@
-import { marked, type MarkedToken, type Token } from "marked";
+import type { Token } from "marked";
+import { markdownTokens, type MarkdownToken } from "~/lib/views/markdown";
 import { Fragment, type ReactNode } from "react";
 import { parseHttpsUrl } from "~/lib/domain/urls";
 import type { ItemRef } from "~/lib/views/present";
@@ -6,9 +7,9 @@ import { asListMarkdown, lookupIn, resolve } from "~/lib/views/rich-text";
 import { RichText } from "./items";
 
 /** Only render known elements. Never insert raw HTML or load a third-party image. */
-export function Markdown({ value, names, lang, seen, list, lead }: {
+export function Markdown({ value, names = [], lang, seen, list, lead }: {
 	value: string;
-	names: (readonly [string, ItemRef])[];
+	names?: (readonly [string, ItemRef])[];
 	lang?: string;
 	seen?: Set<string>;
 	list?: boolean;
@@ -16,16 +17,11 @@ export function Markdown({ value, names, lang, seen, list, lead }: {
 }) {
 	const lookup = lookupIn(names);
 	const source = list ? asListMarkdown(value) : value;
-	let blocks: Token[];
-	try {
-		blocks = marked.lexer(source, { gfm: true, breaks: true });
-	} catch {
-		return <p lang={lang}>{value}</p>;
-	}
+	const blocks = markdownTokens(source);
 
 	function render(tokens: Token[], depth = 0, label = false, bold?: string): ReactNode {
 		return tokens.map((entry, index) => {
-			const token = entry as MarkedToken;
+			const token = entry as MarkdownToken;
 			const first = depth === 0 && index === 0;
 			const language = depth === 0 ? lang : undefined;
 			const nested = (children: Token[]) => render(children, depth + 1, label);
@@ -37,10 +33,12 @@ export function Markdown({ value, names, lang, seen, list, lead }: {
 					// Only the site creates headings. Keep the words at the size of the surrounding text.
 					case "heading": return <p lang={language}><strong>{nested(token.tokens)}</strong></p>
 					case "br": return <br />;
-					case "hr": return null;
+					case "hr": return <hr />;
 					case "strong": return <strong>{nested(token.tokens)}</strong>;
 					case "em": return <em>{nested(token.tokens)}</em>;
-					case "del": case "blockquote": return nested(token.tokens);
+					case "del": return <del>{nested(token.tokens)}</del>;
+					case "underline": return <u>{nested(token.tokens)}</u>;
+					case "blockquote": return <blockquote lang={language}>{nested(token.tokens)}</blockquote>;
 					case "code": return <pre lang={language}><code>{token.text}</code></pre>;
 					case "codespan": return <code>{token.text}</code>;
 					case "list": return token.ordered

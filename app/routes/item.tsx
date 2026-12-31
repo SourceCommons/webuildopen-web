@@ -22,7 +22,7 @@ import { allFields, byInterest, byVisits } from "~/lib/domain/search";
 import { DomainError } from "~/lib/domain/errors";
 import { acceptsImage, isPeople, isResource, isUsable, type ItemType, type WritingLang } from "~/lib/domain/types";
 import {
-	attempt, checkRate, type FormErrors, line, paragraphs, parseForm, readForm,
+	attempt, checkRate, type FormErrors, paragraphs, parseForm, readForm,
 	typedValues, languageChoice, textLanguage,
 } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
@@ -39,7 +39,8 @@ import { pageInfo } from "~/lib/views/page";
 import { projectMatches } from "~/lib/views/solutions";
 import { assistantMessage, linkedItems, surroundings } from "~/lib/views/plain-text";
 import { itemRef, listEntry, localize, proofText } from "~/lib/views/present";
-import { namesIn, toParagraphs } from "~/lib/views/rich-text";
+import { markdownText } from "~/lib/views/markdown";
+import { namesIn } from "~/lib/views/rich-text";
 import type { Route } from "./+types/item";
 
 /** How many pages of the same communities are shown. */
@@ -105,14 +106,18 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			verified: !!author?.verified, href: author ? itemPath(lang, author.slugs[lang]) : null,
 		};
 	};
+	const references = (texts: string[]) => namesIn(texts).flatMap((name) => {
+		const ref = lookup(name);
+		return ref ? [[name, ref] as const] : [];
+	});
 	const views = conversation.map(({ message, passage: shown }) => {
 		const author = authorOf(message.by);
 		return {
 			id: message.id, at: message.at, edited: message.edited, author: author.name, picture: author.picture,
 			verified: author.verified, authorHref: author.href, domain: uses.find((use) => use.messageId === message.id)?.domain ?? null,
 			lang: shown.lang, state: shown.state, from: shown.from, provenance: shown.provenance,
-			paragraphs: toParagraphs(shown.fields.text, lookup),
-			original: shown.original && toParagraphs(shown.original.text, lookup),
+			text: shown.fields.text, original: shown.original?.text ?? null,
+			names: references([shown.fields.text, shown.original?.text ?? ""]),
 			reported: reported.has(message.id), isMine: message.by === user?.id,
 			editableText: message.by === user?.id ? message.text.original.text : null,
 		};
@@ -139,6 +144,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		return { lines: found?.fields[name] ?? "", lang: found && found.lang !== lang ? found.lang : undefined };
 	};
 	const lead = body || summary;
+	const description = markdownText(summary || lead);
+	const introduction = (fields: typeof passage.fields) =>
+		item.isMissing && fields.body && fields.summary !== fields.body ? fields.summary : "";
 	// Give social networks a fresh address after an edit, without putting the text into the URL.
 	const content = JSON.stringify([item.isMissing ? "v6" : "v5", item.type, item.isMissing, title, summary || body, owner && picturePath(owner)]);
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
@@ -167,8 +175,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title, titleLang: passage.lang === lang ? null : passage.lang,
-			headTitle: summary && !isPeople(item.type) ? t(lang, "plain.fact", { name: title, value: summary }) : undefined,
-			description: summary || lead || works.map((one) => itemRef(lang, one).title).join(", ") || title,
+			headTitle: summary && !isPeople(item.type) ? t(lang, "plain.fact", { name: title, value: description }) : undefined,
+			description: description || works.map((one) => itemRef(lang, one).title).join(", ") || title,
 			noindex: isBareProfile(item, works.length),
 			shareImage: { path: preview, alt: title },
 			alternates: itemAlternates(item), crumbs: itemCrumbs(lang, item),
@@ -191,13 +199,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		completeProfile: item.id === user?.itemId && !lead ? itemPath(lang, item.slugs[lang], "edit") : null,
 		text: {
 			lang: passage.lang, state: passage.state, from: passage.from, provenance: passage.provenance,
-			names: namesIn(written).flatMap((name) => {
-				const ref = lookup(name);
-				return ref ? [[name, ref] as const] : [];
-			}),
-			lead, already: listOf("already"), todo: listOf("todo"),
+			names: references(written),
+			summary: introduction(passage.fields), lead, already: listOf("already"), todo: listOf("todo"),
 			original: passage.original && {
 				title: passage.original.title,
+				summary: introduction(passage.original),
 				paragraphs: passage.original.body || passage.original.summary,
 				lists: [passage.original.already, passage.original.todo].filter(Boolean),
 			},
@@ -363,7 +369,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			return result.error ? refuse({ text: result.error }) : done("replied", `#message-${result.value}`);
 		}
 		case "report": {
-			const reason = line(LIMITS.reportReason).safeParse(text("reason"));
+			const reason = paragraphs(LIMITS.reportReason).safeParse(text("reason"));
 			const result = await attempt(async () => {
 				await checkRate(services, "report");
 				return repository.report(text("message"), reason.data ?? "");
@@ -456,6 +462,7 @@ function TranslationNote({ text }: { text: Route.ComponentProps["loaderData"]["t
 			<p>
 				<b>{text.original?.title}</b>
 			</p>
+			{text.original?.summary && <Markdown value={text.original.summary} names={text.names} />}
 			{text.original && <Markdown value={text.original.paragraphs} names={text.names} />}
 			{text.original?.lists.map((lines, index) => <Markdown key={index} list value={lines} names={text.names} />)}
 		</Original>
@@ -603,7 +610,8 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 				<div className="item-text">
 					<ErrorText error={failed("claim")?.errors.form} />
 					{loaderData.imageVersion && <ItemImage id={item.id} version={loaderData.imageVersion} title={item.title} />}
-					<Markdown value={text.lead} names={text.names} lang={textLang} lead={item.title} seen={seen} />
+					{text.summary && <Markdown value={text.summary} names={text.names} lang={textLang} lead={item.title} seen={seen} />}
+					<Markdown value={text.lead} names={text.names} lang={textLang} lead={text.summary ? undefined : item.title} seen={seen} />
 					{completeProfile && (
 						<p>
 							<a className="button primary" href={completeProfile}>
@@ -696,7 +704,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							<CsrfField />
 							<input type="hidden" name="intent" value="use" />
 							<p>{loaderData.blockedReview}</p>
-							<p>{loaderData.draft.text}</p>
+							<Markdown value={loaderData.draft.text ?? ""} />
 							<DiscardDraft id={loaderData.draft.draft} />
 						</form>
 					)}
@@ -726,7 +734,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 								{neighbours.map(({ ref, summary, summaryLang }) => (
 									<li key={ref.id}>
 										<ItemLink item={ref} tags />
-										<div className="meta" lang={summaryLang ?? undefined}>{summary}</div>
+										<div className="meta" lang={summaryLang ?? undefined}><Markdown value={summary} /></div>
 									</li>
 								))}
 							</ul>

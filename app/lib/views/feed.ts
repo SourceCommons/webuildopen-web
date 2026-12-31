@@ -1,3 +1,4 @@
+import { markdownText } from "~/lib/views/markdown";
 import type { ItemCard, Lang } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
 import { itemPath } from "../i18n/paths";
@@ -24,7 +25,7 @@ export function atomFeed(
 			const kind = t(lang, item.isMissing ? "tag.missing" : `tag.${item.type}` as MessageKey);
 			return `<entry><title>${escape(`${fields.title} (${kind})`)}</title><id>tag:${new URL(origin).hostname},2026:${escape(item.id)}</id>`
 				+ `<link href="${escape(origin + itemPath(lang, item.slugs[lang]))}"/><updated>${item.createdAt}</updated>`
-				+ `<summary>${escape(fields.summary)}</summary></entry>`;
+				+ `<summary>${escape(markdownText(fields.summary))}</summary></entry>`;
 		}),
 		"</feed>",
 	].join("\n");

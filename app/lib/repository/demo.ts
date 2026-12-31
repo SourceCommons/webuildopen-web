@@ -246,10 +246,6 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				const { ownerNetwork, ownerHandle, ...fields } = draft.content;
 				const item = await this.publish({ item: fields, maintain: true });
 				await this.changeTeam(item.id, { member: null, operation: "owner", network: ownerNetwork, identifier: ownerHandle });
-				const { body, already, todo, lang } = draft.content;
-				if ((body || already || todo) && (lang === "en" || lang === "fr")) {
-					return await this.editText(item.id, lang, { body, already, todo });
-				}
 				return item;
 			} catch (error) {
 				await session.setDemo(initial);
@@ -533,6 +529,9 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const stored = (created: NewItem, id: string) => ({
 				id, type: created.type, missing: created.isMissing, lang: created.lang, title: created.title,
 				summary: created.summary, spaces: tagged.ids, by: user, at: now(),
+				...(created.body && { body: created.body }),
+				...(created.already && { already: created.already }),
+				...(created.todo && { todo: created.todo }),
 				...(created.url ? { url: created.url } : {}),
 				...(created.license ? { license: created.license } : {}),
 			});

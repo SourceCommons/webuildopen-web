@@ -7,7 +7,7 @@ import { isResource } from "~/lib/domain/types";
 import { findSpace } from "~/lib/domain/spaces";
 import { completeUrl, parseHttpsUrl, parsePastedUrl } from "~/lib/domain/urls";
 import {
-	address, attempt, checkRate, type FormErrors, joinPickedSpaces, line, parseForm, readIllustratedForm, resourceType, spaceNames, typedValues, languageChoice, textLanguage, writingLang,
+	address, attempt, checkRate, type FormErrors, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, resourceType, spaceNames, typedValues, languageChoice, textLanguage, writingLang,
 } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
@@ -108,7 +108,8 @@ function schemaFor(kind: AddKind, limits: Services["limits"]) {
 	const hasType = kind === "resource" || kind === "missing";
 	return z.object({
 		title: line(limits.title, "error.title.required"),
-		summary: line(limits.summary, "error.summary.required"),
+		summary: paragraphs(limits.summary, "error.summary.required"),
+		body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField),
 		url: address(limits, needsAddress ? "error.url" : undefined),
 		license: line(limits.license),
 		type: hasType ? resourceType : z.string().transform(() => null),
@@ -169,6 +170,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 			?? textLanguage(parsed.value.lang, parsed.value.title)
 			?? writingLang.safeParse(draft?.fallback).data ?? lang,
 	};
+	const details: Record<string, string> = kind === "missing" ? { body: value.body, already: value.already, todo: value.todo } : {};
 	const title = kind === "missing" ? nameFromPhrase(value.title, value.lang) : value.title;
 	const unreadable = checkNames({ title });
 	if (Object.keys(unreadable).length > 0) return answer("form", unreadable);
@@ -185,7 +187,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		const savedId = await session.saveDraft({
 			...(target?.isMissing ? { forRequest } : {}),
 			importedFields: importFields.filter(key => auto.includes(key)).join(","),
-			kind, title: value.title, summary: value.summary, lang: parsed.value.lang, fallback: value.lang,
+			kind, ...details, title: value.title, summary: value.summary, lang: parsed.value.lang, fallback: value.lang,
 			url: value.url ?? "", type: value.type ?? "", license: value.license,
 			spaces: value.spaces.join(", "), maintain: value.maintain === "yes" ? "yes" : "",
 			project: "",
@@ -229,7 +231,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		return answer("form", { image: { key: "error.photo" } });
 	}
 	const item: NewItem = {
-		lang: value.lang, spaces: value.spaces, title, summary: toSentence(value.summary, limits.summary), isMissing: kind === "missing",
+		lang: value.lang, spaces: value.spaces, title, ...details, summary: toSentence(value.summary, limits.summary), isMissing: kind === "missing",
 		type: kind === "project" || kind === "standard" ? kind : (value.type ?? "code"),
 		url: kind === "missing" ? null : value.url,
 		license: kind === "missing" || kind === "standard" ? null : value.license || null,

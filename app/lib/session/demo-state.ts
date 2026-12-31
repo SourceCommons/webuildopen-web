@@ -28,6 +28,7 @@ export const demoStateSchema = z.object({
 	items: z.array(
 		z.object({
 			id: z.string(), type: z.enum(ITEM_TYPES), missing: z.boolean(), lang,
+			body: z.string().optional(), already: z.string().optional(), todo: z.string().optional(),
 			title: z.string(), summary: z.string(), url: z.string().optional(),
 			license: z.string().optional(), spaces: z.array(z.string()), ...signed,
 		}),

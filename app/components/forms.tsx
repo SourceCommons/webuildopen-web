@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { WRITING_LANGS, type WritingLang } from "~/lib/domain/types";
 import { SPACES_PER_ITEM } from "~/lib/domain/spaces";
 import { slugify } from "~/lib/domain/text";
-import type { FormError } from "~/lib/http/forms";
+import type { TextLimits } from "~/lib/domain/limits";
+import type { FormError, FormErrors } from "~/lib/http/forms";
 import { languageName } from "~/lib/i18n/messages";
 import { useLang, useTexts } from "./shell";
 
@@ -48,6 +49,7 @@ export function Field({ id, label, hint, error, rows, type = "text", ...input }:
 	const described = [count && "summary-count", hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 	const shared = {
 		id,
+		"data-markdown": (rows && rows > 1) || input.name === "summary" ? "" : undefined,
 		...input,
 		// The page comes back on the first field to correct.
 		autoFocus: error !== undefined || input.autoFocus,
@@ -70,6 +72,33 @@ export function Field({ id, label, hint, error, rows, type = "text", ...input }:
 			<ErrorText error={error} id={`${id}-error`} />
 		</div>
 	);
+}
+
+/** The questions and limits stay the same when a request is reopened. */
+export function RequestFields({ values, limits, errors, lang, focusTitle }: {
+	values: Partial<Record<"title" | "summary" | "body" | "already" | "todo", string>>;
+	limits: TextLimits;
+	errors: FormErrors;
+	lang?: string;
+	focusTitle?: boolean;
+}) {
+	const { t } = useTexts();
+	const questions = [
+		["title", "add.title.missing", 1, limits.title, t("add.title.missing_hint")],
+		["summary", "add.summary.missing", 3, limits.summary],
+		["body", "field.body", 3, limits.body, t("edit.body_hint")],
+		["already", "field.already", 2, limits.listField],
+		["todo", "field.todo", 2, limits.listField],
+	] as const;
+	return questions.map(([name, label, rows, maxLength, hint]) => {
+		const required = name === "title" || name === "summary";
+		return (
+			<Field key={name} id={name} name={name} label={required ? t(label) : t("form.optional", { label: t(label) })}
+				hint={hint} lang={lang} rows={rows} maxLength={maxLength} required={required}
+				{...{ autoFocus: name === "title" && focusTitle }}
+				defaultValue={values[name]} error={errors[name]} />
+		);
+	});
 }
 
 const same = (a: string) => (b: string) => slugify(a) === slugify(b);

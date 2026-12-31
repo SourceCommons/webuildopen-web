@@ -4,6 +4,7 @@ import type { ItemType } from "~/lib/domain/types";
 import { displayUrl } from "~/lib/domain/urls";
 import { evidenceText, type ItemRef, type ListEntry } from "~/lib/views/present";
 import type { Segment } from "~/lib/views/rich-text";
+import { Markdown } from "./markdown";
 import { Feedback } from "./feedback";
 import { useLang, useTexts } from "./shell";
 
@@ -143,9 +144,9 @@ export function ItemList({
 							<p className="entry-name">
 								<ItemLink item={ref} tags listed={listed} />
 							</p>
-							<p className="entry-summary" lang={summaryLang ?? undefined}>
-								{summary}
-							</p>
+							<div className="entry-summary" lang={summaryLang ?? undefined}>
+								<Markdown value={summary} />
+							</div>
 							{pending && summary && <p className="meta">{t("translation.pending")}</p>}
 							{proof && <p className="meta">{proof}</p>}
 							{needed === 1 && <p className="wanted">{t("count.second_wanted")}</p>}
