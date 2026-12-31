@@ -1,0 +1,186 @@
+import { RESOURCE_TYPES } from "~/lib/domain/types";
+import type { FormErrors } from "~/lib/http/forms";
+import { pagePath } from "~/lib/i18n/paths";
+import { ADD_KINDS, type AddKind } from "~/lib/views/addition";
+import type { ItemRef } from "~/lib/views/present";
+import { EditorScript, ProjectField } from "./suggestions";
+import { CommunityField, ErrorText, Field, LanguageField } from "./forms";
+import { ImageField } from "./item-image";
+import { ItemSeries } from "./items";
+import { CsrfField, Rich, TextToCopy, useShell, useTexts } from "./shell";
+
+interface AddFormProps {
+	kind: AddKind;
+	values: Record<string, string>;
+	errors: FormErrors;
+	canIllustrate: boolean;
+	reselect?: boolean;
+	hasDraft: boolean;
+	fromAction: boolean;
+	expired: boolean;
+	/** The space someone comes from. */
+	space: string;
+	/** The address already held the words of the form. */
+	suggested: boolean;
+	/** What to give to one's assistant to get this page written. */
+	writing: string | null;
+	imported: "example" | "read" | "unknown" | null;
+	known: ItemRef[];
+	/** Names of the busiest spaces. */
+	spaces: string[];
+	spaceIds: Record<string, string>;
+	projects: ItemRef[];
+	repositories: { name: string; url: string }[];
+	limits: { title: number; summary: number; url: number; license: number };
+}
+
+/** One address for importing and publishing. Only clicking the grey suggestion accepts it. */
+function AddressField({ kind, values, imported, known, repositories, limits, errors, hasDraft }: AddFormProps) {
+	const { lang, t } = useTexts();
+	const recent = repositories[0];
+	const focus = { autoFocus: errors.url !== undefined };
+	return (
+		<div className="field repository-field" data-endpoint={`/${lang}/actions/import`}
+			data-unknown={t("add.import.unknown")} data-example={t("add.import.example")}
+			data-owner={t("facts.github_owner")} data-org={t("facts.github_org")} data-loading={t("add.import.loading")}>
+			<input type="hidden" name="importedFields" value={values.importedFields ?? (hasDraft ? "legacy" : "")} />
+			<label htmlFor="url">{t(kind === "project" ? "add.project.url" : "form.address")}</label>
+			<div className="suggestions">
+				<input id="url" name="url" inputMode="url" autoCapitalize="none" spellCheck={false}
+					autoComplete="off" maxLength={limits.url} required={kind !== "project"} defaultValue={values.url}
+					{...focus} aria-invalid={errors.url ? true : undefined}
+					aria-describedby={errors.url ? "url-error" : "import-status"} placeholder=" "
+					list={recent ? "repositories" : undefined} />
+				{recent && (
+					<>
+						<button type="button" className="recent-repo" hidden data-url={recent.url}>
+							<img src="/providers/github.svg" width="16" height="16" alt="GitHub" />
+							<span>{recent.name}</span>
+						</button>
+						<datalist id="repositories">
+							{repositories.map(one => <option key={one.url} value={one.url} label={one.name}>{one.name}</option>)}
+						</datalist>
+					</>
+				)}
+			</div>
+			<noscript><button name="intent" value="prefill" formNoValidate>{t("add.import.button")}</button></noscript>
+			<ErrorText error={errors.url} id="url-error" />
+			<p id="import-status" className="meta" role="status">
+				{known.length > 0 ? <Rich k="add.import.known" items={<ItemSeries items={known} tags />} />
+					: imported && imported !== "read" && t(`add.import.${imported}`)}
+			</p>
+		</div>
+	);
+}
+
+/** The usual fields of a repository, nothing more. */
+export function AddForm(props: AddFormProps) {
+	const { kind, values, errors, spaces, projects, limits } = props;
+	const { lang, t } = useTexts();
+	const takesRepository = kind === "project" || kind === "resource";
+	const isRequest = kind === "missing";
+	const user = useShell()?.user;
+	return (
+		<>
+			<h1>{t(`add.link.${kind}`)}</h1>
+			<nav className="filters" aria-label={t("add.kinds")}>
+				<ul>
+					{ADD_KINDS.filter((other) => other !== "standard" || kind === other).map((other) => (
+						<li key={other}>
+							<a href={pagePath(lang, "add", { kind: other, ...(props.space ? { community: props.space } : {}) })} aria-current={other === kind ? "page" : undefined}>
+								{t(`add.kind.${other}`)}
+							</a>
+						</li>
+					))}
+				</ul>
+			</nav>
+			{props.expired && <p role="alert" className="error">{t("add.expired")}</p>}
+			{!props.hasDraft && (
+				<div className="fill-ins">
+					{props.writing && (
+						<details className="fill-in">
+							<summary>{t("writing.title")}</summary>
+							<TextToCopy>{props.writing}</TextToCopy>
+						</details>
+					)}
+				</div>
+			)}
+			{props.suggested && <p role="status">{t("writing.review")}</p>}
+			{props.hasDraft && (
+				<form method="post" id="discard-page">
+					<CsrfField />
+					<input type="hidden" name="kind" value={kind} />
+				</form>
+			)}
+			<form method="post" data-write={kind} data-blank={pagePath(lang, "add", { kind })} data-returned={props.fromAction || undefined}
+				data-saved={props.hasDraft || undefined} encType={user && props.canIllustrate ? "multipart/form-data" : undefined} action={props.expired ? pagePath(lang, "add", { kind }) : undefined} className={isRequest ? "stack wide editor wanting" : "stack wide editor"}>
+				<CsrfField />
+				{takesRepository && <AddressField {...props} />}
+				<input type="hidden" name="kind" value={kind} />
+				{kind === "project" && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
+				<Field
+					id="title" name="title" rows={1} {...{ autoFocus: !values.title && !Object.keys(errors).length }} maxLength={limits.title} required error={errors.title} defaultValue={values.title}
+					label={t(isRequest ? "add.title.missing" : "add.title.default")}
+					hint={isRequest ? t("add.title.missing_hint") : undefined}
+				/>
+				<Field
+					id="summary" name="summary" maxLength={limits.summary} required error={errors.summary} rows={3}
+					label={t(isRequest ? "add.summary.missing" : "add.summary.default")}
+					defaultValue={values.summary}
+				/>
+				{props.canIllustrate && <ImageField guest={!user} draftKey={values.imageKey ?? ""} error={errors.image} reselect={props.reselect && !values.imageKey} />}
+				{(kind === "resource" || isRequest) && (
+					<div className="field">
+						<label htmlFor="type">{t("built.type")}</label>
+						<select id="type" name="type" defaultValue={values.type || undefined} required>
+							{!values.type && <option value="">{t("add.type_choose")}</option>}
+							{RESOURCE_TYPES.map((type) => (
+								<option key={type} value={type}>
+									{t(`type.${type}`)}
+								</option>
+							))}
+						</select>
+						<ErrorText error={errors.type} />
+					</div>
+				)}
+				{kind === "standard" && (
+					<Field id="url" name="url" type="url" maxLength={limits.url} error={errors.url}
+						defaultValue={values.url} label={t("add.standard.url")} required />
+				)}
+				{isRequest && projects.length > 0 && (
+					<div className="field">
+						<label htmlFor="project">{t("add.missing.project")}</label>
+						<ProjectField id="project" projects={projects} value={values.project} optional />
+					</div>
+				)}
+				<CommunityField label={t("add.spaces")} known={spaces} ids={props.spaceIds} value={values.spaces} error={errors.spaces} />
+				<details className="more" open={Boolean(values.license || errors.license || (values.lang && values.lang !== lang && values.lang !== "auto"))}>
+					<summary>{t(takesRepository ? "add.details" : "form.language")}</summary>
+					<div className="stack">
+						{takesRepository && (
+							<Field
+								id="license" name="license" label={t("form.license")} hint={t("form.license_hint")}
+								maxLength={limits.license} error={errors.license} defaultValue={values.license}
+							/>
+						)}
+						<LanguageField id="lang" value={values.lang} />
+					</div>
+				</details>
+				{kind === "resource" && (
+					<label className="choice">
+						<input type="checkbox" name="maintain" value="yes" defaultChecked={values.maintain === "yes"} />
+						<span>{t("add.resource.maintain")}</span>
+					</label>
+				)}
+				<ErrorText error={errors.form} />
+				<div className="publish-row">
+					<button name="intent" value="check" className="primary">{t("add.publish")}</button>
+					{props.hasDraft ? (
+						<button className="as-link" form="discard-page" name="intent" value="discard" formNoValidate>{t("add.discard")}</button>
+					) : <button className="as-link" type="button" data-erase hidden>{t("add.discard")}</button>}
+				</div>
+			</form>
+			{(takesRepository || isRequest) && <EditorScript />}
+		</>
+	);
+}

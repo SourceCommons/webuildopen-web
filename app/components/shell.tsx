@@ -1,0 +1,96 @@
+import { Fragment, type ReactNode } from "react";
+import { useLocation, useMatches, useRouteLoaderData } from "react-router";
+import type { Lang, WritingLang } from "~/lib/domain/types";
+import { languageName, message, type MessageKey, type Params, plural, type PluralKey, t } from "~/lib/i18n/messages";
+import { langFromPath } from "~/lib/i18n/paths";
+import type { PageInfo } from "~/lib/views/page";
+import type { CommunityRef } from "~/lib/views/present";
+import type { loader } from "~/root";
+
+type Shell = Awaited<ReturnType<typeof loader>>;
+
+export function useShell(): Shell | undefined {
+	return useRouteLoaderData<typeof loader>("root");
+}
+
+export function useLang(): Lang {
+	// After a crash there is no data left, but the address still tells.
+	const { pathname } = useLocation();
+	return useShell()?.lang ?? langFromPath(pathname) ?? "en";
+}
+
+/** Interface texts in the reader's language. */
+export function useTexts() {
+	const lang = useLang();
+	return {
+		lang,
+		t: (key: MessageKey, params?: Params) => t(lang, key, params),
+		plural: (key: PluralKey, count: number) => plural(lang, key, count),
+	};
+}
+
+/** What the current page says about itself, or undefined on an error page. */
+export function usePageInfo(): PageInfo | undefined {
+	const matches = useMatches();
+	const last = matches.at(-1)?.loaderData as { page?: PageInfo } | undefined;
+	return last?.page;
+}
+
+/** An interface text whose {places} are filled with elements, such as links. */
+export function Rich({ k, ...places }: { k: MessageKey } & Record<string, ReactNode>) {
+	const parts = message(useLang(), k).split(/\{(\w+)\}/);
+	return parts.map((part, index) => (
+		// Odd parts are the names between braces.
+		<Fragment key={`${index}-${part}`}>{index % 2 === 1 ? places[part] : part}</Fragment>
+	));
+}
+
+/** Communities by their names, set large: there is nothing else to say. */
+export function CommunityNames({ communities }: { communities: CommunityRef[] }) {
+	const texts = useTexts();
+	return (
+		<ul className="names">
+			{communities.map(({ id, name, href, uses }) => (
+				<li key={id}>
+					<a href={href}>{name}</a> <span className="meta">{texts.plural("count.pages", uses)}</span>
+				</li>
+			))}
+		</ul>
+	);
+}
+
+export function CsrfField() {
+	return <input type="hidden" name="csrf" value={useShell()?.csrf ?? ""} />;
+}
+
+/** The original language, as it reads after "translated": "from English", "from Polish". */
+export function fromLanguage(lang: Lang, code: WritingLang): string {
+	const name = languageName(lang, code);
+	if (lang === "en") return `from ${name}`;
+	return /^[aeiouhàâéèêîôù]/i.test(name) ? `de l’${name}` : `du ${name}`;
+}
+
+/** Text remains selectable when the Clipboard API is unavailable. */
+export function TextToCopy({ describedBy, label, button, done, event = "prompt-copied", children }: {
+	describedBy?: string;
+	/** What is copied. A message for an assistant when left out. */
+	label?: string;
+	button?: string;
+	done?: string;
+	event?: string;
+	children: string;
+}) {
+	const { t } = useTexts();
+	return (
+		<div className="copy-panel" data-nosnippet="">
+			<div className="copy-tools">
+				<button type="button" hidden data-copy={event} data-copied={done ?? t("copy.done")} data-manual={t("copy.manual")}>{button ?? t("copy.button")}</button>
+				<span className="meta" role="status" />
+			</div>
+			{/* oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex */}
+			<div className="to-copy" role="region" aria-label={label ?? t("assistant.label")} aria-describedby={describedBy} tabIndex={0}>
+				{children}
+			</div>
+		</div>
+	);
+}

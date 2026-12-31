@@ -1,0 +1,23 @@
+{
+	"include": [".react-router/types/**/*", ".cloudflare/types/**/*", "app/**/*", "workers/**/*", "tests/**/*"],
+	"compilerOptions": {
+		"composite": true,
+		"noEmit": true,
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"noImplicitOverride": true,
+		"noUnusedLocals": true,
+		"noUnusedParameters": true,
+		"verbatimModuleSyntax": true,
+		"skipLibCheck": true,
+		"lib": ["DOM", "DOM.Iterable", "ES2024"],
+		"types": ["vite/client", "node"],
+		"target": "ES2024",
+		"module": "ES2022",
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx",
+		"rootDirs": [".", "./.react-router/types"],
+		"paths": { "~/*": ["./app/*"] },
+		"resolveJsonModule": true
+	}
+}

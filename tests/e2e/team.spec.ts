@@ -1,0 +1,108 @@
+import { test, expect } from "@playwright/test";
+import { signIn } from "./helpers";
+
+test("managing a team privately and transferring a page", async ({page}) => {
+	await signIn(page, "fr", "Émile", "/fr/racines");
+	await expect(page.locator(".facts .verified")).toBeVisible();
+	await page.locator(".tabs").getByText("Gérer").click();
+	const editor = page.locator("#team");
+	await editor.locator('[name="identifier"]').fill("ruth@example.org");
+	await editor.locator('[name="operation"]').last().selectOption("maintainer");
+	await editor.getByRole("button", { name: "Ajouter", exact: true }).click();
+	await expect(editor).toContainText("Invitation en attente");
+	expect(await page.content()).not.toContain("ruth@example.org");
+	await page.goto("/fr/connexion");
+	await page.getByRole("button", { name: "Se déconnecter" }).click();
+	await signIn(page, "en", "Ruth", "/en/news");
+	await page.getByRole("button", { name: "Accept", exact: true }).click();
+	await page.goto("/fr/racines");
+	await expect(page.locator(".facts")).not.toContainText("Ruth");
+	await page.locator(".tabs").getByText("Gérer").click();
+	await editor.getByText("Transférer la propriété", { exact: true }).click();
+	await editor.getByRole("button", { name: "Confirmer le transfert" }).click();
+	await page.locator(".tabs").getByText("Page", { exact: true }).click();
+	await expect(page.locator(".facts")).toContainText("Ruth");
+	await expect(page.locator(".facts")).not.toContainText("Émile");
+	await expect(page.locator(".facts .verified")).toBeVisible();
+	await page.locator(".tabs").getByText("Gérer").click();
+	await page.setViewportSize({ width: 360, height: 740 });
+	await editor.getByTitle("GitHub", { exact: true }).click();
+	await editor.locator('[name="identifier"]').fill("@nova");
+	await editor.getByRole("button", { name: "Ajouter", exact: true }).click();
+	await page.locator(".tabs").getByText("Page", { exact: true }).click();
+	await expect(page.locator(".facts")).toContainText("@nova");
+	await expect(page.locator(".facts .verified")).toHaveCount(1);
+	await expect(page.locator('.facts a[href="https://github.com/nova"]')).toHaveText("@nova");
+	await expect(page.locator(".facts td").filter({hasText:"@nova"})).toHaveText("@nova");
+	await page.locator(".tabs").getByText("Gérer").click();
+	const nova = editor.locator(".team-member").filter({hasText:"@nova"});
+	await nova.getByText("Nommer propriétaire").click();
+	await nova.getByRole("button", { name: "Confirmer le transfert" }).click();
+	await page.locator(".tabs").getByText("Page", { exact: true }).click();
+	await expect(page.locator(".facts tr").filter({hasText:"Propriétaire"})).toContainText("@nova");
+	await expect(page.locator(".facts")).not.toContainText("Ruth");
+	await expect(page.locator(".facts .verified")).toHaveCount(0);
+	await page.locator(".tabs").getByText("Gérer").click();
+	await nova.getByText("Annuler le transfert").click();
+	await page.locator(".tabs").getByText("Page", { exact: true }).click();
+	await expect(page.locator(".facts")).toContainText("Ruth");
+	await expect(page.locator('.facts a[href="https://github.com/nova"]')).toHaveText("@nova");
+	await page.locator(".tabs").getByText("Gérer").click();
+	await nova.getByText("Masquer sur la fiche").click();
+	await page.locator(".tabs").getByText("Page", { exact: true }).click();
+	await expect(page.locator(".facts")).not.toContainText("@nova");
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
+});
+
+test("the X username links to the designated owner before access is accepted", async ({ page }) => {
+	await signIn(page, "fr", "Émile", "/fr/racines");
+	await page.locator(".tabs").getByText("Gérer").click();
+	const editor = page.locator("#team");
+	await editor.getByTitle("X", { exact: true }).click();
+	await editor.locator("#team-id").fill("@ruth");
+	await editor.locator('select[name="operation"]').selectOption("owner");
+	await editor.getByRole("button", { name: "Ajouter", exact: true }).click();
+	await page.locator(".tabs").getByText("Page", { exact: true }).click();
+	const owner = page.locator(".facts tr").filter({hasText:/Propriétaire|Owner/});
+	await expect(owner.locator("td")).toHaveText("@ruth");
+	await expect(owner.locator(".network-icon")).toHaveAttribute("src", "/providers/x.svg");
+	await expect(owner.locator("a")).toHaveAttribute("href", "https://x.com/ruth");
+	await expect(owner.locator(".verified")).toHaveCount(0);
+	expect(await (await page.request.get("/fr/racines.md")).text()).toContain("[@ruth](https://x.com/ruth)");
+	await page.goto("/fr/connexion");
+	await page.getByRole("button", { name: "Se déconnecter" }).click();
+	await signIn(page, "en", "Ruth", "/en/racines");
+	await expect(owner.locator("td")).toHaveText("@ruth");
+	await expect(page.locator(".tabs").getByText("Manage")).toHaveCount(0);
+	await page.goto("/en/news");
+	await page.getByRole("button", { name: "Accept", exact: true }).click();
+	await page.goto("/en/racines");
+	await expect(owner.locator("a")).toContainText("Ruth");
+	await expect(owner.locator("a")).toHaveAttribute("href", /^\/en\//);
+	await expect(owner.locator(".verified")).toBeVisible();
+	await expect(page.locator(".tabs").getByText("Manage")).toBeVisible();
+});
+
+test("editing starts with the name and ends with a link to management", async ({ page }) => {
+	await signIn(page, "fr", "Émile", "/fr/racines/modifier");
+	await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Modifier Racines");
+	await expect(page.locator("h1")).toHaveClass("visually-hidden");
+	await expect(page.locator("#title")).toHaveValue("Racines");
+	await expect(page.locator("#title")).toBeEditable();
+	await expect(page.locator("#team, .delete-page")).toHaveCount(0);
+	await page.locator(".manage-link a").click();
+	await expect(page).toHaveURL(/racines\/gerer$/);
+	await expect(page.locator("#team")).toHaveAttribute("open", "");
+	await expect(page.locator(".delete-page")).not.toHaveAttribute("open", "");
+	await page.locator(".tabs").getByText("Historique").click();
+	await expect(page.locator(".tabs")).toContainText("Gérer");
+	await page.goto("/fr/vieux-papiers/gerer");
+	await expect(page).toHaveURL(/vieux-papiers$/);
+	await expect(page.locator(".tabs")).not.toContainText("Gérer");
+	const csrf = await page.locator("input[name=csrf]").first().inputValue();
+	const denied = await page.request.post("/fr/vieux-papiers/gerer", {
+		headers: { Origin: new URL(page.url()).origin },
+		form: { csrf, intent: "delete", sure: "yes" },
+	});
+	expect(denied.status()).toBe(403);
+});

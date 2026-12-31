@@ -1,0 +1,25 @@
+.DS_Store
+/node_modules/
+*.tsbuildinfo
+
+# React Router
+/.react-router/
+/build/
+
+# Cloudflare
+/.cloudflare/
+.mf
+.wrangler
+
+# Local values and secrets, never committed
+/live.env
+/secrets.json
+.env
+.env.*
+.dev.vars*
+!.env.example
+/supabase/.temp/
+
+# Test output
+/test-results/
+/playwright-report/

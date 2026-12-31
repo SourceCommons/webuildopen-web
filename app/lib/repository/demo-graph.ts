@@ -1,0 +1,233 @@
+import { SPACES, ITEMS, LINKS, MESSAGES, PROFILES } from "~/content/demo/data";
+import { freeSlug } from "../domain/slugs";
+import {
+	type Item, type ItemFields, type Lang, LANGS, type Link, type Message, type Profile, type Revision, type Space,
+} from "../domain/types";
+import type { DemoAccount, DemoState } from "../session/demo-state";
+import { translateFields, type Translator } from "../translator/types";
+
+/** The whole demo as one visitor sees it: the shared data plus their additions. */
+export interface Graph {
+	state: DemoState;
+	items: Map<string, Item>;
+	links: Link[];
+	messages: Message[];
+	/** Oldest first. */
+	revisions: Revision[];
+	/** Former addresses, per language. */
+	redirects: Record<Lang, Map<string, string>>;
+	profiles: Map<string, Profile>;
+	/** The busiest first, the ones that nobody uses included. */
+	spaces: Space[];
+}
+
+const EMPTY_FIELDS: ItemFields = { title: "", summary: "", body: "", already: "", todo: "" };
+
+function toIso(seconds: number): string {
+	return new Date(seconds * 1000).toISOString();
+}
+
+async function seedItems(translator: Translator): Promise<Item[]> {
+	return Promise.all(
+		ITEMS.map(async ({ lang, fields, ...item }) => {
+			const original = { ...EMPTY_FIELDS, ...fields };
+			const translations = await translateFields(translator, lang, original, LANGS);
+			return { ...item, text: { lang, original, translations } };
+		}),
+	);
+}
+
+async function seedMessages(translator: Translator): Promise<Message[]> {
+	return Promise.all(
+		MESSAGES.map(async ({ lang, text, ...message }) => ({
+			...message,
+			text: {
+				lang,
+				original: { text },
+				translations: await translateFields(translator, lang, { text }, LANGS),
+			},
+		})),
+	);
+}
+
+export function linkRevision(link: Link): Revision {
+	return {
+		id: `r-${link.id}`, itemId: link.from, otherId: link.to, verb: link.verb, origin: link.origin,
+		by: link.by, at: link.at, kind: "linked",
+	};
+}
+
+/** Replays a visitor's additions, in order, over the demonstration data. */
+export async function buildGraph(state: DemoState, translator: Translator): Promise<Graph> {
+	const items = new Map((await seedItems(translator)).map((item) => [item.id, item]));
+	let links = [...LINKS];
+	const messages = await seedMessages(translator);
+	const revisions: Revision[] = [];
+	const redirects: Graph["redirects"] = { fr: new Map(), en: new Map() };
+
+	const slugFor = (lang: Lang, title: string, except?: string) =>
+		freeSlug(
+			title,
+			(slug) =>
+				redirects[lang].has(slug) ||
+				[...items.values()].some((item) => item.id !== except && item.slugs[lang] === slug),
+		);
+
+	for (const added of state.items) {
+		const original = { ...EMPTY_FIELDS, title: added.title, summary: added.summary };
+		items.set(added.id, {
+			id: added.id, type: added.type, isMissing: added.missing, url: added.url ?? null,
+			license: added.license ?? null, spaces: added.spaces, createdBy: added.by,
+			createdAt: toIso(added.at),
+			slugs: { fr: slugFor("fr", added.title), en: slugFor("en", added.title) },
+			text: {
+				lang: added.lang, original,
+				translations: await translateFields(translator, added.lang, original, LANGS),
+			},
+		});
+	}
+	for (const item of items.values()) {
+		revisions.push({
+			id: `r-${item.id}`, itemId: item.id, by: item.createdBy, at: item.createdAt, kind: "created",
+		});
+	}
+
+	state.links.forEach((link, index) => {
+		links.push({ ...link, id: `v${index + 1}`, at: toIso(link.at) });
+	});
+	revisions.push(...links.map(linkRevision));
+
+	state.built.forEach((built, index) => {
+		const item = items.get(built.item);
+		if (!item) return;
+		items.set(item.id, {
+			...item, isMissing: false, url: built.url, type: built.type, license: built.license ?? null,
+		});
+		revisions.push({
+			id: `b${index + 1}`, itemId: item.id, by: built.by, at: toIso(built.at), kind: "built",
+			url: built.url,
+		});
+	});
+
+	state.confirmed.forEach((confirmed, index) => {
+		const by = { by: confirmed.by, at: toIso(confirmed.at) };
+		links = links.map((link) =>
+			link.verb === "needs" && link.from === confirmed.from && link.to === confirmed.to
+				? { ...link, ...by, verb: "uses", origin: "confirmed" }
+				: link,
+		);
+		revisions.push({
+			id: `c${index + 1}`, itemId: confirmed.from, otherId: confirmed.to, verb: "uses",
+			origin: "confirmed", kind: "use_confirmed", ...by,
+		});
+	});
+
+	state.edits.forEach((edit, index) => {
+		const item = items.get(edit.item);
+		if (!item || (edit.lang !== "fr" && edit.lang !== "en")) return;
+		const isOriginal = edit.lang === item.text.lang;
+		const before = isOriginal
+			? item.text.original
+			: (item.text.translations[edit.lang]?.fields ?? EMPTY_FIELDS);
+		const after = { ...before, ...edit.fields };
+		const slugs = { ...item.slugs };
+		if (after.title !== before.title) {
+			const slug = slugFor(edit.lang, after.title, item.id);
+			if (slug !== slugs[edit.lang]) {
+				redirects[edit.lang].set(slugs[edit.lang], item.id);
+				redirects[edit.lang].delete(slug);
+				slugs[edit.lang] = slug;
+			}
+		}
+		items.set(item.id, {
+			...item,
+			slugs,
+			text: isOriginal
+				? { ...item.text, original: after }
+				: {
+						...item.text,
+						translations: {
+							...item.text.translations,
+							[edit.lang]: { fields: after, provenance: "reviewed" },
+						},
+					},
+		});
+		revisions.push({
+			id: `e${index + 1}`, itemId: item.id, by: edit.by, at: toIso(edit.at), kind: "text_edited",
+			lang: edit.lang, before, after,
+		});
+	});
+
+	state.addresses.forEach((change, index) => {
+		const item = items.get(change.item);
+		if (!item) return;
+		items.set(item.id, { ...item, url: change.url ?? null, license: change.license ?? null });
+		revisions.push({
+			id: `u${index + 1}`, itemId: item.id, by: change.by, at: toIso(change.at),
+			kind: "address_edited", url: change.url ?? null,
+		});
+	});
+
+	for (const [index, message] of state.messages.entries()) {
+		messages.push({
+			id: `n${index + 1}`, itemId: message.item, by: message.by, at: toIso(message.at),
+			text: {
+				lang: message.lang,
+				original: { text: message.text },
+				translations: await translateFields(translator, message.lang, { text: message.text }, LANGS),
+			},
+		});
+	}
+	const reviews = new Set(state.uses?.map((use) => use.message));
+	for (const message of messages) {
+		const revision = state.reworded?.[message.id];
+		if (revision) {
+			const { text, lang = message.text.lang } = typeof revision === "string" ? { text: revision } : revision;
+			message.edited = true;
+			message.text = { lang, original: { text }, translations: await translateFields(translator, lang, { text }, LANGS) };
+		}
+		revisions.push({
+			id: `r-${message.id}`, itemId: message.itemId, by: message.by, at: message.at,
+			kind: reviews.has(message.id) ? "review_added" : "message_added",
+		});
+	}
+	state.uses?.forEach((use) => {
+		if (!use.message) revisions.push({ id: `s-${use.item}-${use.by}`, itemId: use.item, by: use.by, at: toIso(use.at), kind: "use_declared" });
+	});
+
+	for (const [page, members] of Object.entries(state.teams ?? {})) {
+		links = links.filter(link => link.from !== page || link.verb !== "maintained_by");
+		for (const member of members) {
+			if (member.profile && member.role !== "contributor") links.push({
+				id: member.id, from: page, verb: "maintained_by", to: member.profile, by: member.profile,
+				at: items.get(page)?.createdAt ?? "", origin: "declared",
+			});
+		}
+	}
+	revisions.sort((a, b) => a.at.localeCompare(b.at));
+	messages.sort((a, b) => a.at.localeCompare(b.at));
+	for (const [id, spaces] of Object.entries(state.tagged ?? {})) {
+		const item = items.get(id);
+		if (item) items.set(id, { ...item, spaces });
+	}
+	const removed = new Set(state.removed);
+	const undone = new Set(state.undone);
+	const stays = (...ids: (string | undefined)[]) => !ids.some((id) => id && removed.has(id));
+	for (const id of removed) items.delete(id);
+	const uses = (id: string) => [...items.values()].filter((item) => item.spaces.includes(id)).length;
+	const added = (state.spaces ?? []).map(({ id, name }) => ({ id, slugs: { fr: id, en: id }, names: { fr: name, en: name } }));
+	const spaces = [...SPACES, ...added].map((space) => ({
+		...space, uses: uses(space.id), members: state.members?.filter((member) => member.space === space.id).length ?? 0,
+	})).toSorted((a, b) => b.uses - a.uses);
+	const profiles = new Map(PROFILES.map((profile) => [
+		profile.id, { ...profile, drawing: state.drawings?.[profile.id as DemoAccount] ?? null },
+	]));
+	return {
+		state, items, redirects, profiles, spaces,
+		links: links.filter((link) => stays(link.from, link.to) && !undone.has(link.id)),
+		messages: messages.filter((message) => stays(message.itemId) && !undone.has(message.id)),
+		revisions: revisions.filter((revision) => stays(revision.itemId, revision.otherId)
+			&& (revision.verb !== "maintained_by" || !state.teams?.[revision.itemId]
+				|| state.teams[revision.itemId]?.some(m => m.profile === revision.otherId && m.visible && m.role !== "contributor"))),
+	};
+}

@@ -1,0 +1,180 @@
+import type { Invitation, TeamMember, TeamChange } from "../domain/team";
+import type {
+	Space, Item, ItemCard, ItemFields, ItemType, Lang, Link, LinkOrigin, Message, Profile, ResourceType, Reaction,
+	Revision, Use, Verb, WritingLang,
+} from "../domain/types";
+
+export interface ItemFilter {
+	/** Only missing pieces, or only things that exist. Both when left out. */
+	missing?: boolean;
+	types?: readonly ItemType[];
+	space?: string;
+	/** Only the newest ones, when a page needs a few. */
+	newest?: number;
+}
+
+export function matches(item: Item, filter: ItemFilter): boolean {
+	return (
+		(filter.missing === undefined || item.isMissing === filter.missing) &&
+		(filter.types === undefined || filter.types.includes(item.type)) &&
+		(filter.space === undefined || item.spaces.includes(filter.space))
+	);
+}
+
+export interface NewItem {
+	type: ItemType;
+	isMissing: boolean;
+	lang: WritingLang;
+	title: string;
+	summary: string;
+	url: string | null;
+	license: string | null;
+	/** Names as typed. The ones that nobody used yet become new spaces. */
+	spaces: string[];
+}
+
+/** What the add page publishes, in one go. */
+export interface Submission {
+	item: NewItem;
+	/** The person publishing also looks after it. */
+	maintain: boolean;
+	/** For a missing piece: the project of this person that needs it. */
+	forProject?: string;
+}
+
+export interface ProfileFields {
+	name: string;
+	summary: string;
+	body: string;
+	url: string | null;
+	/** Null means their photo, or a drawing picked for them. */
+	drawing: number | null;
+}
+
+export interface NewLink {
+	from: string;
+	verb: Verb;
+	to: string;
+	origin: LinkOrigin;
+}
+
+export type FoundItem = { item: ItemCard } | { movedTo: string };
+
+export interface DirectMessage extends Omit<Message, "itemId"> {
+	recipient: string;
+	edited: boolean;
+}
+
+/**
+ * Everything the pages may read or change. One repository serves one request,
+ * on behalf of one visitor: changes are always signed by the person signed in,
+ * and refusals are thrown as DomainError.
+ */
+export interface Repository {
+	team(page: string): Promise<TeamMember[]>;
+	changeTeam(page: string, change: TeamChange): Promise<void>;
+	invitations(): Promise<Invitation[]>;
+	answerTeam(invitation: Invitation, accept: boolean): Promise<void>;
+	visit(item: string): Promise<number>;
+	react(item: string, choice: Reaction | null): Promise<void>;
+	/** Finds an item from its address, or says where it moved. */
+	findItem(lang: Lang, slug: string): Promise<FoundItem | null>;
+	getItems(ids: string[]): Promise<Map<string, ItemCard>>;
+	/** What most projects need or use first, then the newest. */
+	listItems(filter: ItemFilter): Promise<ItemCard[]>;
+	/** Missing pieces and existing things together, best match first. */
+	searchItems(query: string, autocomplete?: boolean): Promise<ItemCard[]>;
+	/** Items that may be the same thing as this title, closest first. */
+	similarItems(title: string, filter: ItemFilter): Promise<ItemCard[]>;
+	/** The items whose title is exactly this one, in any language. */
+	itemsByTitle(titles: string[]): Promise<ItemCard[]>;
+	/** Every link that starts from or leads to one of these items. */
+	linksOf(ids: string[]): Promise<Link[]>;
+	/** Oldest first. */
+	messagesOf(itemId: string): Promise<Message[]>;
+	/** Most recent first. */
+	historyOf(itemId: string): Promise<Revision[]>;
+	/** Most recent first. */
+	recentChanges(limit: number): Promise<Revision[]>;
+	/** When each page last changed. Pages left alone for a long time may be missing. */
+	lastChanges(): Promise<Map<string, string>>;
+	/** What others did around the pages of the signed-in person, most recent first. */
+	news(limit: number): Promise<Revision[]>;
+	/** How many of these they have not read yet. */
+	unreadNews(): Promise<number>;
+	markNewsRead(): Promise<void>;
+	/** The spaces that hold something, the busiest first. */
+	spaces(ids?: string[]): Promise<Space[]>;
+	/** Finds a space from its address in any language. */
+	findSpace(slug: string): Promise<Space | null>;
+	profiles(ids: string[]): Promise<Map<string, Profile>>;
+	/** The spaces that an account joined, oldest first. */
+	spacesOf(profileId: string): Promise<string[]>;
+	/** Oldest first. The people who look after the page are left out. */
+	usesOf(itemId: string): Promise<Use[]>;
+	/** The domain of the signed-in person's confirmed email, or null for a shared mailbox. */
+	myDomain(): Promise<string | null>;
+	/** Drawings reserved by other people. */
+	takenDrawings(): Promise<Set<number>>;
+	/** Only the signed-in account. The demo has no real accounts. */
+	deleteAccount?(): Promise<void>;
+	/** Where the photo of someone is, for this site to bring it. Once they pick a drawing, only they still see it. */
+	photoOf(profileId: string): Promise<{ address: string; isShown: boolean } | null>;
+	/** What the signed-in person looks after. Empty without an account. */
+	maintainedItems(): Promise<ItemCard[]>;
+	/** Messages the signed-in person already reported. */
+	reportedMessages(): Promise<Set<string>>;
+
+	publish(submission: Submission, image?: ArrayBuffer): Promise<ItemCard>;
+	/** The demo keeps only text. */
+	images?: {
+		version(item: string): Promise<string | null>;
+		get(item: string, version: string): Promise<ArrayBuffer | null>;
+		save(item: string, previous: string | null, image: ArrayBuffer | null): Promise<void>;
+	};
+	editText(itemId: string, lang: Lang, fields: Partial<ItemFields>): Promise<ItemCard>;
+	/** Changes the external address and the licence. Only for its maintainers. */
+	editAddress(itemId: string, address: { url: string | null; license: string | null }): Promise<void>;
+	/** Everything a person says about themselves, in one go. */
+	saveProfile(lang: Lang, profile: ProfileFields): Promise<ItemCard>;
+	/** Shows a photo they sent, already made small. Null brings back the photo of their account. */
+	setPhoto(photo: ArrayBuffer | null): Promise<void>;
+	/** Deletes a page with its discussion, its links and its history. */
+	deleteItem(itemId: string): Promise<void>;
+	/** Replaces the spaces of an item, from names written in `lang`. */
+	setSpaces(itemId: string, names: string[], lang: WritingLang): Promise<void>;
+	addLink(link: NewLink): Promise<void>;
+	/**
+	 * Takes back a link, for who added it or who looks after the page it starts from.
+	 * The verb is the one they saw: a need confirmed as used meanwhile stays.
+	 */
+	removeLink(linkId: string, verb: string): Promise<void>;
+	/** Turns "needs" into "uses", once the missing piece is built. */
+	confirmUse(projectId: string, itemId: string): Promise<void>;
+	/** Gives a missing piece its address. It then stops being missing. */
+	markBuilt(
+		itemId: string,
+		built: { url: string; type: ResourceType; license: string | null },
+	): Promise<void>;
+	/** Takes care of an item nobody looks after yet. */
+	claim(itemId: string): Promise<void>;
+	/** Joins or leaves a space. */
+	join(spaceId: string, joined: boolean): Promise<void>;
+	/** Says that one uses an item, with a review or before writing it. `domain` is the one they agreed to show. */
+	declareUse(itemId: string, use: { lang: WritingLang; text: string; domain: string | null }): Promise<void>;
+	/** Takes the use back, with its review. */
+	withdrawUse(itemId: string): Promise<void>;
+	/** Returns the id of the new message. */
+	addMessage(itemId: string, message: { lang: WritingLang; text: string }): Promise<string>;
+	/** Deletes a message of the signed-in person, with its translations. */
+	deleteMessage(messageId: string): Promise<void>;
+	editMessage(messageId: string, text: string, lang?: WritingLang): Promise<void>;
+	unreadBySender(): Promise<Record<string, number>>;
+	markMessagesRead(ids: string[]): Promise<boolean>;
+	conversations(): Promise<{ partner: string; at: string }[]>;
+	privateMessages(partner: string, offset: number, limit: number): Promise<DirectMessage[]>;
+	sendPrivate(partner: string, lang: WritingLang, text: string): Promise<void>;
+	editPrivate(partner: string, id: string, text: string, lang?: WritingLang): Promise<void>;
+	deletePrivate(partner: string, id: string): Promise<void>;
+	report(messageId: string, reason: string): Promise<void>;
+}

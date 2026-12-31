@@ -1,0 +1,23 @@
+{
+	"$schema": "./node_modules/oxlint/configuration_schema.json",
+	"plugins": ["typescript", "react", "jsx-a11y", "import", "unicorn", "oxc", "vitest"],
+	"categories": { "correctness": "error", "suspicious": "error" },
+	"rules": {
+		"react/react-in-jsx-scope": "off",
+		"react/no-array-index-key": "off",
+		"import/no-unassigned-import": "off",
+		"jsx-a11y/prefer-tag-over-role": "off",
+		"eslint/no-shadow": ["error", { "allow": ["t"] }]
+	},
+	"overrides": [
+		{
+			"files": ["tests/**"],
+			"rules": {
+				"unicorn/consistent-function-scoping": "off",
+				"vitest/valid-expect": ["error", { "maxArgs": 2 }],
+				"vitest/expect-expect": ["error", { "assertFunctionNames": ["expect", "refused"] }]
+			}
+		}
+	],
+	"ignorePatterns": ["build", ".react-router", ".cloudflare", "test-results", "playwright-report"]
+}

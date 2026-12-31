@@ -1,0 +1,161 @@
+{
+	"privacy": {
+		"title": "Confidentialité",
+		"summary": "Quelles données le site conserve-t-il et comment les faire supprimer ?",
+		"sections": [
+			{
+				"title": "L’essentiel",
+				"text": [
+					"Le site n’affiche pas de publicité et ne vend aucune donnée. Il utilise PostHog uniquement avec votre accord. Les compteurs publics des fiches fonctionnent séparément.",
+					"Vous pouvez lire toutes les pages publiques sans créer de compte. Votre adresse courriel est visible uniquement dans votre compte privé.",
+					"Source Commons Inc., établie à Montréal, au Québec, est responsable du site et de ces données. Son numéro d’entreprise du Québec (NEQ) est le 1182342874."
+				]
+			},
+			{
+				"title": "La consultation du site",
+				"text": [
+					"Les cookies nécessaires au site mémorisent la langue choisie pendant un an, protègent les formulaires et maintiennent la connexion à votre compte.",
+					"Si vous préparez une publication avant de vous connecter, un cookie conserve un brouillon dans ce navigateur pendant 30 minutes au maximum. Vous pouvez l’effacer à tout moment.",
+					"Nos hébergeurs peuvent noter votre adresse IP, la page demandée et votre navigateur dans des journaux techniques. Ces journaux servent à réparer et à protéger le site, et sont effacés après quelques jours."
+				]
+			},
+			{
+				"title": "La mesure d’audience",
+				"text": [
+					"Si vous acceptez, nous utilisons PostHog aux États-Unis pour repérer les recherches sans résultat et les étapes où les gens s’arrêtent avant de publier ou de répondre à une demande.",
+					"Le site transmet la rubrique consultée, la langue, la catégorie d’appareil selon la largeur de l’écran, la provenance générale de la visite, les temps de chargement et de consultation, ainsi que les actions et leur résultat. Cela comprend les tentatives de connexion, le service choisi et l’utilisation ou non d’un compte.",
+					"Nous ne transmettons à PostHog ni votre adresse IP, ni votre identifiant de compte, ni les mots que vous saisissez. La messagerie privée reste hors de la mesure. Nous n’enregistrons pas votre écran.",
+					"Un cookie garde votre choix pendant 180 jours. Si vous acceptez, il contient un identifiant aléatoire propre à ce navigateur. Un deuxième cookie regroupe les actions d’une même visite. Il expire après 30 minutes d’inactivité.",
+					"Vous pouvez refuser ou retirer votre accord à tout moment avec « Mesure d’audience » en bas de page. Le site fonctionne de la même façon et efface alors les identifiants de mesure de votre navigateur."
+				]
+			},
+			{
+				"title": "La création d’un compte",
+				"text": [
+					"Le service de connexion choisi nous transmet votre identifiant, votre nom, votre nom d’utilisateur, votre adresse courriel et l’adresse de votre photo.",
+					"Si vous utilisez GitHub, le site conserve aussi la liste de vos dépôts publics pour vous les proposer lors de l’ajout d’un projet. Seul votre compte donne accès à cette liste sur le site.",
+					"Le site enregistre la date de connexion pour maintenir votre session d’une page à l’autre. Il peut aussi noter une adresse IP et un navigateur."
+				]
+			},
+			{
+				"title": "Ce qui est public",
+				"text": [
+					"Votre nom affiché, votre photo ou votre dessin, votre profil, vos pages, vos messages dans les discussions publiques et l’historique de vos modifications sont visibles par tout le monde, moteurs de recherche compris.",
+					"Le nom affiché au départ vient de GitHub ou de X. Avec Google, le site en choisit un neutre. Vous pouvez le changer sur votre profil.",
+					"Les messages déjà publiés sur un profil restent publics.",
+					"Les communautés que vous rejoignez sont visibles sur votre profil public. Vous pouvez les quitter à tout moment.",
+					"Quand vous dites que vous utilisez un projet ou une ressource, votre nom et votre avis apparaissent sur sa fiche. Vous pouvez les retirer.",
+					"Si votre courriel est confirmé par Google ou GitHub, le site peut montrer son domaine sur la fiche concernée, sous le titre et à côté de votre nom, par exemple « @universite.example ». Rien n’apparaît sans votre accord, donné pour chaque fiche, et vous pouvez le retirer. Votre adresse complète reste privée. Le site écarte les messageries ouvertes à tous qu’il connaît, comme Gmail.",
+					"Tout le monde peut voir le nombre de visites et de réactions sur une fiche. Pour compter une seule visite en 60 secondes, le site calcule un code à partir de votre adresse IP et de la fiche. Ce code expire après 60 secondes. Le site l’efface dès que quelqu’un ouvre ensuite une fiche de projet, de ressource ou de demande. Le compteur ne conserve pas votre adresse IP.",
+					"Votre réaction est liée à votre compte. Vous pouvez la modifier ou la retirer. Seul le nombre de réactions est public. Supprimer votre compte efface aussi vos réactions.",
+					"Seule l’équipe de modération voit vos signalements."
+				]
+			},
+			{
+				"title": "Vos messages privés",
+				"text": [
+					"Quand vous écrivez à quelqu’un depuis son profil, vous êtes les deux seules personnes à pouvoir lire cet échange sur le site.",
+					"Vous pouvez modifier ou supprimer vos propres messages. La suppression d’un message efface aussi ses traductions pour vous deux."
+				]
+			},
+			{
+				"title": "À quoi servent ces données ?",
+				"text": [
+					"Les données de votre compte, vos messages privés et vos publications vous permettent d’utiliser le site. Les journaux et les limites d’envoi servent à le protéger contre les abus. Cette protection relève de notre intérêt légitime."
+				]
+			},
+			{
+				"title": "Qui les traite ?",
+				"text": [
+					"Supabase garde les comptes, les textes et les photos envoyées, sur des serveurs au Canada.",
+					"Cloudflare héberge le site, traduit les textes publiés et les messages privés et redimensionne les photos, sur ses serveurs dans le monde entier. Cloudflare s’engage à ne pas entraîner de modèles avec ces textes.",
+					"Si vous passez par GitHub, Google ou X, le service choisi est informé de votre connexion au site. Ses propres règles s’appliquent."
+				]
+			},
+			{
+				"title": "Combien de temps sont-elles conservées ?",
+				"text": [
+					"Votre compte et vos publications restent tant que vous ne demandez pas leur suppression.",
+					"Quand un compte est supprimé, son profil, sa discussion, sa photo et ses données de connexion le sont aussi. Tous ses échanges privés et leurs traductions sont effacés pour les deux personnes. Ses autres pages et ses messages publics sur d’autres pages restent en ligne sans son nom. Vous pouvez demander à les faire supprimer aussi."
+				]
+			},
+			{
+				"title": "Vos droits",
+				"text": [
+					"Vous pouvez demander à voir, corriger, récupérer ou supprimer vos données, ou vous opposer à leur utilisation. Écrivez à {email}. Nous vous répondrons dans un délai maximal d’un mois.",
+					"Si la réponse ne vous convient pas, vous pouvez vous adresser à l’autorité de protection des données de votre pays, comme la CNIL en France."
+				]
+			},
+			{
+				"title": "Si cette page change",
+				"text": [
+					"La date en haut de la page indique la dernière version. Un changement important sera annoncé sur le site."
+				]
+			}
+		]
+	},
+	"terms": {
+		"title": "Conditions d’utilisation",
+		"summary": "Les règles pour utiliser We Build Open et y publier.",
+		"sections": [
+			{
+				"title": "Le site",
+				"text": [
+					"We Build Open est un annuaire de projets, de ressources et de demandes, proposé gratuitement par Source Commons Inc., une entreprise établie à Montréal, au Québec. Son numéro d’entreprise du Québec (NEQ) est le 1182342874.",
+					"En créant un compte ou en publiant, vous acceptez ces conditions."
+				]
+			},
+			{
+				"title": "Votre compte",
+				"text": [
+					"Vous êtes responsable de ce qui est publié avec votre compte. Ne vous faites pas passer pour une autre personne ou une organisation.",
+					"Vous pouvez demander la suppression de votre compte en écrivant à {email}."
+				]
+			},
+			{
+				"title": "Ce que vous publiez",
+				"text": [
+					"Vos textes et vos photos restent à vous. Vous nous autorisez à les conserver, à les afficher, à les traduire et à les mettre en forme pour faire fonctionner le site.",
+					"Publiez seulement ce que vous avez le droit de publier.",
+					"Les projets et les ressources de l’annuaire gardent leur propre licence. Vérifiez-la chez leur auteur avant de les utiliser."
+				]
+			},
+			{
+				"title": "Ce qui est interdit",
+				"text": [
+					"Les contenus illégaux, haineux ou menaçants, et le harcèlement.",
+					"Les informations privées d’une autre personne, sans son accord.",
+					"Le spam, les liens trompeurs et les logiciels malveillants.",
+					"Les tentatives d’accès aux données des autres ou de blocage du site."
+				]
+			},
+			{
+				"title": "Modération",
+				"text": [
+					"Vous pouvez signaler un message depuis la discussion, ou écrire à {email} pour toute autre page.",
+					"Nous pouvons masquer ou supprimer un contenu qui ne respecte pas ces règles, et fermer un compte en cas d’abus. Si vous pensez que c’est une erreur, écrivez-nous."
+				]
+			},
+			{
+				"title": "Traductions automatiques",
+				"text": [
+					"Les traductions automatiques peuvent contenir des erreurs. Le texte original reste accessible et fait foi."
+				]
+			},
+			{
+				"title": "Nos limites",
+				"text": [
+					"Le site est fourni tel quel. Il peut changer, s’interrompre ou s’arrêter, et nous ne vérifions pas les projets ni les liens publiés.",
+					"Dans les limites permises par la loi, nous ne sommes pas responsables des dommages liés à leur utilisation. Ces conditions ne réduisent aucun des droits que la loi vous garantit."
+				]
+			},
+			{
+				"title": "Si ces conditions changent",
+				"text": [
+					"La date en haut de la page indique la dernière version. Un changement important sera annoncé sur le site.",
+					"Pour toute question, écrivez à {email}."
+				]
+			}
+		]
+	}
+}

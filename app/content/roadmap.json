@@ -1,0 +1,68 @@
+[
+	{
+		"state": "online",
+		"fr": {
+			"title": "Des mesures de base",
+			"text": "Chaque projet, demande ou ressource montre ses vues, ses réactions, les projets qui l’utilisent et ceux qui en ont besoin. Pour un dépôt GitHub, la fiche ajoute les étoiles et le dernier commit."
+		},
+		"en": {
+			"title": "Basic measures",
+			"text": "Every project, request or resource shows its views, its reactions, the projects that use it and those that need it. For a GitHub repository, the page adds the stars and the latest commit."
+		}
+	},
+	{
+		"state": "online",
+		"fr": {
+			"title": "Des communautés par sujet",
+			"text": "Chaque communauté réunit ses projets, ses demandes et ses ressources sur une page. Un flux RSS permet de suivre ce qui s’y ajoute."
+		},
+		"en": {
+			"title": "Communities by topic",
+			"text": "Every community brings its projects, requests and resources together on one page. An RSS feed lets you follow what gets added."
+		}
+	},
+	{
+		"state": "online",
+		"fr": {
+			"title": "Des membres dans chaque communauté",
+			"text": "On rejoint une communauté en un clic. Ses nouvelles pages apparaissent dans les nouveautés."
+		},
+		"en": {
+			"title": "Members in every community",
+			"text": "You join a community in one click. Its new pages show up in your news."
+		}
+	},
+	{
+		"state": "online",
+		"fr": {
+			"title": "Des avis vérifiés",
+			"text": "Les personnes qui utilisent un projet ou une ressource le disent et donnent leur avis. Elles peuvent montrer le domaine de leur courriel, confirmé par Google ou GitHub. Leur adresse reste privée."
+		},
+		"en": {
+			"title": "Verified reviews",
+			"text": "People who use a project or a resource say so and write a review. They can show the domain of their email, confirmed by Google or GitHub. Their address stays private."
+		}
+	},
+	{
+		"state": "later",
+		"fr": {
+			"title": "Des avis d’experts",
+			"text": "Des analystes reconnus dans leur domaine examineront les ressources et publieront un avis professionnel, signé de leur nom."
+		},
+		"en": {
+			"title": "Expert reviews",
+			"text": "Analysts recognised in their field will examine resources and publish a professional review, signed with their name."
+		}
+	},
+	{
+		"state": "later",
+		"fr": {
+			"title": "We Build Open dans votre assistant IA",
+			"text": "Un connecteur (MCP) permettra à votre assistant de chercher un projet ou une demande et de préparer une page, sans quitter votre conversation."
+		},
+		"en": {
+			"title": "We Build Open in your AI assistant",
+			"text": "A connector (MCP) will let your assistant search for a project or a request and prepare a page, without leaving your conversation."
+		}
+	}
+]

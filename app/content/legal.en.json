@@ -1,0 +1,161 @@
+{
+	"privacy": {
+		"title": "Privacy",
+		"summary": "What data does the site keep and how can you have it deleted?",
+		"sections": [
+			{
+				"title": "In short",
+				"text": [
+					"The site shows no ads and sells no data. We use PostHog only with your permission. Public page counters work independently.",
+					"You can read all public pages without an account. Your email address is visible only in your private account.",
+					"Source Commons Inc., based in Montréal, Québec, is responsible for the site and for this data. Its Québec enterprise number (NEQ) is 1182342874."
+				]
+			},
+			{
+				"title": "When you read the site",
+				"text": [
+					"The site uses essential cookies: your language for a year, the protection of forms and, with an account, your sign-in.",
+					"If you prepare a post before signing in, a cookie keeps a draft in this browser for up to 30 minutes. You can discard it at any time.",
+					"Our hosting providers may record your IP address, the page requested and your browser in technical logs. These logs are used to repair and protect the site, and are erased after a few days."
+				]
+			},
+			{
+				"title": "Analytics",
+				"text": [
+					"If you agree, we use PostHog in the United States to see how often searches come up empty and where people stop before publishing or answering a request.",
+					"We send the section visited, language, device category based on screen width, general traffic source, page load and viewing times, actions and outcomes. This includes sign-in attempts, the service you choose and whether you are signed in.",
+					"We do not send PostHog your IP address, account ID or anything you type. We exclude private messaging from analytics. We do not record your screen.",
+					"A cookie remembers your choice for 180 days. If you accept, it contains a random identifier for this browser. A second cookie groups actions into a visit. It expires after 30 minutes of inactivity.",
+					"You can decline or withdraw consent at any time by choosing “Analytics” at the bottom of the page. The site works the same way and clears the analytics identifiers from your browser."
+				]
+			},
+			{
+				"title": "When you create an account",
+				"text": [
+					"The service you sign in with sends us your identifier, your name, your username, your email address and the address of your picture.",
+					"With GitHub, the site also keeps the list of your public repositories, to offer them when you add a project. You are the only person who sees it on the site.",
+					"The site records when you signed in, so that you do not have to do it again on every page. It may also record an IP address and a browser."
+				]
+			},
+			{
+				"title": "What is public",
+				"text": [
+					"Your display name, your picture or drawing, your profile, your pages, your messages in public discussions and the history of your changes can be seen by everyone, search engines included.",
+					"The first display name comes from GitHub or X. With Google, the site picks a neutral one. You can change it on your profile.",
+					"Messages previously posted on profiles remain public.",
+					"The communities you join appear on your public profile. You can leave them at any time.",
+					"When you say that you use a project or a resource, your name and your review appear on its page. You can take them back.",
+					"If Google or GitHub confirmed your email, the site can show its domain on that page, under the title and next to your name, for example “@university.example”. Nothing appears without your consent, given for each page, and you can withdraw it. Your full address stays private. The site leaves out the mailboxes open to anyone that it knows, such as Gmail.",
+					"Anyone can see the number of views and reactions on a page. To count just one view per 60 seconds, the site generates a code from your IP address and the page. The code expires after 60 seconds and is cleared on the next counted page visit anywhere on the site. The counter does not store your IP address.",
+					"Your reaction is linked to your account. Only the totals are public. You can change or remove your reaction. Deleting your account also removes your reactions.",
+					"When you report a message, only moderators see your report."
+				]
+			},
+			{
+				"title": "Your private messages",
+				"text": [
+					"When you contact someone from their profile, only the two of you can read the conversation on the site.",
+					"You can edit or delete your own messages. Deleting a message removes it and its translations for both of you."
+				]
+			},
+			{
+				"title": "How is this data used?",
+				"text": [
+					"Your account data, private messages and publications are used to provide the site to you. Logs and sending limits are used to protect it from abuse: this is our legitimate interest."
+				]
+			},
+			{
+				"title": "Who processes it?",
+				"text": [
+					"Supabase keeps accounts, texts and uploaded photos, on servers in Canada.",
+					"Cloudflare hosts the site, translates published texts and private messages and resizes photos, on its servers around the world. Cloudflare commits not to train models with these texts.",
+					"GitHub, Google or X know that you sign in to the site if you use them to do so. Their own rules apply."
+				]
+			},
+			{
+				"title": "How long is it kept?",
+				"text": [
+					"Your account and what you publish stay until you ask for their deletion.",
+					"When an account is deleted, its profile, profile discussion, picture and sign-in data are deleted too. All private conversations and their translations are removed for both participants. Other pages and public messages on other pages remain online without the author’s name. You can ask to have them deleted as well."
+				]
+			},
+			{
+				"title": "Your rights",
+				"text": [
+					"You can ask to see, correct, retrieve or delete your data, or object to its use. Write to {email}: you will get an answer within one month.",
+					"If the answer does not suit you, you can contact the data protection authority of your country, such as the CNIL in France."
+				]
+			},
+			{
+				"title": "If this page changes",
+				"text": [
+					"The date at the top of the page shows the latest version. An important change will be announced on the site."
+				]
+			}
+		]
+	},
+	"terms": {
+		"title": "Terms of use",
+		"summary": "The rules for using We Build Open and publishing on it.",
+		"sections": [
+			{
+				"title": "The site",
+				"text": [
+					"We Build Open is a directory of projects, resources and requests, offered free of charge by Source Commons Inc., a company based in Montréal, Québec. Its Québec enterprise number (NEQ) is 1182342874.",
+					"By creating an account or publishing, you accept these terms."
+				]
+			},
+			{
+				"title": "Your account",
+				"text": [
+					"You are responsible for what is published with your account. Do not pretend to be another person or an organisation.",
+					"You can ask for your account to be deleted by writing to {email}."
+				]
+			},
+			{
+				"title": "What you publish",
+				"text": [
+					"Your texts and photos remain yours. You allow us to keep, show, translate and format them to run the site.",
+					"Only publish what you have the right to publish.",
+					"The projects and resources in the directory keep their own licence. Check it with their author before using them."
+				]
+			},
+			{
+				"title": "What is not allowed",
+				"text": [
+					"Illegal, hateful or threatening content, and harassment.",
+					"Private information about someone else, without their consent.",
+					"Spam, misleading links and malware.",
+					"Attempts to access other people’s data or to block the site."
+				]
+			},
+			{
+				"title": "Moderation",
+				"text": [
+					"You can report a message from the discussion, or write to {email} about any other page.",
+					"We may hide or delete content that does not follow these rules, and close an account in case of abuse. If you think it is a mistake, write to us."
+				]
+			},
+			{
+				"title": "Automatic translations",
+				"text": [
+					"Automatic translations may contain mistakes. The original text stays available and prevails."
+				]
+			},
+			{
+				"title": "Our limits",
+				"text": [
+					"The site is provided as is. It may change, be interrupted or stop, and we do not check the projects or links that are published.",
+					"As far as the law allows, we are not liable for damage related to their use. These terms do not reduce any of the rights the law guarantees you."
+				]
+			},
+			{
+				"title": "If these terms change",
+				"text": [
+					"The date at the top of the page shows the latest version. An important change will be announced on the site.",
+					"For any question, write to {email}."
+				]
+			}
+		]
+	}
+}

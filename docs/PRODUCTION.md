@@ -1,0 +1,140 @@
+# The live site
+
+The site runs on Cloudflare Workers, with a Supabase database. Everything that reaches `main` is tested, then put online by
+GitHub Actions. If a test fails or a secret is missing, the previous version stays online.
+
+**Never paste a token, a password or a secret into an issue, a pull request or a conversation.** If it happens, replace it at
+once where it was created.
+
+## Where each value goes
+
+Secrets go in **Settings > Secrets and variables > Actions** of the repository.
+
+| Value | Where it lives |
+| --- | --- |
+| `CLOUDFLARE_API_TOKEN` | repository secret |
+| `CLOUDFLARE_ACCOUNT_ID` | repository secret |
+| `SESSION_SECRET` | repository secret, at least 32 characters |
+| `LIVE_ENV` | repository secret, several lines: the values of the live site, below |
+| Google, GitHub and X credentials | Supabase dashboard |
+
+- `CLOUDFLARE_API_TOKEN` is created with [this prefilled form](https://dash.cloudflare.com/profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22workers_routes%22%2C%22type%22%3A%22edit%22%7D%2C%7B%22key%22%3A%22zone%22%2C%22type%22%3A%22read%22%7D%5D&accountId=%2A&zoneId=all&name=webuildopen%20deploy).
+  It has three rights, **Workers Scripts: Edit**, **Workers Routes: Edit** and **Zone: Read**. Limit it to the zone of the site.
+- `CLOUDFLARE_ACCOUNT_ID` follows `dash.cloudflare.com/` in the address bar of the dashboard.
+- `SESSION_SECRET` is created with `openssl rand -hex 32`. Changing it only makes people reload the forms they have open.
+- `LIVE_ENV` holds the lines below. The deployment writes them to `live.env`, which Git ignores and `cloudflare.config.ts`
+  reads. Write the values without quotes. The deployment stops when `DOMAIN`, `SUPABASE_URL` or
+  `SUPABASE_PUBLISHABLE_KEY` is missing. Without `SIGN_IN_WITH_X=true`, the X button disappears.
+
+  ```text
+  DOMAIN=example.org
+  SUPABASE_URL=https://….supabase.co
+  SUPABASE_PUBLISHABLE_KEY=sb_publishable_…
+  SIGN_IN_WITH_X=true
+  POSTHOG_HOST=https://us.i.posthog.com
+  POSTHOG_TOKEN=phc_…
+  ```
+
+Do not run `npm run deploy` from a computer signed in to the Cloudflare account of the live site: without `live.env`, the demo
+would replace it.
+
+The **secret** key of Supabase (`sb_secret_…`) is of no use here. Do not add it anywhere.
+
+After a secret is added or replaced, **Actions > Re-run all jobs** on the latest deployment.
+
+## Signing in
+
+In Supabase, **Authentication > URL Configuration**, **Site URL** is the address of the site and **Redirect URLs** contains that
+address followed by `/auth/callback`. To try real accounts on your computer, add `http://localhost:5173/auth/callback`, copy
+`.env.example` to `.env`, set `DEMO_MODE` to `false` and fill in the other values. Without `.env`, the site goes back to the demo.
+
+Methods are set in **Authentication > Sign In / Providers**, and the button appears on the site as soon as the method is active.
+**Allow manual linking** lets people link GitHub and X to an existing profile. With every provider, the return address is the same:
+
+```text
+https://<project>.supabase.co/auth/v1/callback
+```
+
+- **GitHub**: an [OAuth App](https://github.com/settings/developers), with the address of the site as **Homepage URL**.
+- **Google**: a **Web application** client in the [Google Cloud console](https://console.cloud.google.com/auth/clients), with the
+  address of the site in **Authorized JavaScript origins**. The application must be **In production**, otherwise only test
+  accounts can come in. The name people see comes from **Branding**.
+- **X**: a **Web App** in the [X portal](https://developer.x.com/en/portal/dashboard), with **Request email from users** and the
+  addresses of the terms and privacy pages. In Supabase, it is **X / Twitter (OAuth 2.0)**, and the older entry stays closed.
+  Supabase does not announce this method to the site: `SIGN_IN_WITH_X` shows or hides the button.
+- **Email**: keep it closed until a sending service is set in **SMTP Settings**, since the one of Supabase only writes to the team
+  of the project. When you open it, also raise **Rate Limits**, since every request comes from the addresses of Cloudflare, and
+  keep `{{ .ConfirmationURL }}` in the templates.
+
+## Changing the database
+
+`supabase/migrations` is the reference. An installed migration is never edited: add a new file, which loses no data, and test it
+with `npm test`. The version of the site already online must keep working with it, since the database normally changes first.
+
+Supabase can install the new files by itself when they reach `main`: **Project Settings > Integrations > GitHub**, with this
+repository, `.` as the working directory, `main` as the production branch and **Deploy to production** on. Nobody then installs a
+migration by hand. The deployment does not wait for Supabase: check there that the migration succeeded. When new code cannot work
+without it, merge the migration first, in its own pull request. Without that connection, install the file in Supabase before merging and give it the date Supabase shows.
+Either way, the list in Supabase and the list of files must be the same.
+
+After a change of the access rules, run `supabase/checks/two-accounts.sql` in the **SQL Editor**. It tries what two accounts may
+or may not do, then undoes everything. **Every line must say `ok`.**
+
+## Looking after the content
+
+- **Make someone a moderator.** Two people can have the same name: first check in **Table Editor > profiles** that only one line
+  has it.
+
+  ```sql
+  insert into public.moderators (profile_id)
+  select id from public.profiles where display_name = 'the name shown';
+  ```
+
+- **Write the sentence of a community**, first in French, then in English, in 200 characters at most. A new community has none.
+
+  ```sql
+  update public.community_texts set summary = 'the sentence' where community_id = 'its address' and lang = 'fr';
+  ```
+
+- **Correct the name of a community**: `name` in **Table Editor > community_texts**, for capitals, accents, or a space instead of
+  a hyphen. When the new name no longer gives the same address, the site shows the address instead.
+- **Read the reports**: **Table Editor > reports**. To hide a message or a page, change its `status` to `hidden`.
+- **Delete an account on request**: people can do it in **My account**. For a request by email, remove their photos in
+  **Storage > avatars** before their account in **Authentication > Users**.
+- **Change the terms or the privacy page**, as soon as the site stores something else or changes a service:
+  `app/content/legal.fr.json` and `legal.en.json`. The date is in `app/routes/legal.tsx` and the contact address in
+  `app/lib/i18n/paths.ts`.
+
+## How a few parts work
+
+- **Private messages.** `direct_messages` keeps the text and its translations. The access rules let only the two people read
+  them, and only the author change them. Deleting either account erases their conversation. Each new message adds a line to
+  `unread_messages`, visible to its recipient alone, which goes away once the message is read or deleted. The Durable Object
+  `MailSignal` passes a signal by WebSocket to each account concerned and stores no message. The browser then reads the data
+  with the current session. If the connection drops, it looks for news every five seconds while the page is visible.
+- **Views and reactions.** `page_counts` holds the public totals of published pages, for both languages together. A page counts
+  one view for an IP address during 60 seconds. The Worker sends `visit_page` an HMAC fingerprint specific to the page, never the
+  IP address. `private.recent_visits` is closed to everyone, and expired fingerprints are deleted as new visits come in. A line
+  of `reactions` can only be read by its author, and goes away with the account.
+- **GitHub repositories.** The `refresh-github` task of Supabase (**Integrations > Cron**) runs every hour and asks GitHub once a
+  day for each repository, without a key. "Last commit" is the date of the last push, on any branch. A failed answer keeps the
+  previous figures. When the GitHub API is down, the form reads the public "About" section of the repository instead.
+- **Audience.** The Worker filters events at `/actions/audience` before it calls PostHog. No screen recording, no PostHog profile,
+  no typed text and no private address. Messages, news and the account are left out. The choice lasts 180 days, and refusing
+  removes the identifiers. Both `POSTHOG_HOST` and `POSTHOG_TOKEN` are needed, or nothing is measured. The demo is never measured. A visit ends after 30 minutes without activity, or after 24 hours. After a deployment that touches
+  it, refuse then accept in a fresh browser and look for the visit in PostHog: an HTTP answer alone does not prove it arrived.
+- **Speed.** The site runs in the Cloudflare data centre closest to the database: it is `placement`, in `cloudflare.config.ts`. A
+  page asks the database several questions, and the trip to the visitor happens only once. If the database moves, change this too.
+- **IndexNow.** Its [key](https://www.indexnow.org/documentation) is public. It is in `workers/index-now.ts` and in the file of the
+  same name at the root of `public`. A failure only shows in the logs of the Worker.
+
+## Limits of the free plans
+
+- **Supabase** can pause a project that has had almost no visits for seven days. The site stops working until the project is woken
+  up. An email comes about a week before.
+- **Images.** One image for each page, shared by both languages, and 5 MB at most on upload. Cloudflare converts it to a WebP of
+  less than 300 KB, in several attempts if needed. Its longest side is 1,600 pixels at most, or 320 for a portrait. Supabase only
+  keeps the current image, limited to 512 KiB, in `private.item_images`. Deleting the page removes it.
+- **Cloudflare Images** also adapts images to share previews, up to a number of photos each month. Beyond that, sending a photo
+  is refused and the rest works.
+- **Workers AI** translates for free up to a daily limit. The database stops before it, and texts wait in their original language.

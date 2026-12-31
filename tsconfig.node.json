@@ -1,0 +1,16 @@
+{
+	"include": ["*.config.ts"],
+	"compilerOptions": {
+		"composite": true,
+		"noEmit": true,
+		"strict": true,
+		"noUncheckedIndexedAccess": true,
+		"verbatimModuleSyntax": true,
+		"skipLibCheck": true,
+		"types": ["node", "vite/client"],
+		"lib": ["ES2024", "DOM", "DOM.Iterable"],
+		"target": "ES2024",
+		"module": "ES2022",
+		"moduleResolution": "bundler"
+	}
+}

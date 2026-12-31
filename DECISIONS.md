@@ -1,0 +1,267 @@
+# Choices to respect
+
+Read this page before you change the site or its texts. Each line is a choice in force, with its reason when it is not
+obvious. The rest can be read in the site and in the code.
+
+## Why the site exists
+
+To offer a place where people stop building everything alone, and use AI together to do far more. The site says it in
+one sentence: "Let’s build it in common", « Construisons en commun ».
+
+- **Build together to specialise better.** Each product focuses on what it does best. It contributes to the ones that
+  have already found their speciality, and makes them stronger.
+- **Communities set the site apart.** They bring the critical mass that makes people want to post their projects and
+  their questions. A choice that helps a community live comes before the others.
+- **Trust is built in steps**: basic measures, then reviews verified by the domain of an email address, then reviews by
+  people recognised in their field.
+
+People come for one of two things: **visibility** for their project, their data or their script, or **an answer** to
+their request. When in doubt, think first of a team looking for a precise resource, then of the second team with the
+same need.
+
+## Before each change
+
+1. **The thread.** Does it help people find, be found or move forward together? If not, leave it out.
+2. **Logic.** The same word, the same place and the same gesture for the same thing, on every page.
+3. **Simplicity.** The journey is short and easy. Look for what can be removed before adding anything.
+4. **Habit.** Everything works as on the sites people already use, with nothing to learn.
+5. **Intuition.** People see at once where they are and what to do, without a manual.
+
+**Bold in its looks, familiar in its gestures**: the boldness comes from large letters, white space and few colours. A
+button, a menu, a search or a form works as it does everywhere else.
+
+## Design
+
+- **A very minimal wiki**: clear hierarchy, a few colours, nothing decorative.
+- **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions and sharing.
+- **The black logo** is the favicon and stands next to "we build open / community" in the header. Its blue version marks
+  verified accounts that can be reached.
+- **A link keeps its colour after a visit**, in the menu too.
+- **Reactions are public as totals**, in lists and on pages. The number of views is on the page, and in a list only when
+  the list is sorted by views.
+  Each account can choose "Like", "Thanks", "Love" or "Wow", change its reaction or remove it.
+  On an open request, a single "UP" arrow gives or takes back support. Reactions received before still count.
+  On other pages, the thumb shows the total. The choices unfold to the right on hover or when the thumb is pressed.
+  After signing in, the choice made on the page or in a list comes back to the front to be confirmed.
+  Each reaction shows only its drawing and its count, and a zero is not written. Screen readers still get its name.
+  The four drawings, in blue lines, have a click area of at least 44 pixels on each side.
+  The drawing of one’s own reaction is filled, with no frame, no background and no underline.
+  An IP address counts once every 60 seconds on a page, across both languages.
+- **A language icon goes with "View original"** on pages and in discussions.
+- **A project or a resource can have an image above its description.** The preview is centred, in 16:9. People choose a
+  file or paste an image. A click enlarges the image in place and Escape closes it. It follows the same rights as the page.
+- **Profile photos and drawings are round.** The choice starts with four available drawings, then goes on by groups of
+  sixteen, in four columns.
+- **Share previews have a coloured frame for each category**, a black outline and an offset shadow. The title takes up
+  to four lines. The screenshot keeps the 16:9 crop and the public portrait stays round. Without an image, the text takes
+  the full width. The black logo on white goes with "Learn more".
+- **One typeface**, [Bricolage Grotesque](https://github.com/ateliertriay/bricolage): quiet when small, full of
+  character when large. The site serves it itself. Messages to copy use the fixed-width typeface of the system.
+- **Four levels, always in this order**: the title of the page, very large; names and section titles, in bold; the text;
+  the details, smaller and grey.
+- **One colour for each type**, with the word always written: colour never says anything alone. A person is recognised by
+  their picture, without a label.
+- **Requests are recognised by the red `#b94646`.** Their links have a dotted underline.
+- **One blue button on each page**, for the main action. In the add form, "Publish" takes the full width on a phone.
+  Communities are chosen with checkboxes.
+- **The same menu everywhere**, on one line and in the same order, on a phone too.
+- **The search stays visible in the header.** On a phone, it goes under the logo and the account. On the front page, the
+  same search is shown large, under the introduction.
+- **In "People", the three most viewed pages of each profile come first.** The number of remaining pages leads to the
+  full list on the profile.
+- **A page shows the name of the repository alone.** The GitHub account has its own line. When the address does not
+  identify a repository for certain, it is shown in full. For GitHub, the page adds the stars and the last commit, read
+  once a day. The account of the repository is distinct from the person who manages the page.
+- **A list does not repeat what its title says.** What most projects are looking for, or what most projects and people
+  use, comes first.
+- **Usage comes first.** Under its title, a page says how many projects and people use it, with the email domains these
+  people agreed to show. In a list, usage and licence follow the description.
+- **"I use this project" is a button, next to the one that opens the repository.** The form opens right below.
+
+## Journeys
+
+- **People prepare a page, a comment or a review before signing in.** They write, choose, paste an image and see the
+  result first. The browser keeps what they typed from the first change, for 30 minutes after the last one. The form
+  finds it again on return, in the other language too, with no banner. "Discard this draft" stays discreet. Each type of page has its own draft, and each page
+  keeps the reply and the review apart. "Publish" opens the sign-in if needed and comes back to the same place, even
+  after a cancellation. The person reads again and confirms under the account shown. The image stays on their device
+  until then. Nothing is ever published in their place. Rights are checked at the moment of the action, and private data and
+  management tools stay reserved to the people allowed to use them.
+- **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
+  the length.
+- **Introductions, specialities and tasks accept simple Markdown.** Typed headings become bold text of normal size.
+  Italics, code, links and lists work too. Lists typed without bullets stay readable. Internal links can be written
+  `[[Page name]]`.
+- **Except on requests, pages can be linked from the page or its edit form.** As soon as a name is typed, suggestions
+  show the title and the type of each page. Adding or removing a link does not change the text being written.
+- **A single field takes the address of a project or a resource.** It suggests, in grey, the repository of the person’s
+  latest public commit on GitHub, or else the most recently updated one. Licence and language unfold. When the address
+  changes, imported fields follow the new repository. Manual corrections are kept, even after reopening the form.
+- **Publishing is direct**, unless a similar page exists: joining it is then offered first.
+- **When editing, the name field stands in for the title.** The "Manage" link at the bottom opens the same tab as the one
+  after "History". Depending on rights, it gathers the team, resolving a request and deleting the page with a confirmation.
+- **One button saves a page**, and only what the person changed is saved, so that an old text never comes back.
+- **People can go back**: delete their message, their page or a link added by mistake.
+- **A project says its speciality and where to contribute.** Its page leads to the open issues of its GitHub repository,
+  then to the other pages of the same community, so that people strengthen what exists before they redo it.
+- **A list of projects says what each one is looking for.** The filter "those looking for help" only appears when it
+  changes the list.
+- **A search with no exact result shows the closest pages**, then offers to publish a request.
+- **"Share" opens when a page is published**, except when the person goes back to a request to link the project to it or to
+  suggest it as an answer.
+- **A request puts the answer first.** "Comment" opens the reply. "Suggest a project" searches for an existing project or
+  adds one. The link is offered in the discussion, where the person confirms it. "My project needs this" is a separate step.
+- **No invented content online.** The projects of the demo only exist on the computer of whoever runs it.
+
+## Rights and privacy
+
+- **The access rules of the database decide**, not the code of the site. No secret key of Supabase is used.
+- **The owner and the maintainers have the same rights on a page.** They also manage the team, and can transfer
+  ownership to a verified member or name an owner by their X or GitHub handle. The former owner stays a maintainer, with
+  their name hidden. If the person declines or if the transfer is cancelled, the former owner gets their role and their
+  visibility back. Contributions give no right to manage. Moderators keep their rights. Anyone signed in can edit a page
+  that has no owner.
+- **By default, a page shows its owner and its contributors.** The visibility of each member is set separately. The blue
+  badge marks a confirmed account that has already been used and can receive private messages.
+- **Invitations appear in "News".** The email address stays private. The link to the X or GitHub profile carries the logo
+  of the network and the handle with its @. The named owner appears at once, without a badge or rights. They get their
+  rights once the linked account is verified and they accept. The link then leads to their We Build Open profile. To make
+  a social account that is still unknown a maintainer, the role is confirmed after it is accepted.
+- **A request or a standard that someone else’s page relies on stays**: only moderators can delete it.
+- **The email address and the full name given by Google are never published.** The photo of a Google account is not read.
+- **Everyone can link GitHub and X to their account.** They choose which link to publish on their profile. Linking alone
+  gives no right on a project.
+- **A review comes from someone who uses the project or the resource.** The team of the page cannot write one. Each person
+  gives one review, which they can edit or withdraw. It is a message like the others: translated, reportable, moderated.
+- **The domain of an email address is shown only with the person’s consent**, review by review. Google or GitHub must have
+  confirmed the address, and the consent falls when the domain changes. Mailboxes open to everyone are left out by
+  `private.is_shared_mailbox`.
+- **From a profile, people write in private.** Only the two people see the conversation on the site. Old public messages
+  stay public. People can edit and delete their own messages. The menu counts unread messages. Opening the list changes
+  nothing: only the messages shown in a conversation become read. The sender gets no read receipt.
+- **An account without a public name gets a unique one**, a colour in English and an animal in Latin, such as "BlueLupus".
+  The person can then change their name and their drawing separately.
+- **Deleting an account erases its profile, its discussion and its private messages for both people.** Its other pages and
+  its public messages elsewhere stay online, signed "A deleted account".
+- **The roadmap says what is online, in progress and planned next.** A step changes place in `app/content/roadmap.json`, in
+  the same pull request as the feature. The business model is not part of it.
+
+## Communities
+
+- **A community fits on a single page.** Section titles are larger than links. Publishing buttons stand next to the titles.
+- **A community keeps the name it was given**, in both languages and in its address, at the root of the site. The
+  translation of the name only helps to find it: "maps" leads to "cartes". That short address is always the one shared.
+  Search engines read the French page at the same address followed by `?lang=fr`.
+- **People join and leave in one click.** Each public profile lists the communities joined. News shows the pages added
+  after the person arrived.
+- **Its page says its name once**, in large letters. The tab and the shared link say "Cartes: projects, requests and
+  resources".
+- **A sentence under the name says what is there.** It is written in French, then in English, in
+  `community_texts.summary`. Without a sentence, the page only shows the name.
+
+## Translation and AI
+
+- **The text decides the language**, whatever the account. When a page or a message is published, the site recognises
+  French and English. When in doubt, it takes the language of the page. An explicit choice comes first. Editing an existing
+  version of a page keeps its language.
+- **A version written by a person is never replaced** by an automatic translation, and a doubtful translation is dropped.
+- **The site does not choose an assistant for people.** It gives them a message to copy into their own, and they read again
+  before publishing.
+- **Every project, request, resource and community exists as text**, at the same address followed by `.md`. So does the
+  search, so that an assistant can check what exists before building: `/en/search.md?q=map`. An assistant that prefers
+  Markdown gets it at the usual address of the page. A community can also be followed by feed, at its address followed by
+  `.atom`, and the whole site at `/feed.atom`.
+- **The share icon, left of the reactions, opens the links in place**, in lists and on pages. No script or button from
+  another site is loaded. The owner and the maintainers of a page find the code of the badge there, under "Add a badge to your README".
+
+## Being found
+
+- **In the tab and in search results, the name of a page is followed by its description.** A shared link keeps the name alone.
+- **Data for search engines only says what the site already shows.** A hidden team member is not in it, and the domain of an
+  email address follows the person’s consent.
+- **An empty list and a profile with no text and no page stay out of search engines** until they have something to show.
+- **The sitemap gives the real date of the last change**, or no date.
+- **Bing and the engines that share IndexNow are told** when someone signed in contributes to a page. They only get the
+  address of that page, never the address of a profile.
+
+## Technical choices
+
+- **The site works without JavaScript.** Text can be selected and forms work. Scripts checked by their hash bring drafts
+  back, copy, paste images, suggest, show live messages and reactions, and keep the audience choice.
+- **Measuring the audience with PostHog is optional.** Accepting and refusing are equally easy. The choice stays available
+  at the bottom of every page. Public counters are independent.
+- **Cloudflare does not transform the pages** (`no-transform`), or it would add its own audience script. The site compresses
+  them itself, except those that hold the token of a form, so as not to expose it.
+- **Everything in this repository is public.** Comments, tests and guides are in English, and French only appears in the
+  French version of the site, in what tests it and in the list of words below. No person is named, except the fictional ones of the demo. The values
+  that change from one site to another live outside the repository: see [docs/PRODUCTION.md](docs/PRODUCTION.md).
+
+## Writing
+
+- **Everything is translated** into the language of the reader, including what others write. Only the name of a community
+  stays as it was given. A sentence that contains it must work with every name, in both languages. Otherwise, the name
+  stands alone.
+- **French that is really French.** Write the sentence in French, without starting from English, then read it aloud. If it
+  sounds wrong, write it again.
+- **No invented term.** Look at how the best French-language sites say it, then add the word and its source to the list
+  [below](#words).
+- **The interface needs no manual.** Remove sentences that repeat what tabs, buttons or fields already show. If a gesture is
+  still hard to guess, first change the design or the label. When a detail is useful, a few words or a link are enough.
+- **Never remind people that they can start without an account**, or that they will sign in to publish, on the front page or
+  in forms. The button is enough. How long a draft is kept is said once, after it is saved.
+- **Plain texts.** No "this, not that", no em dash, no choppy sentences.
+- **French uses the formal « vous »** in the interface and in translations. Only the messages to copy for one’s own AI
+  assistant use « tu ».
+- **The tone of the site.** A button starts with a verb, an error says what to do, and no text assumes a person’s gender.
+
+## Working on the site
+
+- **Everything on GitHub is in English**: titles, descriptions and comments of pull requests and issues, and commit
+  messages. Texts are short and simple, and name no one.
+- **Fixes, texts and improvements** are merged once the tests pass and someone who did not work on them has reviewed them.
+  They are then checked on the live site.
+- **A new important feature** starts with a proposal of a few lines in an issue, and waits for the agreement of the owner of
+  the site. So does a change that departs from a choice on this page.
+- **Spending, accounts, secrets, access rights, the substance of the legal texts and removing content** are decided by the
+  owner of the site.
+- **Test the whole journey** from a signed-out window: changing the language before sending, finding a draft again, deleting
+  it, and publishing only once.
+- **A document only says what is true today.** History is in Git and work to do is in the issues. A change that makes a line
+  wrong corrects or removes it in the same pull request. No new `.md` file: a line that guides a choice goes here, how to run
+  the site goes in [README.md](README.md), and the settings of a live site go in [docs/PRODUCTION.md](docs/PRODUCTION.md).
+
+## Words
+
+One line for each term that could be said differently, with the French-language site that uses it.
+
+| French | English | Why |
+| --- | --- | --- |
+| S’abonner à un flux RSS | Follow by RSS | « En vous abonnant à un flux », [vie-publique.fr](https://www.vie-publique.fr/flux-rss) |
+| Projet ouvert | Open project | says what it does and welcomes contributions, whether its code is public or not |
+| Open source | Open source | only when the licence is recognised as such: [ANSSI](https://cyber.gouv.fr/open-source-lanssi), [Québec](https://www.quebec.ca/gouvernement/gouvernement-ouvert/logiciels-libres/a-propos). The list is in `app/lib/domain/licenses.ts` |
+| Code source | Source code | [code.gouv.fr](https://code.gouv.fr/documentation/) |
+| Entreprise, numéro d’entreprise du Québec (NEQ) | Company, Québec enterprise number (NEQ) | [Québec](https://www.quebec.ca/entreprises-et-travailleurs-autonomes/obtenir-renseignements-entreprise/numero-entreprise-quebec) |
+| Feuille de route | Roadmap | [Système de design GC](https://systeme-design.canada.ca/fr/feuille-de-route/) |
+| Avis, donner son avis | Review | « avis d’utilisateurs vérifiés », [Capterra](https://www.capterra.fr/blog/7569/comment-capterra-recueille-avis) |
+| Rejoindre et quitter une communauté, membre | Join, leave, member | [X help](https://help.x.com/fr/using-x/communities) |
+| Mesure d’audience | Analytics | [CNIL](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/que-dit-la-loi) |
+| Demande | Request | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Demandes_de_traduction), [data.gouv.fr](https://www.data.gouv.fr/suivi-de-publication/engagements-et-demandes) |
+| Rechercher | Search | button of [data.gouv.fr](https://www.data.gouv.fr/) |
+| Modifications récentes, Historique, Discussion, Modifier | Recent changes, History, Discussion, Edit | [MediaWiki help](https://www.mediawiki.org/wiki/Help:User_page/fr), [Wiktionnaire](https://fr.wiktionary.org/wiki/Aide:Jargon) |
+| Dépôt | Repository | [code.gouv.fr](https://code.gouv.fr/documentation/), [Hugging Face](https://huggingface.co/docs/course/fr/chapter4/4) |
+| Étoiles, commit | Stars, commit | [GitHub](https://docs.github.com/fr/get-started/exploring-projects-on-github/saving-repositories-with-stars) |
+| Propriétaire, transfert de propriété | Owner, ownership transfer | [GitHub](https://docs.github.com/fr/organizations/managing-organization-settings/transferring-organization-ownership) |
+| Contribution | Contributor | [GitHub](https://docs.github.com/fr/account-and-profile/concepts/organization-membership), worded without gender |
+| Responsable | Maintainer | clearer than « mainteneur » outside software, and without gender |
+| Spécialité, où contribuer | Speciality, where to contribute | « contribuer à un projet », [GitHub](https://docs.github.com/fr/get-started/exploring-projects-on-github/contributing-to-a-project) |
+| Est maintenu par | Is maintained by | « code source maintenu », [code.gouv.fr](https://code.gouv.fr/documentation/) |
+| Standard, respecter un standard | Standard, follow | [OQLF](https://vitrinelinguistique.oqlf.gouv.qc.ca/fiche-gdt/fiche/8383249/standard), [Fabrique des standards](https://guides.data.gouv.fr/fabrique-des-standards/la-fabrique-des-standards/realisation-du-standard) |
+| Dérivé de | Derived from | « œuvre dérivée », [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Derivative_works/fr) |
+| Données, API, licence, organisation | Data, API, licence, organisation | [data.gouv.fr](https://guides.data.gouv.fr/jeux-de-donnees/publier-un-jeu-de-donnees.md) |
+| Modèle, communauté | Model, community | [Hugging Face](https://huggingface.co/docs/course/fr/chapter4/4) |
+| Assistant | Assistant | the most common word, with no brand name |
+| Message privé | Private message | [X](https://help.x.com/fr/using-x/direct-messages) |
+| Image de profil | Profile picture | covers the photo and the drawing |
+| Nom, Description, Adresse | Name, Description, Address | the fields of GitHub; « adresse » is clear without knowing "URL" |
+| Courriel | Email | recommended in Québec, understood everywhere |
+| Comptes liés | Linked accounts | [Google help](https://support.google.com/google-ads/answer/14951594?hl=fr) |

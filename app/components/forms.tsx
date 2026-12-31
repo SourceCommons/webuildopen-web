@@ -1,0 +1,129 @@
+import type { ReactNode } from "react";
+import { WRITING_LANGS, type WritingLang } from "~/lib/domain/types";
+import { SPACES_PER_ITEM } from "~/lib/domain/spaces";
+import { slugify } from "~/lib/domain/text";
+import type { FormError } from "~/lib/http/forms";
+import { languageName } from "~/lib/i18n/messages";
+import { useLang, useTexts } from "./shell";
+
+export function DiscardDraft({ id }: { id?: string }) {
+	const { t } = useTexts();
+	return id ? <>
+		<input type="hidden" name="draft" value={id} />
+		<button className="as-link" name="discard" value="yes" formNoValidate>{t("add.discard")}</button>
+	</> : null;
+}
+
+export function ErrorText({ error, id }: { error: FormError | null | undefined; id?: string }) {
+	const { t } = useTexts();
+	if (!error) return null;
+	return (
+		<p className="error" id={id}>
+			{t("error.prefix")} {t(error.key, error.params)}
+		</p>
+	);
+}
+
+interface FieldProps {
+	id: string;
+	name: string;
+	label: ReactNode;
+	hint?: ReactNode;
+	error?: FormError;
+	defaultValue?: string;
+	maxLength?: number;
+	required?: boolean;
+	autoFocus?: boolean;
+	rows?: number;
+	type?: "text" | "url" | "email" | "search";
+	lang?: string;
+	autoComplete?: string;
+	placeholder?: string;
+	list?: string;
+}
+
+/** A label, an optional hint, the field, and its error in full words. */
+export function Field({ id, label, hint, error, rows, type = "text", ...input }: FieldProps) {
+	const count = id === "summary" && input.maxLength;
+	const described = [count && "summary-count", hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
+	const shared = {
+		id,
+		...input,
+		// The page comes back on the first field to correct.
+		autoFocus: error !== undefined || input.autoFocus,
+		"aria-describedby": described || undefined,
+		"aria-invalid": error ? true : undefined,
+	};
+	return (
+		<div className="field">
+			<label htmlFor={id}>{label}</label>
+			{hint && (
+				<p className="hint" id={`${id}-hint`}>
+					{hint}
+				</p>
+			)}
+			{rows ? <textarea rows={rows} {...shared} /> : (
+				// An address may be typed without its "https://": the browser would refuse it.
+				<input {...(type === "url" ? { type: "text", inputMode: "url", autoCapitalize: "none", spellCheck: false } : { type })} {...shared} />
+			)}
+			{count && <span className="char-count" id="summary-count" hidden />}
+			<ErrorText error={error} id={`${id}-error`} />
+		</div>
+	);
+}
+
+const same = (a: string) => (b: string) => slugify(a) === slugify(b);
+
+/** The communities of a page: tick those that exist, type the others. */
+export function CommunityField({ label, known, ids, value = "", error }: {
+	label: string;
+	known: string[];
+	ids?: Record<string, string>;
+	/** Names between commas. */
+	value?: string;
+	error?: FormError;
+}) {
+	const { t } = useTexts();
+	const names = value.split(",").map((name) => name.trim()).filter(Boolean);
+	const others = names.filter((name) => !known.some(same(name)));
+	const input = { id: "spaces", name: "spaces", maxLength: 240, defaultValue: others.join(", "), autoFocus: error !== undefined || undefined };
+	if (known.length === 0) return <Field {...input} label={label} hint={t("add.spaces_hint")} error={error} />;
+	return (
+		<fieldset className="communities" aria-describedby={error ? "communities-hint communities-error" : "communities-hint"}>
+			<legend>{label}</legend>
+			<p className="hint" id="communities-hint">{t("add.spaces_limit", { max: SPACES_PER_ITEM })}</p>
+			<ErrorText error={error} id="communities-error" />
+			<div className="picks">
+				{known.map((name) => (
+					<label key={name}>
+						<input type="checkbox" name="picked" value={name} data-space={ids?.[name]} defaultChecked={names.some(same(name))} />
+						<span>{name}</span>
+					</label>
+				))}
+			</div>
+			<Field {...input} label={t("add.spaces_other")} hint={t("add.spaces_commas")} />
+		</fieldset>
+	);
+}
+
+/** Which language someone writes in. The page's language comes first. */
+export function LanguageField({ id, value }: { id: string; value?: string }) {
+	const lang = useLang();
+	const { t } = useTexts();
+	const others = WRITING_LANGS.filter((code) => code !== lang).toSorted((a, b) =>
+		languageName(lang, a).localeCompare(languageName(lang, b), lang),
+	);
+	return (
+		<div className="field">
+			<label htmlFor={id}>{t("form.language")}</label>
+			<select id={id} name="lang" defaultValue={value ?? "auto"}>
+				<option value="auto">{t("form.auto_language")}</option>
+				{[lang, ...others].map((code: WritingLang) => (
+					<option key={code} value={code}>
+						{languageName(lang, code)}
+					</option>
+				))}
+			</select>
+		</div>
+	);
+}
