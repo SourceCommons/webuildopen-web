@@ -284,7 +284,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 								<WebLink href={owner}><NetworkIcon site={item.ownerNetwork === "github" ? "GitHub" : "X"} />@{item.ownerHandle}</WebLink>
 							</td></tr>}
 							{item.url && <tr><th scope="row">{t(repo ? "facts.repository" : "form.address")}</th><td>
-								{repo ? <WebLink href={item.url}>{t("item.open_repository")}</WebLink> : <ExternalLink href={item.url} />}
+								{repo ? <WebLink href={item.url} title={t("item.open_repository")}>{repo.split("/").at(-1)}</WebLink> : <ExternalLink href={item.url} />}
 							</td></tr>}
 							{item.license && <tr><th scope="row">{t("facts.license")}</th><td>{item.license}</td></tr>}
 							{item.spaces.length > 0 && <tr><th scope="row">{t("nav.communities")}</th><td>{loaderData.communities.typed}</td></tr>}
@@ -294,7 +294,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 					</aside>
 				</div>
 			</>}
-		</> : <h1>{t("drafts.invalid")}</h1>}
+		</> : <><h1>{t("drafts.invalid")}</h1>{note}</>}
 		{!edit && !stale && <div className="draft-actions">
 			{item && <form method="post" className="draft-approve">
 				<CsrfField />

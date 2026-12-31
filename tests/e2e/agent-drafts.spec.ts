@@ -88,7 +88,7 @@ test("a narrow screen keeps the draft open when inspecting a repository and its 
 	await page.locator("#summary").fill("[Reference](https://example.org/map) and [Racines](/fr/racines).");
 	await hasNoOverflow();
 	await page.getByRole("button", { name: "Enregistrer" }).click();
-	const repo = page.getByRole("link", { name: "Ouvrir le dépôt" });
+	const repo = page.getByRole("link", { name: "atlas", exact: true });
 	await expect(repo).toHaveAttribute("rel", /noopener/);
 	await expect(page.getByRole("link", { name: "Reference" })).toHaveAttribute("target", "_blank");
 	await expect(page.locator('.item-text a[href="/fr/racines"]')).not.toHaveAttribute("target", "_blank");
@@ -102,6 +102,6 @@ test("a narrow screen keeps the draft open when inspecting a repository and its 
 	await tab.close();
 	await expect(page.locator(".draft-banner")).toBeVisible();
 	await page.getByRole("button", { name: "Valider et publier" }).click();
-	await expect(page.locator(".open-row a").first()).toHaveAttribute("target", "_blank");
+	await expect(page.getByRole("link", { name: "Ouvrir le dépôt", exact: true })).toHaveAttribute("target", "_blank");
 	await expect(page.locator('.facts a[href="https://github.com/atlas-team/atlas"]')).toHaveAttribute("target", "_blank");
 });
