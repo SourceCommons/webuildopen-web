@@ -113,6 +113,8 @@ button, a menu, a search or a form works as it does everywhere else.
   Reasons, sources and agent notes stay private. A project or resource may show a clear screenshot or visualization
   from its creator. Omit the image if none is suitable. The reviewer can remove it before publication.
 - **Publishing is direct**, unless a similar page exists: joining it is then offered first.
+  A duplicate warning needs the same address or a continuous match of more than 80% of the longer name
+  in any language, ignoring case, accents and common separators.
 - **When editing, the name field stands in for the title.** The "Manage" link at the bottom opens the same tab as the one
   after "History". Depending on rights, it gathers the team, resolving a request and deleting the page with a confirmation.
 - **One button saves a page**, and only what the person changed is saved, so that an old text never comes back.

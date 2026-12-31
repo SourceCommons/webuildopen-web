@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { searchItems, similarItems, sorted } from "~/lib/domain/search";
+import { duplicateIds, searchItems, similarItems, sorted } from "~/lib/domain/search";
 import { EMPTY_STATS, type Item, type ItemCard } from "~/lib/domain/types";
 
 it("orders a list by date or by views, and otherwise leaves it as it comes", () => {
@@ -25,4 +25,26 @@ it("brings the closest pages when a whole sentence matches none", () => {
 	const items = [page("a", "Vieux moulins", "Leur histoire."), page("b", "Oiseaux")];
 	expect(searchItems(items, "carte des vieux moulins")).toEqual([]);
 	expect(similarItems(items, "carte des vieux moulins").map(({ id }) => id)).toEqual(["a"]);
+});
+
+it("keeps loose search matches out of duplicate warnings", () => {
+	const tree = { id: "a", title: "Open Tree" };
+	const registry = "City Maps Open Data Registry";
+	expect(similarItems([page(tree.id, tree.title)], registry)).toHaveLength(1);
+	expect(duplicateIds(registry, [tree])).toEqual([]);
+	expect(duplicateIds(tree.title, [{ id: "b", title: registry }])).toEqual([]);
+	expect(duplicateIds("Tree Open", [tree])).toEqual([]);
+	expect(duplicateIds("OPEN-tree", [tree])).toEqual(["a"]);
+});
+
+it("requires more than 80% of the longer name in one run and ranks each page once", () => {
+	const titles = [
+		{ id: "a", title: "12345678" }, { id: "b", title: "123456789" },
+		{ id: "c", title: "1234567890" }, { id: "c", title: "123456789" },
+	];
+	expect(duplicateIds("1234567890", titles)).toEqual(["c", "b"]);
+	expect(duplicateIds("12345678", titles.slice(0, 3))).toEqual(["a", "b"]);
+	expect(duplicateIds("1234x67890", titles)).toEqual([]);
+	expect(duplicateIds("1234567890", titles, 1)).toEqual(["c"]);
+	expect(duplicateIds("CARTES DATEES v2", [{ id: "a", title: "Cartes datées" }])).toEqual(["a"]);
 });

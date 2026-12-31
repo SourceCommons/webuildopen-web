@@ -6,6 +6,7 @@ import { createDemoRepository } from "~/lib/repository/demo";
 import type { NewItem, Repository } from "~/lib/repository/types";
 import { Session } from "~/lib/session/session";
 import { demoTranslator } from "~/lib/translator/demo";
+import { findLookAlikes } from "~/lib/views/addition";
 
 let session: Session;
 let repository: Repository;
@@ -110,6 +111,14 @@ describe("search", () => {
 });
 
 describe("adding", () => {
+	it("checks the name in each language and always keeps a matching address", async () => {
+		const check = async (title: string, url: string | null = null) =>
+			(await findLookAlikes(repository, "fr", { kind: "project", title, url })).projects.map(page => page.id);
+		expect(await check("Petit train")).toEqual([]);
+		expect(await check("Transcribed old registers")).toContain("transcribed-registers");
+		expect(await check("Petit train", "https://example.org/racines/")).toEqual(["racines"]);
+	});
+
 	it("needs an account", async () => {
 		await expect(repository.publish({ item: newItem({}), maintain: true })).rejects.toThrow("error.signed_out");
 		await expect(repository.addMessage("racines", { lang: "fr", text: "x" })).rejects.toThrow("error.signed_out");

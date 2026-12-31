@@ -48,7 +48,7 @@ test("asking for something proposes the missing piece that already exists", asyn
 	await expect(page.getByText("La page est publiée.")).toBeVisible();
 	await page.getByRole("link", { name: "Publier une demande pour ce projet" }).click();
 	await expect(page.getByLabel("Pour quel projet")).toHaveValue("Cadastre parlant");
-	await page.getByLabel("Que recherchez-vous").fill("d’anciens noms de lieux");
+	await page.getByLabel("Que recherchez-vous").fill("d’anciens noms de lieux datés");
 	await page.getByLabel("Pour quel usage").fill("placer chaque maison");
 	await page.getByLabel("Type", { exact: true }).selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();

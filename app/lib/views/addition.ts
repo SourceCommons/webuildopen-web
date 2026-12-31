@@ -1,7 +1,7 @@
 import { slugify } from "../domain/text";
-import { type ItemCard, type Lang, RESOURCE_TYPES } from "../domain/types";
+import { type ItemCard, type ItemType, type Lang, RESOURCE_TYPES } from "../domain/types";
 import type { FormErrors } from "../http/forms";
-import type { ItemFilter, Repository } from "../repository/types";
+import type { Repository } from "../repository/types";
 import { type ItemRef, itemRef, type ListEntry, listEntry } from "./present";
 
 /** The four things a person may add. */
@@ -25,16 +25,16 @@ export async function findLookAlikes(
 	{ kind, title, url }: { kind: AddKind; title: string; url: string | null },
 ): Promise<LookAlikes> {
 	const atSameAddress = url ? await repository.searchItems(url) : [];
-	const close = async (name: string, filter: ItemFilter) => {
-		const found = [...atSameAddress, ...(await repository.similarItems(name, filter))];
+	const close = async (types: readonly ItemType[]) => {
+		const found = [...atSameAddress, ...(await repository.duplicateItems(title, types))];
 		return [...new Map(found.map((item): [string, ItemCard] => [item.id, item])).values()];
 	};
 	if (kind === "project") {
-		const projects = await close(title, { types: ["project", "standard", ...RESOURCE_TYPES] });
+		const projects = await close(["project", "standard", ...RESOURCE_TYPES]);
 		return { candidates: [], projects: projects.map((item) => itemRef(lang, item)) };
 	}
 	const types = kind === "standard" ? (["standard"] as const) : RESOURCE_TYPES;
-	const candidates = await close(title, { types });
+	const candidates = await close(types);
 	return { candidates: candidates.map((item) => listEntry(lang, item)), projects: [] };
 }
 
