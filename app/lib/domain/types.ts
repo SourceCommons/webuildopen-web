@@ -129,6 +129,7 @@ export interface Use {
 }
 
 export interface Profile {
+	superadmin?: boolean;
 	id: string;
 	name: string;
 	/** The public page of this person or organization, when there is one. */

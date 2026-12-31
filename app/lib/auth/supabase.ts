@@ -59,12 +59,15 @@ export function createSupabaseAuth(
 			const { data } = await client.auth.getClaims();
 			accountEmail = null;
 			if (!data) return null;
-			const { data: profile, error } = await client
-				.from("profiles").select(PROFILE_COLUMNS).eq("id", data.claims.sub).maybeSingle();
+			const [{ data: profile, error }, role] = await Promise.all([
+				client.from("profiles").select(PROFILE_COLUMNS).eq("id", data.claims.sub).maybeSingle(),
+				client.from("superadmins").select("profile_id").maybeSingle(),
+			]);
 			if (error) throw new Error(`Reading the profile failed: ${error.code} ${error.message}`);
 			if (!profile) return null;
 			accountEmail = data.claims.email ?? null;
-			return profileRows.parse([profile])[0] ?? null;
+			const user = profileRows.parse([profile])[0];
+			return user ? { ...user, superadmin: !!role.data } : null;
 		},
 		accountEmail: () => accountEmail,
 

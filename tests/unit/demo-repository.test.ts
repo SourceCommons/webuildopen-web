@@ -190,6 +190,8 @@ describe("links", () => {
 		await expect(
 			repository.addLink({ from: "relief-tile-join", verb: "maintained_by", to: "emile", origin: "declared" }),
 		).rejects.toThrow("error.link.only_yourself");
+		await expect(repository.claim("relief-tile-join")).rejects.toThrow("error.link.has_maintainer");
+		await signInAs("emile");
 		await repository.claim("relief-tile-join");
 	});
 });
@@ -199,7 +201,10 @@ describe("a missing piece once built", () => {
 
 	it("keeps its address, and turns needs into uses only when confirmed", async () => {
 		await signInAs("ruth");
+		await expect(repository.markBuilt("transcribed-registers", built)).rejects.toThrow("error.built.not_yours");
+		await signInAs("emile");
 		await repository.markBuilt("transcribed-registers", built);
+		await signInAs("ruth");
 		expect(await find("registres-anciens-transcrits")).toMatchObject({
 			isMissing: false, url: built.url, neededBy: 2, usedBy: 0,
 		});
@@ -211,8 +216,9 @@ describe("a missing piece once built", () => {
 	});
 
 	it("can no longer be declared as needed", async () => {
-		await signInAs("ruth");
+		await signInAs("emile");
 		await repository.markBuilt("relief-tile-join", { ...built, type: "code" });
+		await signInAs("ruth");
 		await expect(
 			repository.addLink({ from: "vieux-papiers", verb: "needs", to: "relief-tile-join", origin: "declared" }),
 		).rejects.toThrow("error.link.needs");

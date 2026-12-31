@@ -97,6 +97,7 @@ describe("spaces", () => {
 	it("follow whoever looks after the page", async () => {
 		const open = (await base.as<{ id: string }>(ruth.id, "select publish($1::jsonb) as id", [JSON.stringify({ item: newItem("Relevés"), maintain: false })]))[0]?.id ?? "";
 		await setSpaces(ruth.id, open, ["Cartes"]);
+		await base.db.query("insert into superadmins(profile_id) values ($1)", [emile.id]);
 		await base.as(emile.id, "select claim($1)", [open]);
 		await expect(setSpaces(ruth.id, open, [])).rejects.toThrow("error.edit.not_yours");
 		await setSpaces(emile.id, open, ["Cartes"]);

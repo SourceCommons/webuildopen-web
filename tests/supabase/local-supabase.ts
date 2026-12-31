@@ -116,6 +116,7 @@ function person(name: string, google: boolean) {
 			:'id', :'email', jsonb_build_object('provider', :'provider'::text),
 			jsonb_build_object('user_name', :'name', 'full_name', 'Private Name', 'email', :'email')
 		);`);
+	if (name === "Camille") psql(["-v", `id=${user.id}`], "insert into public.superadmins(profile_id) values (:'id');");
 	// What the site would have kept from GitHub at sign-in.
 	if (!google) psql(["-v", `id=${user.id}`, "-v", "url=https://github.com/someone/racines"], `
 		insert into public.github_repositories (profile_id, repositories) values (:'id', jsonb_build_array(jsonb_build_object(

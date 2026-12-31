@@ -1,12 +1,19 @@
 import { z } from "zod";
 import { LIMITS, type TextLimits } from "../domain/limits";
+import { validHandle } from "../domain/team";
 import { slugify, toSentence } from "../domain/text";
 import { RESOURCE_TYPES, WRITING_LANGS } from "../domain/types";
 import { parseHttpsUrl } from "../domain/urls";
 import { address, languageChoice, line, paragraphs, parseForm, resourceType, spaceNames, textLanguage, type FormErrors } from "./forms";
 
+const ownerFields = {
+	ownerNetwork: z.enum(["github", "x"], { error: "error.team.owner_handle" }),
+	ownerHandle: z.string(),
+};
+
 // Check stored values too. A sender with a key can call the database directly.
 export const draftContent = z.strictObject({
+	...ownerFields,
 	type: z.enum(["project", ...RESOURCE_TYPES]),
 	isMissing: z.boolean(),
 	lang: z.enum(WRITING_LANGS),
@@ -18,7 +25,7 @@ export const draftContent = z.strictObject({
 	spaces: z.array(z.string().max(40)).max(5),
 	url: z.string().refine(url => parseHttpsUrl(url) === url).nullable(),
 	license: z.string().max(LIMITS.license).nullable(),
-}).refine(item => item.isMissing ? item.type !== "project" && !item.url && !item.license
+}).refine(item => validHandle(item.ownerNetwork, item.ownerHandle)).refine(item => item.isMissing ? item.type !== "project" && !item.url && !item.license
 	: item.type === "project" || (!!item.url && !item.todo));
 
 export type DraftContent = z.infer<typeof draftContent>;
@@ -34,6 +41,7 @@ export function draftKind(item: DraftContent) {
 }
 
 export const agentInput = z.strictObject({
+	...ownerFields,
 	kind: z.enum(["request", "resource", "project"]),
 	title: z.string(), summary: z.string(), lang: z.enum(WRITING_LANGS),
 	type: resourceType.optional(), url: z.string().optional(), license: z.string().optional(),
@@ -46,6 +54,7 @@ export const agentInput = z.strictObject({
 export function readDraft(form: FormData, kind: ReturnType<typeof draftKind>, limits: TextLimits):
 	{ value: DraftContent; errors: null } | { value: null; errors: FormErrors } {
 	const result = parseForm(z.object({
+		...ownerFields,
 		title: line(limits.title, "error.title.required").refine(value => slugify(value), "error.title.unreadable"),
 		summary: line(limits.summary, "error.summary.required"),
 		body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField),
@@ -55,6 +64,9 @@ export function readDraft(form: FormData, kind: ReturnType<typeof draftKind>, li
 	}), form);
 	if (result.errors) return result;
 	const fields = result.value;
+	fields.ownerHandle = fields.ownerHandle.trim().toLowerCase().replace(/^@/, "");
+	if (!validHandle(fields.ownerNetwork, fields.ownerHandle))
+		return { value: null, errors: { ownerHandle: { key: "error.team.owner_handle" } } };
 	return { errors: null, value: {
 		...fields, isMissing: kind === "request",
 		lang: textLanguage(fields.lang, fields.summary) ?? textLanguage(fields.lang, fields.title) ?? "en",

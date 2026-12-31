@@ -121,7 +121,9 @@ button, a menu, a search or a form works as it does everywhere else.
   ownership to a verified member or name an owner by their X or GitHub handle. The former owner stays a maintainer, with
   their name hidden. If the person declines or if the transfer is cancelled, the former owner gets their role and their
   visibility back. Contributions give no right to manage. Moderators keep their rights. Anyone signed in can edit a page
-  that has no owner.
+  that has no owner. Only a superadmin may claim it, including by resolving an unowned request.
+- **An agent draft needs an owner on GitHub or X.** Approval credits that account publicly and keeps the reviewer
+  as a hidden maintainer. The same acceptance rules apply as for a manual ownership transfer.
 - **By default, a page shows its owner and its contributors.** The visibility of each member is set separately. The blue
   badge marks a confirmed account that has already been used and can receive private messages.
 - **Invitations appear in "News".** The email address stays private. The link to the X or GitHub profile carries the logo

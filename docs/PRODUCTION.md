@@ -157,8 +157,13 @@ Agents send a JSON body (up to 32 KiB, with Content-Length) to `POST /api/drafts
 An invalid key returns 401, invalid fields 400 and a full inbox 429.
 
 ```json
-{"kind":"project","lang":"en","title":"Project name","summary":"What others can build with it.","url":"https://example.org/","spaces":["Maps"]}
+{"kind":"project","ownerNetwork":"github","ownerHandle":"example-team","lang":"en","title":"Project name","summary":"What others can build with it.","url":"https://example.org/","spaces":["Maps"]}
 ```
+
+Only submit work whose owner you can verify from a primary source. Set `ownerNetwork` to `github` or `x`
+and `ownerHandle` to the lowercase username without @. Skip the submission if either is unknown.
+Approval credits the account publicly and keeps the reviewer as a hidden maintainer. Access for the owner
+requires a verified account and acceptance of the invitation. Include the source in private notes when available.
 
 Use `project`, `resource` or `request`. The last two require `type` set to `code`, `data`, `api` or `model`.
 A resource needs an address. Omit address and licence on requests. Optional fields include `license`, `body`,

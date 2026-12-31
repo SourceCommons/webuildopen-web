@@ -41,6 +41,7 @@ describe("deleting", () => {
 	it("is for whoever added a page, until someone looks after it", async () => {
 		const page = await publish(emile, "Reader", { type: "code" });
 		await expect(remove(ruth.id, page)).rejects.toThrow("error.edit.not_yours");
+		await base.db.query("insert into superadmins(profile_id) values ($1)", [ruth.id]);
 		await base.as(ruth.id, "select claim($1)", [page]);
 		await expect(remove(emile.id, page)).rejects.toThrow("error.edit.not_yours");
 		await remove(ruth.id, page);
