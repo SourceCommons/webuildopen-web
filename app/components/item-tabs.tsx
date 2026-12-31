@@ -58,7 +58,7 @@ export function ItemHeading({ item, picture, heading }: { item: ItemRef; heading
 		<h1 className={picture ? "with-picture" : undefined}>
 			{picture && <img src={picture} alt="" width="96" height="96" />}
 			<span className={item.missing ? "tone-missing" : undefined} lang={item.titleLang ?? undefined}>
-				{heading ? <RichText segments={heading} seen={new Set(heading.flatMap(s => s.kind === 'item' ? s.ref.id : []))} /> : item.title}{item.verified && <Verified />}
+				{heading ? <RichText segments={heading} tags={false} /> : item.title}{item.verified && <Verified />}
 			</span>
 			<Tags type={item.type} missing={item.missing} />
 		</h1>

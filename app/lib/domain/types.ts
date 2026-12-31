@@ -145,7 +145,7 @@ export interface Profile {
 }
 
 export const REVISION_KINDS = [
-	"created", "text_edited", "image_edited", "address_edited", "linked", "use_confirmed", "built", "message_added",
+	"created", "text_edited", "type_edited", "image_edited", "address_edited", "linked", "use_confirmed", "built", "message_added",
 	"use_declared", "review_added",
 ] as const;
 export type RevisionKind = (typeof REVISION_KINDS)[number];

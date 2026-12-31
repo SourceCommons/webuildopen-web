@@ -148,7 +148,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lead = body || summary;
 	const description = markdownText(summary || lead);
 	const introduction = (fields: typeof passage.fields) =>
-		item.isMissing && fields.body && fields.summary !== fields.body ? fields.summary : "";
+		(item.isMissing || namesIn([fields.summary]).some(name => name.startsWith("@") && lookup(name))) && fields.body && fields.summary !== fields.body ? fields.summary : "";
 	// Give social networks a fresh address after an edit, without putting the text into the URL.
 	const content = JSON.stringify([item.isMissing ? "v6" : "v5", item.type, item.isMissing, title, summary || body, owner && picturePath(owner)]);
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
@@ -681,10 +681,10 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							</section>
 						)}
 					</div>}
-					{(asksHelp || issues || (isProject && text.todo.lines.length > 0) || canSpecialise) && (
+					{(asksHelp || issues || (!item.missing && text.todo.lines.length > 0) || canSpecialise) && (
 						<section>
 							<h2 id="contribute">{t("item.contribute")}</h2>
-							{isProject && text.todo.lines.length > 0 && (
+							{!item.missing && text.todo.lines.length > 0 && (
 								<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
 							)}
 							<p className="row">

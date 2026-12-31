@@ -25,6 +25,8 @@ function RevisionText({ revision }: { revision: RevisionView }) {
 			return (
 				<Rich k="revision.text_edited" {...places} lang={revision.lang ? languageName(lang, revision.lang) : ""} />
 			);
+		case "type_edited":
+			return <Rich k="revision.type_edited" {...places} />;
 		case "image_edited":
 			return <Rich k="revision.image_edited" {...places} />;
 		case "address_edited":

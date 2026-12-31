@@ -213,9 +213,11 @@ function MentionLink({ href }: { href: string }) {
 export function RichText({
 	segments,
 	bold,
+	tags = true,
 	seen = new Set<string>(),
 }: {
 	segments: Segment[];
+	tags?: boolean;
 	/** The page's own name, in bold the first time. */
 	bold?: string;
 	seen?: Set<string>;
@@ -226,7 +228,7 @@ export function RichText({
 		if (segment.kind === "item") {
 			const isFirst = !seen.has(segment.ref.id);
 			seen.add(segment.ref.id);
-			return <ItemLink key={key} item={segment.ref} label={segment.label} tags={isFirst} />;
+			return <ItemLink key={key} item={segment.ref} label={segment.label} tags={tags && isFirst} />;
 		}
 		const start = bold && index === 0 ? segment.text.toLowerCase().indexOf(bold.toLowerCase()) : -1;
 		if (!bold || start < 0 || start > 12) return <Fragment key={key}>{segment.text}</Fragment>;

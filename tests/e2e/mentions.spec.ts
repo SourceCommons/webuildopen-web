@@ -45,7 +45,8 @@ test("three discussions fit on mobile and the dialog opens all four", async ({ p
 	await signIn(page, "en", "Ruth", "/en");
 	for (const address of ["gedcom", "vieux-papiers", "petit-relief", "tree-reader"]) {
 		await page.goto("/en/" + address);
-		await page.locator("#reply-text").fill("We use @racines");
+		await page.locator("#reply-text").fill("We use @raci");
+		await page.getByRole("option", { name: "Racines project" }).click();
 		await page.locator("#reply").getByRole("button", { name: "Publish" }).click();
 		await expect(page.locator(".messages a", { hasText: "@Racines" })).toBeVisible();
 	}

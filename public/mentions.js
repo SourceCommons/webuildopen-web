@@ -40,15 +40,14 @@
 
 	for (const field of document.querySelectorAll("[data-mentions]")) {
 		const label = field.labels[0];
-		const row = create("div");
-		row.className = "mention-label";
+		field.parentElement.classList.add("mention-field");
 		const button = create("button", "@");
 		button.type = "button";
 		button.title = labels.hint;
 		button.setAttribute("aria-label", labels.pick);
 		button.setAttribute("aria-controls", field.id);
-		label.before(row);
-		row.append(label, button);
+		button.className = "mention-trigger";
+		label.after(button);
 
 		const menu = create("div");
 		menu.className = "mention-menu";
@@ -65,7 +64,7 @@
 		// Keep the character count immediately after the field.
 		const count = field.nextElementSibling;
 		(count?.classList.contains("char-count") ? count : field).after(menu);
-		let timer, controller, index;
+		let timer, controller, index, completed;
 		function close() {
 			clearTimeout(timer);
 			controller?.abort();
@@ -111,6 +110,9 @@
 			const before = field.value.slice(0, end);
 			const match = /(?<![\p{L}\p{N}_/@.-])@([\p{L}\p{N}\p{M}'’+._-][\p{L}\p{N}\p{M}'’+._ -]{0,99})?$/u.exec(before);
 			if (!match || before.split("\x60").length % 2 === 0) return;
+			// Continuing a sentence after choosing a name must not start another search.
+			if (completed && before.startsWith(completed) && match.index < completed.length) return;
+			completed = null;
 			const query = match[1] || "";
 			controller = new AbortController();
 			const { signal } = controller;
@@ -135,8 +137,12 @@
 						option.addEventListener("click", () => {
 							const room = field.maxLength - (field.value.length - end + match.index);
 							const space = !field.value[end] && room > page.handle.length ? " " : "";
+							const prefix = before.slice(0, match.index) + page.handle;
 							insert(page.handle + space, match.index, end);
-							closeAfterChoice();
+							if (!status.textContent) {
+								completed = prefix + " ";
+								close();
+							}
 						});
 						list.append(option);
 					});
@@ -150,11 +156,15 @@
 				}
 			}, query ? 120 : 0);
 		}
-		function closeAfterChoice() {
-			if (!status.textContent) close();
-		}
 		field.addEventListener("input", update);
-		field.addEventListener("blur", close);
+		// Keep the button under the pointer until its click has fired.
+		field.addEventListener("blur", event => {
+			if (!menu.hidden && event.relatedTarget?.closest("button, a, summary")) {
+				window.addEventListener("click", close, { once: true });
+				timer = setTimeout(close, 500);
+			} else close();
+		});
+		field.addEventListener("compositionend", update);
 		field.addEventListener("click", close);
 		field.addEventListener("keydown", event => {
 			if (event.isComposing) return;

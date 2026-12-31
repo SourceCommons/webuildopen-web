@@ -60,7 +60,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **Four levels, always in this order**: the title of the page, very large; names and section titles, in bold; the text;
   the details, smaller and grey.
 - **One colour for each type**, with the word always written: colour never says anything alone. A person is recognised by
-  their picture, without a label.
+  their picture. Mention lists also label people so they can be told apart from pages with the same name.
 - **Requests are recognised by the red `#b94646`.** Their links have a dotted underline.
 - **One blue button on each page**, for the main action. In the add form, "Publish" takes the full width on a phone.
   Communities are chosen with checkboxes.
@@ -95,6 +95,11 @@ button, a menu, a search or a form works as it does everywhere else.
   inserts bold, italics, strikethrough, underline (`++text++`), links, code and quotes. Existing messages use
   the same formatting on display. People edit their own originals. Typed headings become bold text of normal size.
   Lists typed without bullets stay readable. Internal links can be written `[[Page name]]`.
+- **Typing @ in public text suggests published pages.** A mention uses the same handle across languages and follows
+  a renamed page. Lists show three pages and three discussions, then open all results. A discussion links to its
+  latest matching public message. Private messages and unpublished drafts never appear.
+- **Owners and maintainers can switch between projects and resources on the edit page.** A resource needs an
+  address. Only a project can need a request, so remove those links before switching to a resource.
 - **Except on requests, pages can be linked from the page or its edit form.** As soon as a name is typed, suggestions
   show the title and the type of each page. Adding or removing a link does not change the text being written.
 - **A single field takes the address of a project or a resource.** It suggests, in grey, the repository of the person’s

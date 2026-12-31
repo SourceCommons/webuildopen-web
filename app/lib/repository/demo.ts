@@ -412,7 +412,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const includesMention = (texts: string[]) => namesIn(texts).some(name => handles.has(fold(name)));
 			const pages = [...graph.items.values()].filter(item => item.id !== target && includesMention(
 				allFields(item).flatMap(f => [f.title, f.summary, f.body, f.already, f.todo]),
-			)).toSorted((a,b) => b.createdAt.localeCompare(a.createdAt));
+			)).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
 			const discussions = new Map<string, string>();
 			for (const message of graph.messages.toReversed()) {
 				if (!discussions.has(message.itemId) && includesMention([message.text.original.text])) {
@@ -608,19 +608,26 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			return card(next, requireItem(next, itemId));
 		},
 
-		async editAddress(itemId, { url, license }) {
+		async editAddress(itemId, { url, license, type }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
 			if (!maintains(graph, itemId)) throw new DomainError("error.edit.not_yours");
-			if (item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
+			if (type && type !== item.type) {
+				if (!isUsable(item)) throw new DomainError("error.type");
+				if (type !== "project" && !url) throw new DomainError("error.edit.resource_url");
+				if (type !== "project" && graph.links.some(link => link.from === itemId && link.verb === "needs")) {
+					throw new DomainError("error.edit.needs");
+				}
+			}
+			if ((!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
 			const state = session.demo;
 			checkEditCount(state);
 			await save({
 				...state,
 				addresses: [
 					...state.addresses,
-					{ item: itemId, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
+					{ item: itemId, type, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
 				],
 			});
 		},

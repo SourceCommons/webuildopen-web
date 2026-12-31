@@ -56,9 +56,9 @@ export const demoStateSchema = z.object({
 			...signed,
 		}),
 	),
-	/** New external address and licence. Left out means "none". */
+	/** New type, external address and licence. Left out means "none". */
 	addresses: z.array(
-		z.object({ item: z.string(), url: z.string().optional(), license: z.string().optional(), ...signed }),
+		z.object({ item: z.string(), type: z.enum(["project", ...RESOURCE_TYPES]).optional(), url: z.string().optional(), license: z.string().optional(), ...signed }),
 	),
 	messages: z.array(z.object({ item: z.string(), lang, text: z.string(), ...signed })),
 	reworded: z.record(z.string(), z.union([z.string(), z.object({ text: z.string(), lang: lang.optional() })])).optional(),

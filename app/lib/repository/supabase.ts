@@ -418,12 +418,12 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return requireCard(itemId);
 		},
 
-		async editAddress(itemId, { url, license }) {
+		async editAddress(itemId, { url, license, type }) {
 			requireUser();
 			const item = await requireCard(itemId);
-			if (item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
+			if ((!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
 			// Someone else's item is out of reach: nothing is changed, nothing comes back.
-			const answer = await client.from("items").update({ url, license }).eq("id", itemId).select("id");
+			const answer = await client.from("items").update({ url, license, type }).eq("id", itemId).select("id");
 			if ((check(answer) as unknown[]).length === 0) throw new DomainError("error.edit.not_yours");
 		},
 

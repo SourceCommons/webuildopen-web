@@ -157,8 +157,8 @@ export interface Repository {
 		save(item: string, previous: string | null, image: ArrayBuffer | null): Promise<void>;
 	};
 	editText(itemId: string, lang: Lang, fields: Partial<ItemFields>): Promise<ItemCard>;
-	/** Changes the external address and the licence. Only for its maintainers. */
-	editAddress(itemId: string, address: { url: string | null; license: string | null }): Promise<void>;
+	/** Changes the type, external address and licence together. Only for its maintainers. */
+	editAddress(itemId: string, address: { url: string | null; license: string | null; type?: ResourceType | "project" }): Promise<void>;
 	/** Everything a person says about themselves, in one go. */
 	saveProfile(lang: Lang, profile: ProfileFields): Promise<ItemCard>;
 	/** Shows a photo they sent, already made small. Null brings back the photo of their account. */

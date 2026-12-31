@@ -2024,14 +2024,14 @@ main blockquote > :last-child { margin-bottom: 0; }
 }
 
 /* Mentions share their type colours with the links on the page. */
-.mention-label {
-	display: flex;
-	align-items: center;
-	justify-content: space-between;
-	gap: 8px;
+.mention-field { grid-template-columns: minmax(0, 1fr); }
+.mention-field > label, .mention-trigger {
+	grid-area: 1 / 1;
+	align-self: center;
 }
-.mention-label button {
-	flex: none;
+.mention-field > label { padding-right: var(--touch); }
+.mention-trigger {
+	justify-self: end;
 	width: var(--touch);
 	margin-block: -7px;
 	padding: 0;
@@ -2040,7 +2040,7 @@ main blockquote > :last-child { margin-bottom: 0; }
 	color: var(--link);
 	font-size: 20px;
 }
-.mention-label button:hover { text-decoration: underline; }
+.mention-trigger:hover { text-decoration: underline; }
 .mention-menu {
 	min-width: 0;
 	color: var(--ink);
