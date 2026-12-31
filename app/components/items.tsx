@@ -6,7 +6,7 @@ import { evidenceText, type ItemRef, type ListEntry } from "~/lib/views/present"
 import type { Segment } from "~/lib/views/rich-text";
 import { Markdown } from "./markdown";
 import { Feedback } from "./feedback";
-import { useLang, useTexts } from "./shell";
+import { useLang, useTexts, WebLink } from "./shell";
 
 /**
  * Small tags after a name: "missing" first, then the only type. The colour says
@@ -188,12 +188,12 @@ export function NetworkIcon({ site }: { site: "X" | "GitHub" | "Hugging Face" })
 export function ExternalLink({ href }: { href: string }) {
 	const mention = parseMention(href);
 	if (mention?.kind === "account") return (
-		<a href={href} rel="ugc nofollow noopener"><NetworkIcon site={mention.site} />{mention.name}</a>
+		<WebLink href={href}><NetworkIcon site={mention.site} />{mention.name}</WebLink>
 	);
 	return (
-		<a href={href} rel="ugc nofollow noopener" className="address">
+		<WebLink href={href} className="address">
 			{mention && <NetworkIcon site={mention.site} />}{displayUrl(href)}
-		</a>
+		</WebLink>
 	);
 }
 
@@ -203,9 +203,9 @@ function MentionLink({ href }: { href: string }) {
 	const mention = parseMention(href);
 	if (!mention || mention.kind === "account") return <ExternalLink href={href} />;
 	return (
-		<a href={href} rel="ugc nofollow noopener">
+		<WebLink href={href}>
 			<NetworkIcon site={mention.site} />{t(mention.kind === "post" ? "mention.post" : "mention.on", { name: mention.name, site: mention.site })}
-		</a>
+		</WebLink>
 	);
 }
 

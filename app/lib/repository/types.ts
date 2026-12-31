@@ -76,8 +76,8 @@ export interface DirectMessage extends Omit<Message, "itemId"> {
  */
 /** A line of the private inbox of agent drafts. */
 export interface DraftRow {
-	id: string; title: string; created: string; ownerNetwork: string; ownerHandle: string;
-	type: DraftContent["type"]; isMissing: boolean;
+	id: string; title: string; summary: string; lang: DraftContent["lang"]; created: string; ownerNetwork: string; ownerHandle: string;
+	type: DraftContent["type"]; isMissing: boolean; revision: string; image_source: string | null;
 }
 
 export interface Repository {

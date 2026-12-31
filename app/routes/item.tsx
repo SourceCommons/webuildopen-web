@@ -16,7 +16,7 @@ import { Markdown } from "~/components/markdown";
 import { ReviewForm, Reviews } from "~/components/reviews";
 import { LinkForm } from "~/components/link-form";
 import { Original } from "~/components/original";
-import { CsrfField, TextToCopy, useShell, useTexts } from "~/components/shell";
+import { CsrfField, TextToCopy, useShell, useTexts, WebLink } from "~/components/shell";
 import { picturePath } from "~/lib/domain/drawings";
 import { openIssues, repositoryPath } from "~/lib/domain/mentions";
 import { allFields, byInterest, byVisits } from "~/lib/domain/search";
@@ -499,7 +499,7 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						<th scope="row">{t(isPeople(item.type) ? "profile.contact" : item.type === "standard" ? "facts.official" : facts.repository ? "facts.repository" : "facts.url")}</th>
 						<td>
 							{isWork && facts.repository
-								? <a href={facts.url} rel="ugc nofollow noopener" className="address" title={facts.repository}>{facts.githubOwner && <NetworkIcon site="GitHub" />}{facts.repository.split("/").at(-1)}</a>
+								? <WebLink href={facts.url} className="address" title={facts.repository}>{facts.githubOwner && <NetworkIcon site="GitHub" />}{facts.repository.split("/").at(-1)}</WebLink>
 								: <ExternalLink href={facts.url} />}
 						</td>
 					</tr>
@@ -637,10 +637,10 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					{text.lead.length === 0 && !completeProfile && !picture && <p className="empty">{t("item.no_text")}</p>}
 					{(canOpen || canUse) && (
 						<div className="open-row" id={canUse ? "use" : undefined}>
-							{canOpen && <a className={viewer?.toConfirm.length ? "button" : "button primary"} href={canOpen} rel="ugc nofollow noopener">
+							{canOpen && <WebLink className={viewer?.toConfirm.length ? "button" : "button primary"} href={canOpen}>
 								{facts.githubOwner && <NetworkIcon site="GitHub" />}
 								{t(facts.repository ? "item.open_repository" : `item.open.${item.type as Exclude<ItemType, "person" | "organization">}`)}
-							</a>}
+							</WebLink>}
 							{canUse && <ReviewForm here={tabs.page} mine={canUse} kind={isProject ? "project" : "resource"} limit={limits.message} failed={failed("use")} />}
 						</div>
 					)}
@@ -690,7 +690,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							<p className="row">
 								{canSpecialise && <a className="button" href={`${tabs.edit}#already`}>{t("item.add_strength")}</a>}
 								{asksHelp && <a className="button" href={helpHref}>{t("item.offer")}</a>}
-								{issues && <a className="button" href={issues} rel="ugc nofollow noopener">{t("item.issues")}</a>}
+								{issues && <WebLink className="button" href={issues}>{t("item.issues")}</WebLink>}
 							</p>
 						</section>
 					)}

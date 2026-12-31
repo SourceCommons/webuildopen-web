@@ -20,6 +20,7 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await page.locator("#ownerNetwork").selectOption("x");
 	await page.locator("#ownerHandle").fill("@Atlas_Trails");
 	await page.locator("#title").fill("Atlas Trails");
+	await page.locator(".draft-extra summary").click();
 	await page.locator("#body").fill("Maps for **walking**.");
 	await page.getByRole("button", { name: "Save", exact: true }).click();
 	await expect(page.locator(".item-text strong", { hasText: "walking" })).toBeVisible();
@@ -58,6 +59,9 @@ test("declining requires a private explanation and closes the preview", async ({
 	await page.getByRole("link", { name: "Pocket Atlas" }).click();
 	const preview = page.url();
 	const reason = page.locator("#reason");
+	await expect(reason).toBeHidden();
+	await page.locator(".draft-reject summary").click();
+	await expect(page.getByRole("button", { name: "Valider et publier" })).toBeHidden();
 	await reason.fill("   ");
 	await page.getByRole("button", { name: "Confirmer le refus" }).click();
 	await expect(page.getByText(/indiquez un motif de refus/)).toBeVisible();
@@ -68,4 +72,36 @@ test("declining requires a private explanation and closes the preview", async ({
 	await expect(page.getByRole("link", { name: "Pocket Atlas" })).toHaveCount(0);
 	expect((await page.goto(preview))?.status()).toBe(404);
 	expect((await page.request.get("/fr/pocket-atlas.md")).status()).toBe(404);
+});
+
+test("a narrow screen keeps the draft open when inspecting a repository and its sources", async ({ page }) => {
+	await page.setViewportSize({ width: 360, height: 760 });
+	const hasNoOverflow = async () => expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+	await signIn(page, "fr", "Émile", "/fr/nouveautes/brouillons");
+	await expect(page.locator(".draft-list")).toContainText("Read maps offline.");
+	await hasNoOverflow();
+	await page.getByRole("link", { name: "Pocket Atlas" }).click();
+	await expect(page.locator('.facts a[href="https://github.com/atlas-team"]')).toHaveAttribute("target", "_blank");
+	await page.getByRole("link", { name: "Modifier", exact: true }).click();
+	const url = "https://github.com/atlas-team/atlas";
+	await page.locator("#url").fill(url);
+	await page.locator("#summary").fill("[Reference](https://example.org/map) and [Racines](/fr/racines).");
+	await hasNoOverflow();
+	await page.getByRole("button", { name: "Enregistrer" }).click();
+	const repo = page.getByRole("link", { name: "Ouvrir le dépôt" });
+	await expect(repo).toHaveAttribute("rel", /noopener/);
+	await expect(page.getByRole("link", { name: "Reference" })).toHaveAttribute("target", "_blank");
+	await expect(page.locator('.item-text a[href="/fr/racines"]')).not.toHaveAttribute("target", "_blank");
+	await hasNoOverflow();
+	await page.context().route(url, route => route.fulfill({ body: "Repository" }));
+	const opened = page.waitForEvent("popup");
+	await repo.click();
+	const tab = await opened;
+	await expect(tab).toHaveURL(url);
+	expect(await tab.evaluate(() => window.opener)).toBeNull();
+	await tab.close();
+	await expect(page.locator(".draft-banner")).toBeVisible();
+	await page.getByRole("button", { name: "Valider et publier" }).click();
+	await expect(page.locator(".open-row a").first()).toHaveAttribute("target", "_blank");
+	await expect(page.locator('.facts a[href="https://github.com/atlas-team/atlas"]')).toHaveAttribute("target", "_blank");
 });

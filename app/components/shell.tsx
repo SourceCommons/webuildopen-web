@@ -13,6 +13,18 @@ export function useShell(): Shell | undefined {
 	return useRouteLoaderData<typeof loader>("root");
 }
 
+/** Keep the current page open when following a reference off site. */
+export function WebLink({ href, children, className, title, trusted }: {
+	href: string; children: ReactNode; className?: string; title?: string; trusted?: boolean;
+}) {
+	const origin = useShell()?.origin;
+	const { t } = useTexts();
+	const external = /^https?:/i.test(href) && URL.canParse(href) && new URL(href).origin !== origin;
+	return <a href={href} className={className} target={external ? "_blank" : undefined}
+		rel={external ? (trusted ? "noopener noreferrer" : "ugc nofollow noopener noreferrer") : undefined}
+		title={title ?? (external ? t("link.new_tab") : undefined)}>{children}</a>;
+}
+
 export function useLang(): Lang {
 	// After a crash there is no data left, but the address still tells.
 	const { pathname } = useLocation();

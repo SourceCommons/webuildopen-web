@@ -1,4 +1,4 @@
-import { TextToCopy, useShell, useTexts } from "./shell";
+import { TextToCopy, useShell, useTexts, WebLink } from "./shell";
 
 /** Some of these places read "+" as a plus sign. */
 const query = (values: Record<string, string>) => new URLSearchParams(values).toString().replaceAll("+", "%20");
@@ -29,7 +29,7 @@ export function Share({ path, text, badge, open }: {
 			<div className="share-options">
 				<TextToCopy label={t("share.address")} button={t("share.copy")} done={t("share.copied")} event="address-copied">{address}</TextToCopy>
 				<ul className="places">
-					{places.map(({ name, href }) => <li key={name}><a href={href}>{name}</a></li>)}
+					{places.map(({ name, href }) => <li key={name}><WebLink href={href} trusted>{name}</WebLink></li>)}
 				</ul>
 				{badge && (
 					<details className="readme">
