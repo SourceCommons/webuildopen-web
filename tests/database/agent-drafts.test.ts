@@ -47,7 +47,7 @@ it.each([["project", false], ["api", false], ["data", true]] as const)("publishe
 	const { id } = (await base.as(null, submit, [token, item]))[0]!;
 	const old = (await base.as(owner, read, [id]))[0]!;
 	const edited = { ...item, title: "Edited " + type, body: "Details", spaces: ["Maps"] };
-	const { revision } = (await base.as(owner, "update agent_drafts set content=$2, revision=gen_random_uuid() where id=$1 returning revision", [id, edited]))[0]!;
+	const { revision } = (await base.as(owner, "update agent_drafts set content=$2 where id=$1 returning revision", [id, edited]))[0]!;
 	await expect(base.as(owner, approve, [id, old.revision])).rejects.toThrow("error.draft.changed");
 	const { id: page } = (await base.as(owner, approve, [id, revision]))[0]!;
 	expect(await base.as(null, "select title, body from item_texts where item_id=$1 and provenance='original'", [page]))
@@ -83,6 +83,11 @@ it("requires a reason, protects history and never publishes declined work", asyn
 	const { id } = (await base.as(null, submit, [token, credited("Unwanted", { image })]))[0]!;
 	const old = (await base.as(owner, read, [id]))[0]!.revision;
 	await expect(base.as(owner, "delete from agent_drafts where id=$1", [id])).rejects.toThrow(/permission denied/);
+	await expect(base.as(owner, "select private.decide_agent_draft($1,$2,null)", [id, old])).rejects.toThrow(/permission denied/);
+	await expect(base.as(owner, "select private.finish_agent_draft($1,$2,null,$1)", [id, old])).rejects.toThrow("error.draft.changed");
+	await expect(base.as(owner, "select private.finish_agent_draft($1,$2,null,null)", [id, old])).rejects.toThrow("error.draft.reason");
+	const replay = await base.as(owner, "update agent_drafts set revision=$2 where id=$1 returning revision", [id, old]);
+	expect(replay[0]!.revision).not.toEqual(old);
 	const { revision } = (await base.as(owner,
 		"update agent_drafts set image_webp=null,image_source=null where id=$1 returning revision", [id]))[0]!;
 	await expect(base.as(owner, approve, [id, old])).rejects.toThrow("error.draft.changed");
