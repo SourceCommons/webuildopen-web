@@ -610,6 +610,25 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const helpHref = "#reply";
 	const canOpen = !item.missing && !isPeople(item.type) && facts.url;
 	const canUse = !loaderData.reviews?.mine?.declared && loaderData.reviews?.mine;
+	const details = (text.already.lines.length > 0 || (item.missing && text.todo.lines.length > 0)) && <div className="pair">
+		{text.already.lines.length > 0 && (
+			<section>
+				<h2>{t(isProject ? "field.strength" : "item.already")}</h2>
+				<Markdown list value={text.already.lines} names={text.names} lang={text.already.lang} seen={seen} />
+			</section>
+		)}
+		{item.missing && text.todo.lines.length > 0 && (
+			<section>
+				<h2>{t("item.todo")}</h2>
+				<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
+			</section>
+		)}
+	</div>;
+	const discussion = tabs.messageCount !== null && <Discussion
+		solution={actionData ? null : loaderData.solution} readOnly={isPeople(item.type)} revision={failed("revise")}
+		messages={messages} here={tabs.page} limit={limits.message} failed={failed("reply")}
+		reportError={(failed("report") ?? failed("unsay"))?.errors.form}
+	/>;
 	return (
 		<>
 			<ItemTabs tabs={tabs} current="page" />
@@ -650,37 +669,25 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					)}
 					<div className="page-tools">
 						{(text.lead.length > 0 || item.titleLang) && <TranslationNote text={text} />}
-						{assistant && (
-							<details className="fill-in assistant">
-								<summary>{t("writing.title")}</summary>
-								<TextToCopy>{assistant.message}</TextToCopy>
-								<p className="meta">
-									<a href={assistant.text}>{t("assistant.text")}</a>
-								</p>
-							</details>
-						)}
 					</div>
+					{item.missing && <div className="item-more request-details">{details}{discussion}</div>}
 				</div>
 				{(hasFacts || loaderData.mentions.length > 0) && <div className="item-side">
 					{hasFacts && <Facts item={item} facts={facts} viewer={viewer} />}
+					{assistant && (
+						<details className="fill-in assistant">
+							<summary>{t("writing.title")}</summary>
+							<TextToCopy>{assistant.message}</TextToCopy>
+							<p className="meta">
+								<a href={assistant.text}>{t("assistant.text")}</a>
+							</p>
+						</details>
+					)}
 					<MentionList kind="pages" items={loaderData.mentions.filter(m => !m.discussion).map(m => m.ref)} />
 					<MentionList kind="discussions" items={loaderData.mentions.filter(m => m.discussion).map(m => m.ref)} />
 				</div>}
 				<div className="item-more">
-					{(text.already.lines.length > 0 || (item.missing && text.todo.lines.length > 0)) && <div className="pair">
-						{text.already.lines.length > 0 && (
-							<section>
-								<h2>{t(isProject ? "field.strength" : "item.already")}</h2>
-								<Markdown list value={text.already.lines} names={text.names} lang={text.already.lang} seen={seen} />
-							</section>
-						)}
-						{item.missing && text.todo.lines.length > 0 && (
-							<section>
-								<h2>{t("item.todo")}</h2>
-								<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
-							</section>
-						)}
-					</div>}
+					{!item.missing && details}
 					{(asksHelp || issues || (!item.missing && text.todo.lines.length > 0) || canSpecialise) && (
 						<section>
 							<h2 id="contribute">{t("item.contribute")}</h2>
@@ -754,11 +761,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							</ul>
 						</section>
 					)}
-					{tabs.messageCount !== null && <Discussion
-						solution={actionData ? null : loaderData.solution} readOnly={isPeople(item.type)} revision={failed("revise")}
-						messages={messages} here={tabs.page} limit={limits.message} failed={failed("reply")}
-						reportError={(failed("report") ?? failed("unsay"))?.errors.form}
-					/>}
+					{!item.missing && discussion}
 				</div>
 			</div>
 		</>

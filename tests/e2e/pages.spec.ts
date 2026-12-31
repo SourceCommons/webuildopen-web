@@ -619,3 +619,30 @@ test("the name gets the cursor, and roadmap sections are larger than their entri
 		expect(await size("h2")).toBeGreaterThan(await size("h3"));
 	}
 });
+
+test("a request puts replies before community suggestions and aligns its empty count", async ({ page }) => {
+	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
+	await page.getByLabel("Que recherchez-vous").fill("Des cartes de sentiers");
+	await page.getByLabel("Pour quel usage").fill("Préparer des randonnées");
+	await page.getByLabel("Pour quel projet").fill("");
+	await page.locator("#type").selectOption("data");
+	await page.getByLabel("Communautés").fill("Cartes");
+	await page.getByRole("button", { name: "Publier" }).click();
+	await expect(page.locator(".request-support .total")).toHaveText("aucun projet inscrit");
+	await expect(page.locator("#neighbours")).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+	for (const width of [1200, 375, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		const positions = await page.evaluate(() => {
+			const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+			const center = (selector: string) => box(selector).y + box(selector).height / 2;
+			return {
+				offset: Math.abs(center(".request-support summary") - center(".request-support .total")),
+				reply: box("#reply").bottom, suggestions: box("#neighbours").top, width: document.documentElement.scrollWidth,
+			};
+		});
+		expect(positions.offset).toBeLessThan(1);
+		expect(positions.reply).toBeLessThan(positions.suggestions);
+		expect(positions.width).toBe(width);
+	}
+});

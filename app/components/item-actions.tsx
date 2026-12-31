@@ -6,7 +6,6 @@ import type { ItemRef } from "~/lib/views/present";
 import type { ItemActionResult } from "~/routes/item";
 import { EditorScript, ProjectField } from "./suggestions";
 import { ErrorText, Field } from "./forms";
-import { NeedCount } from "./items";
 import { CsrfField, useTexts } from "./shell";
 
 /** One project goes in a hidden field, several in a list to pick from. */
@@ -56,7 +55,7 @@ export function AlsoNeeded({
 	/** Why a project could not be taken back. */
 	removal?: FormError;
 }) {
-	const { lang, t } = useTexts();
+	const { lang, t, plural } = useTexts();
 	const id = useId();
 	const choices = viewer?.canNeed ?? [];
 	return (
@@ -83,7 +82,6 @@ export function AlsoNeeded({
 				</details>
 			</div>
 			<div className="request-support">
-				<p className="total"><NeedCount value={count} /></p>
 				{!viewer && <a href={pagePath(lang, "signIn", { next: here })}>{t("need.button")}</a>}
 				{viewer && (
 					<details id="need" className="fill-in" open={viewer.openNeed || !!error || !!removal}>
@@ -113,6 +111,7 @@ export function AlsoNeeded({
 						<ErrorText error={removal} />
 					</details>
 				)}
+				<span className="total">{count ? plural("need.joined", count) : t("count.needed.none")}</span>
 			</div>
 			<EditorScript />
 		</div>
