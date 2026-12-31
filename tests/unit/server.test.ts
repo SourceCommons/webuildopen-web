@@ -181,7 +181,7 @@ describe("requests", () => {
 		expect(policy.split("; ").find(part => part.startsWith("script-src"))).toBe(
 			"script-src " + ["copy", "live", "audience", "editor", "paste", "relations", "drafts"].map((name) =>
 				`'sha256-${createHash("sha256").update(readFileSync(`app/components/${name}.js`)).digest("base64")}'`,
-			).join(" "),
+			).join(" ") + " 'sha256-" + createHash("sha256").update(readFileSync("public/mentions.js")).digest("base64") + "'",
 		);
 	});
 });

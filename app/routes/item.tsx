@@ -1,5 +1,6 @@
 import { LIMITS } from "~/lib/domain/limits";
 import { isbot } from "isbot";
+import { MentionList } from "~/components/mention-list";
 import { MemberName } from "~/components/team";
 import { ROLES } from "~/lib/domain/team";
 import { Feedback } from "~/components/feedback";
@@ -39,7 +40,7 @@ import { pageInfo } from "~/lib/views/page";
 import { projectMatches } from "~/lib/views/solutions";
 import { assistantMessage, linkedItems, surroundings } from "~/lib/views/plain-text";
 import { itemRef, listEntry, localize, proofText } from "~/lib/views/present";
-import { namesIn, toParagraphs } from "~/lib/views/rich-text";
+import { namesIn, resolve, toParagraphs } from "~/lib/views/rich-text";
 import type { Route } from "./+types/item";
 
 /** How many pages of the same communities are shown. */
@@ -60,7 +61,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const visit = !isPeople(item.type) && request.method === "GET" && headers.get("Sec-Fetch-Dest") === "document"
 		&& !/prefetch|prerender/i.test([headers.get("Sec-Purpose"), headers.get("Purpose")].join(" "))
 		&& !isbot(headers.get("User-Agent") ?? "");
-	const [links, messages, spaces, maintained, reported, imageVersion, team, visits, nearby, uses, myDomain] = await Promise.all([
+	const [links, messages, spaces, maintained, reported, imageVersion, team, visits, nearby, uses, myDomain, mentions] = await Promise.all([
 		repository.linksOf([item.id]),
 		repository.messagesOf(item.id),
 		repository.spaces([...new Set([...item.spaces, ...joined])]),
@@ -72,9 +73,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		isPeople(item.type) ? [] : Promise.all(item.spaces.map((space) => repository.listItems({ space, newest: NEWEST }))).catch(() => []),
 		isUsable(item) ? repository.usesOf(item.id).catch(() => []) : [],
 		user && isUsable(item) ? repository.myDomain().catch(() => null) : null,
+		repository.mentionsOf(item.id),
 	]);
 	if (item.stats && visits != null) item.stats.visits = visits;
-	const items = await repository.getItems([...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]);
+	const items = await repository.getItems([...mentions.map(m => m.itemId), ...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]);
 	const profiles = await repository.profiles([...[...messages, ...uses].map((one) => one.by), ...(isPeople(item.type) || item.isMissing ? [item.createdBy] : [])]);
 	const authors = await repository.getItems([...profiles.values()].flatMap((one) => one.itemId ?? []));
 
@@ -82,7 +84,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const owner = creator?.itemId === item.id ? creator : undefined;
 	const passage = localize(lang, item.text);
 	const conversation = messages.map((message) => ({ message, passage: localize(lang, message.text) }));
-	const written = allFields(item).flatMap((f) => [f.summary, f.body, f.already, f.todo]);
+	const written = allFields(item).flatMap((f) => [f.title, f.summary, f.body, f.already, f.todo]);
 	const lookup = await lookupNames(repository, lang, [
 		...written,
 		...conversation.flatMap((one) => [one.passage.fields.text, one.passage.original?.text ?? ""]),
@@ -181,6 +183,14 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			...(onlySpace ? { community: { slug: onlySpace.slugs[lang], href: communityPath(onlySpace.slugs[lang]) } } : {}),
 		}),
 		tabs: itemTabs(lang, item, discussion.length, links, user),
+		heading: title.includes("@") ? resolve(title, lookup) : null,
+		mentions: mentions.flatMap(({ itemId, messageId }) => {
+			const source = items.get(itemId);
+			if (!source) return [];
+			const ref = itemRef(lang, source);
+			if (messageId) ref.href += "#message-" + messageId;
+			return [{ ref, discussion: !!messageId }];
+		}),
 		item: itemRef(lang, item),
 		solution,
 		proposal: { query, projects: await projectMatches(repository, lang, query) },
@@ -195,6 +205,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				const ref = lookup(name);
 				return ref ? [[name, ref] as const] : [];
 			}),
+			brief: body && summary.includes("@") && !body.includes(summary) ? summary : null,
 			lead, already: listOf("already"), todo: listOf("todo"),
 			original: passage.original && {
 				title: passage.original.title,
@@ -596,13 +607,14 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	return (
 		<>
 			<ItemTabs tabs={tabs} current="page" />
-			<ItemHeading item={item} picture={picture} />
+			<ItemHeading item={item} picture={picture} heading={loaderData.heading} />
 			{facts.proof && <p className="proof">{loaderData.reviews?.users.length || loaderData.reviews?.reviews.length ? <a href="#reviews">{facts.proof}</a> : facts.proof}</p>}
 			<Feedback item={item} detail manage={viewer?.manage && !item.missing} />
 			<div className="item" data-item={item.id}>
 				<div className="item-text">
 					<ErrorText error={failed("claim")?.errors.form} />
 					{loaderData.imageVersion && <ItemImage id={item.id} version={loaderData.imageVersion} title={item.title} />}
+					{text.brief && <Markdown value={text.brief} names={text.names} lang={textLang} seen={seen} />}
 					<Markdown value={text.lead} names={text.names} lang={textLang} lead={item.title} seen={seen} />
 					{completeProfile && (
 						<p>
@@ -643,7 +655,11 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						)}
 					</div>
 				</div>
-				{hasFacts && <Facts item={item} facts={facts} viewer={viewer} />}
+				{(hasFacts || loaderData.mentions.length > 0) && <div className="item-side">
+					{hasFacts && <Facts item={item} facts={facts} viewer={viewer} />}
+					<MentionList kind="pages" items={loaderData.mentions.filter(m => !m.discussion).map(m => m.ref)} />
+					<MentionList kind="discussions" items={loaderData.mentions.filter(m => m.discussion).map(m => m.ref)} />
+				</div>}
 				<div className="item-more">
 					{(text.already.lines.length > 0 || (item.missing && text.todo.lines.length > 0)) && <div className="pair">
 						{text.already.lines.length > 0 && (

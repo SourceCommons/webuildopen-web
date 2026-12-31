@@ -105,6 +105,10 @@ export interface Repository {
 	similarItems(title: string, filter: ItemFilter): Promise<ItemCard[]>;
 	/** The items whose title is exactly this one, in any language. */
 	itemsByTitle(titles: string[]): Promise<ItemCard[]>;
+	mentionSuggestions(query: string): Promise<ItemCard[]>;
+	mentionedPages(handles: string[]): Promise<Map<string, ItemCard>>;
+	/** One reference per page or discussion, newest first. */
+	mentionsOf(target: string): Promise<{ itemId: string; messageId: string | null }[]>;
 	/** Every link that starts from or leads to one of these items. */
 	linksOf(ids: string[]): Promise<Link[]>;
 	/** Oldest first. */

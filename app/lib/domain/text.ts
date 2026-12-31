@@ -43,7 +43,7 @@ const COMMON = {
  * Ignore URLs and code. An explicit choice always takes priority.
  */
 export function guessLang(text: string): "fr" | "en" | null {
-	const prose = text.replace(/https?:\/\/\S+|`[^`]*`|\[\[.*?\]\]/gu, " ");
+	const prose = text.replace(/@[\p{L}\p{N}-]+|https?:\/\/\S+|`[^`]*`|\[\[.*?\]\]/gu, " ");
 	// "on", "a", "me" and "AI" are ambiguous in isolation.
 	const found = fold(prose).match(/[a-z]+/g) ?? [];
 	const count = (lang: keyof typeof COMMON) => found.filter((word) => COMMON[lang].has(word)).length;

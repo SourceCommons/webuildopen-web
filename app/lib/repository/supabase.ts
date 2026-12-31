@@ -218,6 +218,26 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return titles.length > 0 ? cardsFrom("items_titled", { titles }) : [];
 		},
 
+		mentionSuggestions(query) {
+			return cardsFrom("mention_suggestions", { query });
+		},
+
+		async mentionedPages(handles) {
+			const rows = check(await client.rpc("mentioned_pages", { handles })) as { handle: string; item_id: string }[];
+			const items = await this.getItems(rows.map(row => row.item_id));
+			const found = new Map<string, ItemCard>();
+			for (const row of rows) {
+				const item = items.get(row.item_id);
+				if (item) found.set(row.handle, item);
+			}
+			return found;
+		},
+
+		async mentionsOf(target) {
+			const rows = check(await client.rpc("mentions_of", { target })) as { item_id: string; message_id: string | null }[];
+			return rows.map(row => ({ itemId: row.item_id, messageId: row.message_id }));
+		},
+
 		async linksOf(ids) {
 			const links = await inBatches(ids, async (batch) => {
 				const list = `(${batch.join(",")})`;

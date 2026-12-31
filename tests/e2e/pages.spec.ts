@@ -99,7 +99,7 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 		const html = await response.text();
 		const allowed = ["copy", "drafts", ...(path.includes("/ajouter") || path.includes("/add?") || path.endsWith("/registres-anciens-transcrits") ? ["editor"] : [])];
 		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html);
-		expect(remaining.replace(/<script type="application\/ld\+json">.*?<\/script>/gs, ""), path).not.toMatch(/<script|onclick=|style="/);
+		expect(remaining.replace(/<script src="\/mentions\.js" integrity="sha256-[\w+/=]+" defer="" data-labels="[^"]*"><\/script>/g, "").replace(/<script type="application\/ld\+json">.*?<\/script>/gs, ""), path).not.toMatch(/<script|onclick=|style="/);
 		expect(Buffer.byteLength(html), path).toBeLessThan(38_000);
 	}
 });

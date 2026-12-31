@@ -9,6 +9,8 @@ import { CsrfField } from "./components/shell";
 import { picturePath } from "./lib/domain/drawings";
 import { LIMITS } from "./lib/domain/limits";
 import { langFromPath, messagesPath, pagePath, homePath, itemPath, SOURCE_CODE } from "./lib/i18n/paths";
+import { MENTIONS_INTEGRITY } from "./lib/http/security";
+import { draftsPath } from "./lib/i18n/paths";
 import { visitorLang } from "./lib/http/lang";
 import { getServices } from "./lib/services.server";
 import { isEmptyDemoState } from "./lib/session/demo-state";
@@ -281,6 +283,11 @@ export function Layout({ children }: { children: ReactNode }) {
 					</footer>
 				</div>
 				{shell?.writing && <script dangerouslySetInnerHTML={{ __html: drafts }} />}
+				{shell && (shell.writing || shell.path.startsWith(draftsPath(lang))) && (
+					<script src="/mentions.js" integrity={MENTIONS_INTEGRITY} defer data-labels={JSON.stringify({
+						pick: t("mention.pick"), none: t("link.none"), retry: t("link.retry"), long: t("mention.long"), hint: t("mention.hint"),
+					})} />
+				)}
 				<script dangerouslySetInnerHTML={{ __html: copy }} />
 				{shell?.audience && <Audience />}
 				{shell?.user && <script dangerouslySetInnerHTML={{ __html: live }} />}
