@@ -58,3 +58,39 @@ it("shares totals across languages and keeps individual reactions private", asyn
 	expect((await base.db.query("select * from reactions")).rows).toEqual([]);
 	expect((await base.db.query("select * from page_counts")).rows).toEqual([]);
 }, 60000);
+
+it("counts one vote per account on a visible comment and hides voter identities", async () => {
+	const base = await openDatabase();
+	const a = await base.signUp("Alice");
+	const b = await base.signUp("Bob");
+	const [page] = await base.as<{ id: string }>(a.id, "select publish($1::jsonb) as id",
+		[JSON.stringify({ item: newItem("Trails"), maintain: true })]);
+	const id = page!.id;
+	const [message] = await base.as<{ id: string }>(a.id, "select add_message($1, 'en', 'Try this.') as id", [id]);
+	const target = message!.id;
+	const read = (user: string | null) => base.as(user, "select * from message_votes($1)", [id]);
+	const vote = (user: string | null, enabled: boolean) => base.as(user, "select * from vote_message($1,$2)", [target, enabled]);
+	await expect(vote(null, true)).rejects.toThrow(/permission denied/);
+	await expect(base.as(a.id, "select * from private.message_upvotes")).rejects.toThrow(/permission denied/);
+	await expect(base.as(b.id, "insert into private.message_upvotes values ($1,$2)", [target, a.id])).rejects.toThrow(/permission denied/);
+	expect(await vote(b.id, true)).toEqual([{ total: 1, mine: true }]);
+	expect(await vote(b.id, true)).toEqual([{ total: 1, mine: true }]);
+	expect(await read(null)).toEqual([{ message_id: target, total: 1, mine: false }]);
+	expect(await read(a.id)).toMatchObject([{ total: 1, mine: false }]);
+	expect(await vote(a.id, true)).toEqual([{ total: 2, mine: true }]);
+	expect(await vote(a.id, false)).toEqual([{ total: 1, mine: false }]);
+	expect(await vote(a.id, false)).toEqual([{ total: 1, mine: false }]);
+	expect(await read(b.id)).toMatchObject([{ total: 1, mine: true }]);
+	await base.db.query("delete from auth.users where id=$1", [b.id]);
+	expect(await read(null)).toMatchObject([{ total: 0, mine: false }]);
+	await base.db.query("update messages set status='hidden' where id=$1", [target]);
+	expect(await read(a.id)).toEqual([]);
+	await expect(vote(a.id, true)).rejects.toThrow(/error.message.unknown/);
+	await base.db.query("update messages set status='published' where id=$1", [target]);
+	await vote(a.id, true);
+	await base.db.query("update items set status='hidden' where id=$1", [id]);
+	expect(await read(null)).toEqual([]);
+	await expect(vote(a.id, true)).rejects.toThrow(/error.message.unknown/);
+	await base.db.query("delete from messages where id=$1", [target]);
+	expect((await base.db.query("select * from private.message_upvotes")).rows).toEqual([]);
+}, 60000);

@@ -42,6 +42,7 @@ button, a menu, a search or a form works as it does everywhere else.
   the list is sorted by views.
   Each account can choose "Like", "Thanks", "Love" or "Wow", change its reaction or remove it.
   On an open request, a single "UP" arrow gives or takes back support. Reactions received before still count.
+  A smaller upright "UP" under each discussion comment works the same way. Both languages share the vote.
   On other pages, the thumb shows the total. The choices unfold to the right on hover or when the thumb is pressed.
   After signing in, the choice made on the page or in a list comes back to the front to be confirmed.
   Each reaction shows only its drawing and its count, and a zero is not written. Screen readers still get its name.

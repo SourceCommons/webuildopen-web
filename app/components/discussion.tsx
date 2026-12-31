@@ -1,9 +1,10 @@
 import { LIMITS } from "~/lib/domain/limits";
-import type { Provenance, WritingLang } from "~/lib/domain/types";
+import type { MessageVotes, Provenance, WritingLang } from "~/lib/domain/types";
 import type { FormError } from "~/lib/http/forms";
 import { languageName, formatDate } from "~/lib/i18n/messages";
 import type { ItemRef } from "~/lib/views/present";
 import type { ItemActionResult } from "~/routes/item";
+import { CommentUp } from "./feedback";
 import { DiscardDraft, ErrorText, Field, LanguageField } from "./forms";
 import { Verified } from "./items";
 import { Markdown } from "./markdown";
@@ -27,6 +28,7 @@ export interface MessageView {
 	text: string;
 	original: string | null;
 	names?: (readonly [string, ItemRef])[];
+	votes?: MessageVotes;
 	reported: boolean;
 	isMine: boolean;
 	edited?: boolean;
@@ -74,6 +76,7 @@ export function MessageItem({ message, canReport, limit, revision, isReview }: {
 				<Markdown value={message.text} names={message.names} />
 			</div>
 			<div className="meta message-foot">
+				{!isReview && message.votes && <CommentUp message={message.id} votes={message.votes} />}
 				{message.state === "pending" && (
 					<span>
 						{t("translation.written", { lang: languageName(lang, message.from) })}, {t("translation.pending")}

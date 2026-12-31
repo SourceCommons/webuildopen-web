@@ -1,4 +1,4 @@
-import { FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
+import { COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -98,8 +98,10 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 	for (const path of OPEN_PAGES) {
 		const response = await request.get(path);
 		const html = await response.text();
-		const allowed = ["copy", "drafts", ...(path.includes("/ajouter") || path.includes("/add?") || path.endsWith("/registres-anciens-transcrits") ? ["editor"] : [])];
-		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html);
+		const allowed = ["drafts", ...(path.includes("/ajouter") || path.includes("/add?") || path.endsWith("/registres-anciens-transcrits") ? ["editor"] : [])];
+		const copy = `<script src="/copy.js" integrity="${COPY_INTEGRITY}" defer=""></script>`;
+		expect(html, path).toContain(copy);
+		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, ""));
 		const withoutFormatting = remaining.replace(/<script src="\/(format|mentions)\.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/g, (_, name, integrity) => {
 			expect(integrity).toBe(name === "format" ? FORMAT_INTEGRITY : MENTIONS_INTEGRITY);
 			return "";
@@ -315,6 +317,14 @@ test.describe("reactions without scripts", () => {
 		await upvote.click();
 		await expect(upvote).toHaveAttribute("aria-pressed", "false");
 		await expect(upvote).toHaveText("");
+		const comment = page.locator("#message-m1 .feedback button");
+		await comment.click();
+		await expect(comment).toHaveAttribute("aria-pressed", "true");
+		await expect(comment).toHaveText("1");
+		await expect(upvote).toHaveText("");
+		await comment.click();
+		await expect(comment).toHaveAttribute("aria-pressed", "false");
+		await expect(comment).toHaveText("");
 	});
 });
 
@@ -621,6 +631,45 @@ test.describe("touch actions in a list", () => {
 		await entry.getByTitle("Partager").tap();
 		await expect(entry.locator(".to-copy")).toBeHidden();
 	});
+});
+
+test("a smaller upright comment vote follows sign-in and translations independently of the request", async ({ page }) => {
+	await page.goto("/en/transcribed-old-registers");
+	const comment = page.locator("#message-m1 .feedback [data-choice]");
+	const other = page.locator("#message-m2 .feedback [data-choice]");
+	const request = page.locator(".actions-row.full .feedback [data-choice]");
+	await expect(comment).toHaveAccessibleName("Upvote this comment");
+	await comment.click();
+	await page.getByRole("button", { name: "Continue with Google" }).click();
+	await page.getByRole("button", { name: "Continue as Émile" }).click();
+	await expect(comment).toBeFocused();
+	await expect(comment).toHaveAttribute("aria-pressed", "false");
+	await page.setViewportSize({ width: 320, height: 800 });
+	const width = async (selector: string) => (await page.locator(selector).boundingBox())!.width;
+	expect(await width("#message-m1 .feedback img")).toBeLessThan(await width(".actions-row.full .feedback [data-choice] img"));
+	expect((await comment.boundingBox())!.width).toBeGreaterThanOrEqual(44);
+	expect((await comment.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	for (const file of ["up.svg", "up-on.svg"]) {
+		expect(readFileSync("public/reactions/" + file, "utf8")).not.toContain("rotate");
+	}
+	await comment.click();
+	await expect(comment).toHaveAttribute("aria-pressed", "true");
+	await expect(comment.locator("img")).toHaveAttribute("src", "/reactions/up-on.svg");
+	await expect(comment).toHaveText("1");
+	await expect(other).toHaveText("");
+	await expect(request).toHaveText("");
+	await request.click();
+	await expect(request).toHaveText("1");
+	await page.goto("/fr/registres-anciens-transcrits");
+	await expect(comment).toHaveAccessibleName(/Soutenir ce commentaire/);
+	await expect(comment).toHaveAttribute("aria-pressed", "true");
+	await comment.click();
+	await expect(comment).toHaveAttribute("aria-pressed", "false");
+	await expect(comment).toHaveText("");
+	await expect(request).toHaveText("1");
+	await page.reload();
+	await expect(comment).toHaveText("");
+	await expect(request).toHaveText("1");
 });
 
 test("an open request has just the Up vote, after share, and a project search", async ({ page }) => {
