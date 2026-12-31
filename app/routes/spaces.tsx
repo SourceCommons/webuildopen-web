@@ -8,7 +8,7 @@ import { collection, pageInfo } from "~/lib/views/page";
 import { communityEntry } from "~/lib/views/present";
 import type { Route } from "./+types/spaces";
 
-/** The newest pages describe each community. Past that number, count them in the database. */
+/** Choose popular links from the most recent pages. */
 const READ = 500;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -26,26 +26,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	};
 }
 
-const COUNTED = ["members", "requests", "projects", "resources"] as const;
-
 export default function Spaces({ loaderData }: Route.ComponentProps) {
-	const { lang, t, plural } = useTexts();
+	const { lang, t } = useTexts();
 	const { page, communities } = loaderData;
 	return (
 		<>
 			<h1>{page.title}</h1>
 			<ul className="entries communities-list">
-				{communities.map(({ id, name, href, sentence, counts, top }) => (
+				{communities.map(({ id, name, href, sentence, top }) => (
 					<li key={id}>
 						<div>
 							<p className="entry-name"><a href={href}>{name}</a></p>
 							{sentence && <p className="entry-summary">{sentence}</p>}
 							{top.length > 0 && <p className={sentence ? "meta" : "entry-summary"}><ItemSeries items={top} /></p>}
-							{COUNTED.some((key) => counts[key] > 0) && (
-								<p className="meta">
-									{COUNTED.filter((key) => counts[key] > 0).map((key) => plural(`count.${key}`, counts[key])).join(", ")}
-								</p>
-							)}
 						</div>
 					</li>
 				))}

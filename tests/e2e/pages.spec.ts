@@ -413,6 +413,32 @@ test("the search stays visible on desktop and mobile, larger on the front page",
 	}
 });
 
+test("translated messages align the original with report and the author's actions", async ({ page }) => {
+	await signIn(page, "fr", "Émile", "/fr/registres-anciens-transcrits");
+	for (const [path, count] of [["/fr/registres-anciens-transcrits", 2], ["/en/transcribed-old-registers", 3]] as const) {
+		await page.goto(path);
+		const actions = page.locator(".messages .message-foot:has(.original) summary");
+		await expect(actions).toHaveCount(count);
+		for (const width of [1280, 375]) {
+			await page.setViewportSize({ width, height: 800 });
+			await page.evaluate(() => document.fonts.ready);
+			const labels = await actions.evaluateAll(items => items.map(item => {
+				const label = item.querySelector(".link-like")!;
+				return {
+					top: label.getBoundingClientRect().top,
+					size: getComputedStyle(label).fontSize,
+					height: item.getBoundingClientRect().height,
+				};
+			}));
+			for (const label of labels) {
+				expect(label.top).toBeCloseTo(labels[0]!.top, 0);
+				expect(label.size).toBe("13px");
+				expect(label.height).toBeGreaterThanOrEqual(44);
+			}
+		}
+	}
+});
+
 test("a community says what it gathers, and a list who uses each page", async ({ page }) => {
 	await page.goto("/fr");
 	await page.goto("/genealogy");
@@ -425,7 +451,12 @@ test("a community says what it gathers, and a list who uses each page", async ({
 	await page.getByText("Instructions pour mon IA").click();
 	const [panel, text] = [await page.locator(".community-writing .copy-panel").boundingBox(), await page.locator("main .lead").boundingBox()];
 	expect([panel!.x, panel!.width]).toEqual([text!.x, text!.width]);
-	await page.goto("/en/communities");
+	for (const path of ["/fr/communautes", "/en/communities"]) {
+		await page.goto(path);
+		const list = page.locator(".communities-list");
+		await expect(list.locator(".meta a").first()).toBeVisible();
+		await expect(list).not.toContainText(/\d+ (?:request|project|resource|member|demande|projet|ressource|membre)s?\b/i);
+	}
 	await expect(page.getByRole("main")).toContainText("Finding your ancestors, connecting family trees and telling the stories of families.");
 	await page.goto("/fr/ressources");
 	const entry = page.locator(".entries > li").filter({ hasText: "Lecteur d’arbres" });

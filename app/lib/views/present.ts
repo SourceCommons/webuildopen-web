@@ -1,5 +1,5 @@
 import {
-	isPeople, isResource, isUsable, type Item, type ItemCard, type ItemFields, type Stats, type Lang, type Localized, type Provenance, type Space, type Use, type WritingLang,
+	isPeople, isUsable, type Item, type ItemCard, type ItemFields, type Stats, type Lang, type Localized, type Provenance, type Space, type Use, type WritingLang,
 } from "../domain/types";
 import { byVisits } from "../domain/search";
 import { openSourceLicense } from "../domain/licenses";
@@ -72,10 +72,9 @@ export function communityRef(lang: Lang, { id, names, slugs, uses }: Space): Com
 	return { id, name: names[lang], href: communityPath(slugs[lang]), uses };
 }
 
-/** What a community holds, by kind, and the pages people open most. */
+/** The community description and the pages people open most. */
 export interface CommunityEntry extends CommunityRef {
 	sentence: string | null;
-	counts: { members: number; projects: number; requests: number; resources: number };
 	top: ItemRef[];
 }
 
@@ -83,14 +82,8 @@ const TOP = 4;
 
 export function communityEntry(lang: Lang, space: Space, items: ItemCard[]): CommunityEntry {
 	const own = items.filter((item) => item.spaces.includes(space.id));
-	const count = (belongs: (item: ItemCard) => boolean) => own.filter(belongs).length;
 	return {
 		...communityRef(lang, space), sentence: space.summaries?.[lang] ?? null,
-		counts: {
-			members: space.members,
-			projects: count((item) => item.type === "project"), requests: count((item) => item.isMissing),
-			resources: count((item) => !item.isMissing && isResource(item.type)),
-		},
 		top: byVisits(own.filter((item) => !isPeople(item.type))).slice(0, TOP).map((item) => itemRef(lang, item)),
 	};
 }

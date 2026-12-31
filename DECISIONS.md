@@ -48,7 +48,7 @@ button, a menu, a search or a form works as it does everywhere else.
   The four drawings, in blue lines, have a click area of at least 44 pixels on each side.
   The drawing of one’s own reaction is filled, with no frame, no background and no underline.
   An IP address counts once every 60 seconds on a page, across both languages.
-- **A language icon goes with "View original"** on pages and in discussions.
+- **A language icon goes with "View original"** on pages and in discussions. It lines up with the other message actions.
 - **A project or a resource can have an image above its description.** The preview is centred, in 16:9. People choose a
   file or paste an image. A click enlarges the image in place and Escape closes it. It follows the same rights as the page.
 - **Profile photos and drawings are round.** The choice starts with four available drawings, then goes on by groups of
@@ -171,6 +171,7 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Communities
 
+- **The community directory shows names, descriptions and popular links.** Leave out the line of totals.
 - **The creator can delete a community if every page in it is theirs.** A superadmin can delete any community.
   Pages stay online and keep their other communities. Superadmins can assign projects without a community from the draft inbox.
 - **A community fits on a single page.** Section titles are larger than links. Publishing buttons stand next to the titles.
