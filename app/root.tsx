@@ -4,8 +4,7 @@ import { isRouteErrorResponse, Outlet, useRouteError, useRouteLoaderData } from 
 import type { Route } from "./+types/root";
 import { NotFoundView } from "./components/not-found";
 import { SearchForm } from "./components/search-form";
-import { useLang, usePageInfo, useShell, useTexts } from "./components/shell";
-import { CsrfField } from "./components/shell";
+import { CsrfField, useLang, usePageInfo, useShell, useTexts, WebLink } from "./components/shell";
 import { picturePath } from "./lib/domain/drawings";
 import { LIMITS } from "./lib/domain/limits";
 import { FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "./lib/http/security";
@@ -276,7 +275,7 @@ export function Layout({ children }: { children: ReactNode }) {
 							<a href={pagePath(lang, "roadmap")}>{t("nav.roadmap")}</a>{" "}
 							<a href={pagePath(lang, "privacy")}>{t("nav.privacy")}</a>{" "}
 							<a href={pagePath(lang, "terms")}>{t("nav.terms")}</a>{" "}
-							<a href={SOURCE_CODE}>{t("nav.source")}</a>
+							<WebLink href={SOURCE_CODE} trusted>{t("nav.source")}</WebLink>
 							{shell?.audience && <button type="button" className="as-link" id="audience-settings" hidden>{t("audience.title")}</button>}
 						</p>
 					</footer>

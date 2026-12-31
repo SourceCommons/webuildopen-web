@@ -98,7 +98,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			if (!updated) throw new DomainError("error.edit.not_yours");
 		},
 		async listDrafts() {
-			return check(await client.from("agent_drafts").select("id,title:content->>title,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle,type:content->>type,isMissing:content->isMissing")
+			return check(await client.from("agent_drafts").select("id,revision,image_source,title:content->>title,summary:content->>summary,lang:content->>lang,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle,type:content->>type,isMissing:content->isMissing")
 				.order("created_at", { ascending: false })) as DraftRow[];
 		},
 		async getDraft(id) {

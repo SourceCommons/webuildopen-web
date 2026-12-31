@@ -1,7 +1,7 @@
 import type { FormError } from "~/lib/http/forms";
 import { socialProfile, type TeamMember } from "~/lib/domain/team";
 import type { ItemRef } from "~/lib/views/present";
-import { CsrfField, useTexts } from "./shell";
+import { CsrfField, useTexts, WebLink } from "./shell";
 import { ErrorText } from "./forms";
 import { ItemLink, NetworkIcon } from "./items";
 
@@ -12,7 +12,7 @@ export function MemberName({ member }: { member: Member }) {
 	if (member.ref) return <ItemLink item={member.ref} />;
 	const href = socialProfile(member);
 	if (!href) return <>{t("team.email_pending")} · {member.id.slice(0, 5)}</>;
-	return <a href={href} rel="ugc nofollow noopener"><NetworkIcon site={member.network === "github" ? "GitHub" : "X"} />{member.handle}</a>;
+	return <WebLink href={href}><NetworkIcon site={member.network === "github" ? "GitHub" : "X"} />{member.handle}</WebLink>;
 }
 
 function Fields({ member }: { member?: Member }) {

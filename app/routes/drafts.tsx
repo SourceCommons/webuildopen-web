@@ -3,9 +3,10 @@ import { z } from "zod";
 import { CommunityField, ErrorText, Field, LanguageField } from "~/components/forms";
 import { ItemImage } from "~/components/item-image";
 import { ItemHeading } from "~/components/item-tabs";
-import { ExternalLink, ItemSeries, Tags } from "~/components/items";
+import { ExternalLink, ItemSeries, NetworkIcon, Tags } from "~/components/items";
 import { Markdown } from "~/components/markdown";
-import { CsrfField, TextToCopy, useTexts } from "~/components/shell";
+import { CsrfField, TextToCopy, useTexts, WebLink } from "~/components/shell";
+import { repositoryPath } from "~/lib/domain/mentions";
 import { findSpace } from "~/lib/domain/spaces";
 import { socialProfile } from "~/lib/domain/team";
 import { parseHttpsUrl } from "~/lib/domain/urls";
@@ -136,66 +137,93 @@ function Editor({ item, revision, limits, communities, actionData }: {
 	const { t } = useTexts();
 	const errors = actionData?.errors ?? {};
 	const values = actionData?.values;
-	const fields = ["title", "summary", "body", "already", "todo"] as const;
-	return <form method="post" className="stack wide">
+	const more = ["body", "already", "todo"] as const;
+	const field = (name: "title" | "summary" | typeof more[number]) => {
+		if (name === "todo" && draftKind(item) === "resource") return null;
+		return <Field key={name} id={name} name={name} label={t(fieldKey(item, name))} defaultValue={values?.[name] ?? item[name]}
+			error={errors[name]} required={name === "title" || name === "summary"}
+			maxLength={limits[name === "already" || name === "todo" ? "listField" : name]}
+			rows={name === "title" ? undefined : name === "body" ? 7 : 3} hint={name === "body" ? t("edit.body_hint") : null} />;
+	};
+	return <form method="post" className="draft-editor">
 		<CsrfField />
 		<input type="hidden" name="revision" value={revision} />
-		<div className="field">
-			<label htmlFor="ownerNetwork">{t("team.network")}</label>
-			<select id="ownerNetwork" name="ownerNetwork" defaultValue={values?.ownerNetwork ?? item.ownerNetwork}>
-				<option value="github">GitHub</option>
-				<option value="x">X</option>
-			</select>
-			<ErrorText error={errors.ownerNetwork} />
+		<section className="draft-fields">
+			<h2>{t("drafts.content")}</h2>
+			{field("title")}
+			{field("summary")}
+			<details className="draft-disclosure draft-extra" open={more.some(name => errors[name] || values?.[name] || item[name]) || undefined}>
+				<summary>{t("drafts.extra")}</summary>
+				{more.map(field)}
+			</details>
+		</section>
+		<section className="draft-fields">
+			<h2>{t("drafts.details")}</h2>
+			<div className="draft-owner-fields">
+				<div className="field">
+					<label htmlFor="ownerNetwork">{t("team.network")}</label>
+					<select id="ownerNetwork" name="ownerNetwork" defaultValue={values?.ownerNetwork ?? item.ownerNetwork}>
+						<option value="github">GitHub</option>
+						<option value="x">X</option>
+					</select>
+					<ErrorText error={errors.ownerNetwork} />
+				</div>
+				<Field id="ownerHandle" name="ownerHandle" label={t("team.owner_social")} required
+					defaultValue={values?.ownerHandle ?? item.ownerHandle} error={errors.ownerHandle} maxLength={40} />
+			</div>
+			{item.type !== "project" && <div className="field">
+				<label htmlFor="type">{t("built.type")}</label>
+				<select id="type" name="type" defaultValue={values?.type ?? item.type}>
+					{RESOURCE_TYPES.map(type => <option key={type} value={type}>{t(`type.${type}`)}</option>)}
+				</select>
+				<ErrorText error={errors.type} />
+			</div>}
+			{!item.isMissing && <>
+				<Field id="url" name="url" type="url" label={t("form.address")} required={item.type !== "project"}
+					defaultValue={values?.url ?? item.url ?? ""} maxLength={limits.url} error={errors.url} />
+				<Field id="license" name="license" label={t("form.license")}
+					defaultValue={values?.license ?? item.license ?? ""} maxLength={limits.license} error={errors.license} />
+			</>}
+			<CommunityField label={t("add.spaces")} known={communities.known} ids={communities.ids}
+				value={values?.spaces ?? communities.typed} error={errors.spaces} />
+			<LanguageField id="lang" value={values?.lang ?? item.lang} />
+			<ErrorText error={errors.lang} />
+		</section>
+		<div className="draft-save">
+			<button className="primary" name="intent" value="save">{t("edit.button")}</button>
 		</div>
-		<Field id="ownerHandle" name="ownerHandle" label={t("team.owner_social")} required
-			defaultValue={values?.ownerHandle ?? item.ownerHandle} error={errors.ownerHandle} maxLength={40} />
-		{fields.map(name => name === "todo" && draftKind(item) === "resource" ? null :
-			<Field key={name} id={name} name={name} label={t(fieldKey(item, name))} defaultValue={values?.[name] ?? item[name]}
-				error={errors[name]} required={name === "title" || name === "summary"}
-				maxLength={limits[name === "already" || name === "todo" ? "listField" : name]}
-				rows={name === "title" ? undefined : name === "body" ? 7 : 3} hint={name === "body" ? t("edit.body_hint") : null} />)}
-		{item.type !== "project" && <div className="field">
-			<label htmlFor="type">{t("built.type")}</label>
-			<select id="type" name="type" defaultValue={values?.type ?? item.type}>
-				{RESOURCE_TYPES.map(type => <option key={type} value={type}>{t(`type.${type}`)}</option>)}
-			</select>
-			<ErrorText error={errors.type} />
-		</div>}
-		{!item.isMissing && <>
-			<Field id="url" name="url" type="url" label={t("form.address")} required={item.type !== "project"}
-				defaultValue={values?.url ?? item.url ?? ""} maxLength={limits.url} error={errors.url} />
-			<Field id="license" name="license" label={t("form.license")}
-				defaultValue={values?.license ?? item.license ?? ""} maxLength={limits.license} error={errors.license} />
-		</>}
-		<CommunityField label={t("add.spaces")} known={communities.known} ids={communities.ids}
-			value={values?.spaces ?? communities.typed} error={errors.spaces} />
-		<LanguageField id="lang" value={values?.lang ?? item.lang} />
-		<ErrorText error={errors.lang} />
-		<button className="primary" name="intent" value="save">{t("edit.button")}</button>
 	</form>;
 }
 
 export default function Drafts({ loaderData, actionData }: Route.ComponentProps) {
 	const { lang, t } = useTexts();
 	const { page, draft, inbox, rows, edit, limits, names, similar } = loaderData;
-	if (!draft) return <>
+	if (!draft) return <div className="draft-inbox">
 		<h1>{page.title}</h1>
-		{rows.length ? <ul className="relations">{rows.map(row => <li key={row.id}>
-			<a href={draftsPath(lang, row.id)} className={row.isMissing ? "missing" : undefined}>{row.title}</a>
-			<Tags type={row.type} missing={row.isMissing} />{" "}
-			<span className="meta">{row.ownerNetwork === "github" ? "GitHub" : "X"} @{row.ownerHandle}</span>{" "}
+		<p className="meta">{t("drafts.intro")}</p>
+		<h2>{t("drafts.pending")} <span className="meta">({rows.length})</span></h2>
+		{rows.length ? <ul className="relations draft-list">{rows.map(row => <li key={row.id}>
+			<div className="draft-name">
+				<a href={draftsPath(lang, row.id)} className={row.isMissing ? "missing" : undefined} lang={row.lang}>{row.title}</a>
+				<Tags type={row.type} missing={row.isMissing} />
+			</div>
 			<time className="meta" dateTime={row.created}>{formatDate(lang, row.created)}</time>
+			<div className="draft-excerpt" lang={row.lang}><Markdown value={row.summary} /></div>
+			<span className="meta draft-author">
+				<NetworkIcon site={row.ownerNetwork === "github" ? "GitHub" : "X"} />@{row.ownerHandle}
+			</span>
+			{row.image_source && <img className="draft-thumb" loading="lazy" width="128" height="72" alt=""
+				src={`/images/drafts/${row.id}/${row.revision}`} />}
 		</li>)}</ul> : <p className="empty">{t("drafts.empty")}</p>}
 		<section id="refusals">
 			<h2>{t("drafts.history")}</h2>
-			{loaderData.refusals.length ? loaderData.refusals.map(row => <details key={row.id} className="fill-in">
-				<summary>{row.title} · <time dateTime={row.rejected_at}>{formatDate(lang, row.rejected_at)}</time></summary>
+			{loaderData.refusals.length ? loaderData.refusals.map(row => <details key={row.id} className="draft-disclosure">
+				<summary>{row.title} <time className="meta" dateTime={row.rejected_at}>{formatDate(lang, row.rejected_at)}</time></summary>
 				<div className="refusal-reason"><Markdown value={row.reason} /></div>
 			</details>) : <p className="meta">{t("drafts.no_refusals")}</p>}
 		</section>
-		{loaderData.live && <section>
-			<h2>{t("drafts.key")}</h2>
+		{loaderData.live && <details className="draft-disclosure draft-key" open={!!actionData?.key || undefined}>
+			<summary>{t("drafts.key")}</summary>
 			<p>{t("drafts.key_info")}</p>
 			{actionData?.key && <TextToCopy event="draft-key" label={t("drafts.key")}>{actionData.key}</TextToCopy>}
 			{inbox.accepting && <p className="meta">{t("drafts.active")}</p>}
@@ -205,47 +233,40 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 					{t(inbox.accepting ? "drafts.revoke" : "drafts.generate")}
 				</button>
 			</form>
-		</section>}
-	</>;
+		</details>}
+	</div>;
 	const { content: item, id, revision } = draft;
 	const source = draft.image_source && parseHttpsUrl(draft.image_source);
 	const stale = actionData?.errors.form?.key === "error.draft.changed";
-	return <>
-		<div className="draft-banner row">
-			<strong>{t("drafts.banner")}</strong> <span>{t("drafts.private")}</span>
-			<a href={draftsPath(lang)}>{page.title}</a>
+	const owner = item && socialProfile({ network: item.ownerNetwork, handle: item.ownerHandle });
+	const repo = item?.url && repositoryPath(item.url);
+	const note = draft.review_note && <details className="draft-disclosure draft-note">
+		<summary>{t("drafts.note")}</summary>
+		<Markdown value={draft.review_note} names={[]} />
+	</details>;
+	return <div className="draft-review">
+		<div className="draft-banner">
+			<strong>{t("drafts.banner")}</strong>
+			<span>{t("drafts.private")}</span>
+			<a href={draftsPath(lang)}><span aria-hidden="true">← </span>{page.title}</a>
 		</div>
-		{draft.review_note && <details className="fill-in">
-			<summary>{t("drafts.note")}</summary>
-			<Markdown value={draft.review_note} names={[]} />
-		</details>}
 		<ErrorText error={actionData?.errors.form} />
 		{stale ? <a href={draftsPath(lang, id)}>{t("tabs.page")}</a> : item ? <>
 			<ItemHeading item={{ id, title: item.title, titleLang: item.lang, type: item.type, missing: item.isMissing, href: draftsPath(lang, id) }} />
 			{edit ? <>
-				<p><a href={draftsPath(lang, id)}>{t("tabs.page")}</a></p>
+				<a className="draft-back" href={draftsPath(lang, id)}>{t("drafts.back")}</a>
+				{note}
 				<Editor item={item} revision={revision} limits={limits} communities={loaderData.communities} actionData={actionData} />
 			</> : <>
-				<form method="post" className="row">
-					<CsrfField />
-					<input type="hidden" name="revision" value={revision} />
-					<a className="button" href={draftsPath(lang, id, true)}>{t("tabs.edit")}</a>
-					<span>{t("team.owner")} <a href={socialProfile({ network: item.ownerNetwork, handle: item.ownerHandle }) ?? undefined}
-						rel="noreferrer">{item.ownerNetwork === "github" ? "GitHub" : "X"} @{item.ownerHandle}</a></span>
-					<span className="meta">{t("drafts.maintainer")}</span>
-					<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
-				</form>
-				<a href="#reject-draft">{t("drafts.reject")}</a>
-				{similar.length > 0 && <p>{t("add.check.found")} <ItemSeries items={similar} /></p>}
-				<div className="item">
+				<div className="draft-columns">
 					<div className="item-text">
 						{draft.image_source && <>
 							<ItemImage id={id} version={revision} title={item.title} draft />
-							<form method="post" className="row">
+							<form method="post" className="row draft-image-actions">
 								<CsrfField />
 								<input type="hidden" name="revision" value={revision} />
-								{source && <a rel="noreferrer" href={source}>{t("drafts.image_source")}</a>}
-								<button name="intent" value="remove-image">{t("image.remove")}</button>
+								{source && <WebLink href={source}>{t("drafts.image_source")}</WebLink>}
+								<button className="as-link" name="intent" value="remove-image">{t("image.remove")}</button>
 							</form>
 						</>}
 						{item.body && <div className="meta" lang={item.lang}><Markdown value={item.summary} names={names} /></div>}
@@ -254,25 +275,43 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 							<h2>{t(fieldKey(item, name))}</h2>
 							<Markdown list value={item[name]} names={names} lang={item.lang} />
 						</section>)}
+						{similar.length > 0 && <p className="meta">{t("add.check.found")} <ItemSeries items={similar} /></p>}
+						{note}
 					</div>
-					<table className={`facts tone-${item.isMissing ? "missing" : item.type}`}><tbody>
-						{item.url && <tr><th scope="row">{t("form.address")}</th><td><ExternalLink href={item.url} /></td></tr>}
-						{item.license && <tr><th scope="row">{t("facts.license")}</th><td>{item.license}</td></tr>}
-						{item.spaces.length > 0 && <tr><th scope="row">{t("nav.communities")}</th><td>{loaderData.communities.typed}</td></tr>}
-						<tr><th scope="row">{t("form.language")}</th><td>{languageName(lang, item.lang)}</td></tr>
-					</tbody></table>
+					<aside>
+						<table className={`facts tone-${item.isMissing ? "missing" : item.type}`}><tbody>
+							{owner && <tr><th scope="row">{t("team.owner")}</th><td>
+								<WebLink href={owner}><NetworkIcon site={item.ownerNetwork === "github" ? "GitHub" : "X"} />@{item.ownerHandle}</WebLink>
+							</td></tr>}
+							{item.url && <tr><th scope="row">{t(repo ? "facts.repository" : "form.address")}</th><td>
+								{repo ? <WebLink href={item.url} title={t("item.open_repository")}>{repo.split("/").at(-1)}</WebLink> : <ExternalLink href={item.url} />}
+							</td></tr>}
+							{item.license && <tr><th scope="row">{t("facts.license")}</th><td>{item.license}</td></tr>}
+							{item.spaces.length > 0 && <tr><th scope="row">{t("nav.communities")}</th><td>{loaderData.communities.typed}</td></tr>}
+							<tr><th scope="row">{t("form.language")}</th><td>{languageName(lang, item.lang)}</td></tr>
+						</tbody></table>
+						<p className="meta">{t("drafts.maintainer")}</p>
+					</aside>
 				</div>
 			</>}
-		</> : <h1>{t("drafts.invalid")}</h1>}
-		{!edit && !stale && <section id="reject-draft">
-			<h2>{t("drafts.reject")}</h2>
-			<form method="post" className="stack wide">
+		</> : <><h1>{t("drafts.invalid")}</h1>{note}</>}
+		{!edit && !stale && <div className="draft-actions">
+			{item && <form method="post" className="draft-approve">
 				<CsrfField />
 				<input type="hidden" name="revision" value={revision} />
-				<Field id="reason" name="reason" label={t("drafts.reason")} hint={t("drafts.reason_hint")}
-					defaultValue={actionData?.values?.reason ?? ""} required maxLength={1000} rows={3} error={actionData?.errors.reason} />
-				<button name="intent" value="reject">{t("drafts.confirm_reject")}</button>
-			</form>
-		</section>}
-	</>;
+				<a className="button" href={draftsPath(lang, id, true)}>{t("tabs.edit")}</a>
+				<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
+			</form>}
+			<details className="draft-disclosure draft-reject" open={!!actionData?.errors.reason || !item || undefined}>
+				<summary>{t("drafts.reject")}</summary>
+				<form method="post" className="stack wide">
+					<CsrfField />
+					<input type="hidden" name="revision" value={revision} />
+					<Field id="reason" name="reason" label={t("drafts.reason")} hint={t("drafts.reason_hint")}
+						defaultValue={actionData?.values?.reason ?? ""} required maxLength={1000} rows={3} error={actionData?.errors.reason} />
+					<button name="intent" value="reject">{t("drafts.confirm_reject")}</button>
+				</form>
+			</details>
+		</div>}
+	</div>;
 }

@@ -1,7 +1,11 @@
-import { TextToCopy, useShell, useTexts } from "./shell";
+import { TextToCopy, useShell, useTexts, WebLink } from "./shell";
 
 /** Some of these places read "+" as a plus sign. */
 const query = (values: Record<string, string>) => new URLSearchParams(values).toString().replaceAll("+", "%20");
+
+// Each list entry repeats its address five times. Web queries can keep
+// slashes and colons, while mailto keeps the original percent encoding.
+const webQuery = (values: Record<string, string>) => query(values).replaceAll("%2F", "/").replaceAll("%3A", ":");
 
 /** Where to send a page: its address to copy, then the places people already use. */
 export function Share({ path, text, badge, open }: {
@@ -17,10 +21,10 @@ export function Share({ path, text, badge, open }: {
 	const origin = useShell()?.origin ?? "";
 	const address = origin + path;
 	const places = [
-		{ name: "X", href: `https://x.com/intent/post?${query({ text, url: address })}` },
-		{ name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?${query({ url: address })}` },
-		{ name: "Bluesky", href: `https://bsky.app/intent/compose?${query({ text: `${text} ${address}` })}` },
-		{ name: "Reddit", href: `https://www.reddit.com/submit?${query({ url: address, title: text })}` },
+		{ name: "X", href: `https://x.com/intent/post?${webQuery({ text, url: address })}` },
+		{ name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?${webQuery({ url: address })}` },
+		{ name: "Bluesky", href: `https://bsky.app/intent/compose?${webQuery({ text: `${text} ${address}` })}` },
+		{ name: "Reddit", href: `https://www.reddit.com/submit?${webQuery({ url: address, title: text })}` },
 		{ name: t("share.email"), href: `mailto:?${query({ subject: text, body: address })}` },
 	];
 	return (
@@ -28,9 +32,9 @@ export function Share({ path, text, badge, open }: {
 			<summary title={t("share.open")}><img src="/share.svg" width="20" height="20" alt={t("share.open")} /></summary>
 			<div className="share-options">
 				<TextToCopy label={t("share.address")} button={t("share.copy")} done={t("share.copied")} event="address-copied">{address}</TextToCopy>
-				<ul className="places">
-					{places.map(({ name, href }) => <li key={name}><a href={href}>{name}</a></li>)}
-				</ul>
+				<div className="places">
+					{places.map(({ name, href }) => <WebLink key={name} href={href} trusted>{name}</WebLink>)}
+				</div>
 				{badge && (
 					<details className="readme">
 						<summary>{t("share.badge_open")}</summary>

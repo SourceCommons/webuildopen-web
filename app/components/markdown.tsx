@@ -4,6 +4,7 @@ import { Fragment, type ReactNode } from "react";
 import { parseHttpsUrl } from "~/lib/domain/urls";
 import type { ItemRef } from "~/lib/views/present";
 import { asListMarkdown, lookupIn, resolve } from "~/lib/views/rich-text";
+import { WebLink } from "./shell";
 import { RichText } from "./items";
 
 /** Only render known elements. Never insert raw HTML or load a third-party image. */
@@ -51,7 +52,7 @@ export function Markdown({ value, names = [], lang, seen, list, lead }: {
 						const href = /^(?:#|\/(?![/\\\s]))/.test(token.href) ? token.href : parseHttpsUrl(token.href);
 						if (!href || label) return render(token.tokens, depth + 1, true);
 						if (token.text === token.href && href.startsWith("https:")) return <RichText segments={[{ kind: "url", href }]} />;
-						return <a href={href} rel="ugc nofollow noopener">{render(token.tokens, depth + 1, true)}</a>;
+						return <WebLink href={href}>{render(token.tokens, depth + 1, true)}</WebLink>;
 					}
 					case "text":
 						if (token.tokens) return nested(token.tokens);

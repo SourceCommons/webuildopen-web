@@ -36,7 +36,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions and sharing.
 - **The black logo** is the favicon and stands next to "we build open / community" in the header. Its blue version marks
   verified accounts that can be reached.
-- **A link keeps its colour after a visit**, in the menu too.
+- **A link keeps its colour after a visit**, in the menu too. Links to external websites open a new tab.
+  Navigation within the site stays in the current tab.
 - **Reactions are public as totals**, in lists and on pages. The number of views is on the page, and in a list only when
   the list is sorted by views.
   Each account can choose "Like", "Thanks", "Love" or "Wow", change its reaction or remove it.
@@ -105,6 +106,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A single field takes the address of a project or a resource.** It suggests, in grey, the repository of the person’s
   latest public commit on GitHub, or else the most recently updated one. Licence and language unfold. When the address
   changes, imported fields follow the new repository. Manual corrections are kept, even after reopening the form.
+- **Keep the creator’s description when it is clear.** Translate faithfully, shorten it or explain a term when needed.
+  A concrete example should never replace what the project actually is.
 - **Agent submissions are private drafts.** Only the receiving superadmin can review, edit, decline or publish them.
   Declining needs a reason. The recipient and their editorial agents use past decisions to avoid repeated suggestions.
   Reasons, sources and agent notes stay private. A project or resource may show a clear screenshot or visualization

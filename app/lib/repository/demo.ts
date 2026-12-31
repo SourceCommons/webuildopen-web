@@ -216,7 +216,8 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async setDraftKey() { throw new DomainError("error.edit.not_yours"); },
 		async listDrafts() {
 			const draft = sample();
-			return draft ? [{ id: sampleId, title: draft.content.title, ownerNetwork: draft.content.ownerNetwork,
+			return draft ? [{ id: sampleId, title: draft.content.title, summary: draft.content.summary, lang: draft.content.lang,
+				revision: draft.revision, image_source: null, ownerNetwork: draft.content.ownerNetwork,
 				ownerHandle: draft.content.ownerHandle, type: draft.content.type, isMissing: draft.content.isMissing, created: new Date().toISOString() }] : [];
 		},
 		async getDraft(id) {
