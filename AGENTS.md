@@ -6,8 +6,9 @@ For everyone who changes this site, with or without an AI assistant.
 privacy, writing and words. A change follows them.
 
 - **Ask first for a new important feature**, or for a change that departs from a choice in `DECISIONS.md`: open a draft
-  pull request that describes it in a few lines, and wait for the agreement of the owner of the site.
-- **Do not open issues here.** The work to do is followed outside this repository.
+  pull request with a first small commit, describe the idea in a few lines, and wait for the agreement of the owner of the
+  site.
+- **This repository does not use issues.** Propose a fix or an idea in a pull request.
 - **Write in English**: code, comments, guides, commit messages and pull requests. Keep it short and simple.
 - **Everything here is public.** Never add a secret, a personal detail or the name of a person.
 - **The site speaks French and English.** Change both texts together, in `app/content`.
