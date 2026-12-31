@@ -103,7 +103,6 @@
 	"count.needed.one": "{count} project needs it",
 	"count.needed.other": "{count} projects need it",
 	"count.needed.none": "no project has joined yet",
-	"count.second_wanted": "A second project would be welcome",
 	"list.used": "used by {who}",
 	"count.people.one": "{count} person",
 	"count.people.other": "{count} people",

@@ -97,13 +97,7 @@ export function NeedCount({ value }: { value: number }) {
 /** The number of projects that need it, in the middle of a sentence. */
 export function NeededText({ value }: { value: number }) {
 	const { t, plural } = useTexts();
-	if (value === 0) return <span className="meta">{t("count.needed.none")}</span>;
-	return (
-		<span className="meta">
-			{plural("count.needed", value)}
-			{value === 1 && <>. {t("count.second_wanted")}</>}
-		</span>
-	);
+	return <span className="meta">{value === 0 ? t("count.needed.none") : plural("count.needed", value)}</span>;
 }
 
 /** How many requests a project shows in a list. The others are on its page. */
@@ -149,7 +143,6 @@ export function ItemList({
 							</div>
 							{pending && summary && <p className="meta">{t("translation.pending")}</p>}
 							{proof && <p className="meta">{proof}</p>}
-							{needed === 1 && <p className="wanted">{t("count.second_wanted")}</p>}
 							{sought.length > 0 && (
 								<p className="meta">
 									{t("list.seeks")}{" "}

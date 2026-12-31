@@ -83,8 +83,7 @@
 /* One hue per kind of thing. */
 .tone-missing,
 a.missing,
-.wanting #title,
-.wanted {
+.wanting #title {
 	--tone: #b94646;
 	--tint: #fff3f3;
 }
@@ -248,10 +247,6 @@ a.missing:visited {
 }
 .empty {
 	color: var(--second);
-}
-.wanted {
-	color: var(--tone);
-	font: var(--small);
 }
 .visually-hidden {
 	position: absolute;

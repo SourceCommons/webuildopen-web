@@ -103,7 +103,6 @@
 	"count.needed.one": "{count} projet en a besoin",
 	"count.needed.other": "{count} projets en ont besoin",
 	"count.needed.none": "aucun projet inscrit",
-	"count.second_wanted": "Un deuxième projet serait le bienvenu",
 	"list.used": "utilisé par {who}",
 	"count.people.one": "{count} personne",
 	"count.people.other": "{count} personnes",
