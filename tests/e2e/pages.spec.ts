@@ -477,6 +477,8 @@ test("a page is shared from plain links, and its address copies in one click", a
 	await share.getByRole("button", { name: "Copier l’adresse" }).click();
 	await expect(share.getByRole("status")).toHaveText("Adresse copiée");
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/fr/registres-anciens-transcrits`);
+	await expect(share.getByRole("link", { name: "Bluesky" })).toHaveAttribute("target", "_blank");
+	await expect(share.locator('a[href^="mailto:"]')).not.toHaveAttribute("target", "_blank");
 	const href = await share.getByRole("link", { name: "Bluesky" }).getAttribute("href");
 	expect(new URL(href!).searchParams.get("text")).toBe(
 		`« Registres anciens transcrits » : une demande sur We Build Open, pour qu’on y réponde ensemble. ${baseURL}/fr/registres-anciens-transcrits`,

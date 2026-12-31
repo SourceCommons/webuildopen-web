@@ -21,8 +21,8 @@ export function WebLink({ href, children, className, title, trusted }: {
 	const { t } = useTexts();
 	const external = /^https?:/i.test(href) && URL.canParse(href) && new URL(href).origin !== origin;
 	return <a href={href} className={className} target={external ? "_blank" : undefined}
-		rel={external ? (trusted ? "noopener noreferrer" : "ugc nofollow noopener noreferrer") : undefined}
-		title={title ?? (external ? t("link.new_tab") : undefined)}>{children}</a>;
+		rel={external ? (trusted ? "noreferrer" : "ugc nofollow noopener noreferrer") : undefined}
+		title={title ?? (external && !trusted ? t("link.new_tab") : undefined)}>{children}</a>;
 }
 
 export function useLang(): Lang {

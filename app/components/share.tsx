@@ -1,7 +1,9 @@
 import { TextToCopy, useShell, useTexts, WebLink } from "./shell";
 
 /** Some of these places read "+" as a plus sign. */
-const query = (values: Record<string, string>) => new URLSearchParams(values).toString().replaceAll("+", "%20");
+const query = (values: Record<string, string>) => new URLSearchParams(values).toString()
+	// A path in a query can keep its slashes and colons. Lists repeat each shared address five times.
+	.replaceAll("+", "%20").replaceAll("%2F", "/").replaceAll("%3A", ":");
 
 /** Where to send a page: its address to copy, then the places people already use. */
 export function Share({ path, text, badge, open }: {
@@ -28,9 +30,9 @@ export function Share({ path, text, badge, open }: {
 			<summary title={t("share.open")}><img src="/share.svg" width="20" height="20" alt={t("share.open")} /></summary>
 			<div className="share-options">
 				<TextToCopy label={t("share.address")} button={t("share.copy")} done={t("share.copied")} event="address-copied">{address}</TextToCopy>
-				<ul className="places">
-					{places.map(({ name, href }) => <li key={name}><WebLink href={href} trusted>{name}</WebLink></li>)}
-				</ul>
+				<div className="places">
+					{places.map(({ name, href }) => <WebLink key={name} href={href} trusted>{name}</WebLink>)}
+				</div>
 				{badge && (
 					<details className="readme">
 						<summary>{t("share.badge_open")}</summary>
