@@ -226,11 +226,10 @@ button, a menu, a search or a form works as it does everywhere else.
   owner of the site.
 - **Test the whole journey** from a signed-out window: changing the language before sending, finding a draft again, deleting
   it, and publishing only once.
-- **A document only says what is true today.** History is in Git. This repository does not use issues, and no document lists
-  the work to do. A change that makes a line wrong corrects or removes it in the same pull request. No other `.md` file:
-  where to start goes in [AGENTS.md](AGENTS.md), which `CLAUDE.md` and `GEMINI.md` load, a line that guides a choice goes
-  here, how to run the site goes in [README.md](README.md), and the settings of a live site go in
-  [docs/PRODUCTION.md](docs/PRODUCTION.md).
+- **A document only says what is true today.** History is in Git. This repository does not use issues. A change that makes a
+  line wrong corrects or removes it in the same pull request. No other `.md` file: where to start goes in
+  [AGENTS.md](AGENTS.md), which `CLAUDE.md` and `GEMINI.md` load, a line that guides a choice goes here, how to run the site
+  goes in [README.md](README.md), and the settings of a live site go in [docs/PRODUCTION.md](docs/PRODUCTION.md).
 
 ## Words
 
