@@ -1,0 +1,40 @@
+import { afterEach, expect, it, vi } from "vitest";
+import { receiveDraft } from "../../workers/agent-drafts";
+import { draftContent } from "~/lib/http/agent-drafts";
+
+const config = { mode: "supabase", appUrl: null, sessionSecret: "", supabaseUrl: "https://example.org",
+	supabaseKey: "public", signInWithX: false } as const;
+const input = { kind: "resource", type: "data", title: "Roads", summary: "A street map.", lang: "en", url: "https://example.org" };
+const token = "a".repeat(64);
+const send = (item: object, key = token) => {
+	const body = JSON.stringify(item);
+	return receiveDraft(new Request("https://example.org/api/drafts", {
+		method: "POST", body, headers: { Authorization: "Bearer " + key, Cookie: "private=1",
+			"Content-Type": "application/json", "Content-Length": String(new TextEncoder().encode(body).length) },
+	}), config);
+};
+afterEach(() => vi.unstubAllGlobals());
+
+it("refuses unsupported, unsafe or incomplete pages and publication flags", async () => {
+	vi.stubGlobal("fetch", vi.fn());
+	for (const change of [{ kind: "person" }, { url: "javascript:alert(1)" }, { title: "" }, { type: "standard" },
+		{ kind: "request" }, { publish: true }, { recipient: "another" }, { summary: "x".repeat(321) }]) {
+		expect((await send({ ...input, ...change })).status).toBe(400);
+	}
+	expect((await send(input, "bad")).status).toBe(401);
+	expect(fetch).not.toHaveBeenCalled();
+});
+
+it("uses only the submission RPC with the public key", async () => {
+	vi.stubGlobal("fetch", vi.fn(async (url, options) => {
+		expect(String(url)).toBe("https://example.org/rest/v1/rpc/submit_agent_draft");
+		const headers = new Headers(options.headers);
+		expect(headers.get("Cookie")).toBeNull();
+		expect(headers.get("Authorization")).toBe("Bearer public");
+		const payload = JSON.parse(options.body);
+		expect(payload.token).toBe(token);
+		expect(draftContent.parse(payload.draft).url).toBe("https://example.org/");
+		return Response.json("received");
+	}));
+	expect(await (await send(input)).json()).toEqual({ id: "received", status: "draft" });
+});

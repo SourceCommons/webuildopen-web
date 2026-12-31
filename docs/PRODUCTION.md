@@ -138,3 +138,31 @@ or may not do, then undoes everything. **Every line must say `ok`.**
 - **Cloudflare Images** also adapts images to share previews, up to a number of photos each month. Beyond that, sending a photo
   is refused and the rest works.
 - **Workers AI** translates for free up to a daily limit. The database stops before it, and texts wait in their original language.
+
+## Agent drafts
+
+A superadmin reviews a private inbox under **News → Agent drafts**. Verify the confirmed address and linked provider
+identity in Supabase Auth. Grant access once by the immutable user ID in the SQL Editor.
+
+```sql
+insert into public.superadmins (profile_id) values ('<verified user UUID>');
+```
+
+The role grants no additional access to published pages. Removing the role or account deletes its inbox and revokes
+its submission key. Revoking just the key keeps pending drafts. An agent key only allows submissions. The site shows
+it once and stores its SHA-256 digest. Keep it in a secret manager and send it only to this site's HTTPS endpoint.
+
+Agents send a JSON body (up to 32 KiB, with Content-Length) to `POST /api/drafts` with
+`Authorization: Bearer <submission key>` and `Content-Type: application/json`. A 201 response gives the draft ID.
+An invalid key returns 401, invalid fields 400 and a full inbox 429.
+
+```json
+{"kind":"project","lang":"en","title":"Project name","summary":"What others can build with it.","url":"https://example.org/","spaces":["Maps"]}
+```
+
+Use `project`, `resource` or `request`. The last two require `type` set to `code`, `data`, `api` or `model`.
+A resource needs an address. Omit address and licence on requests. Optional fields include `license`, `body`,
+`already`, `todo` (projects and requests only), and up to five community names in `spaces`. The usual page limits apply.
+
+Trusted editorial jobs using the database connection can insert normalized rows into `agent_drafts` directly.
+Keep sources and editorial context in `review_note`, separate from the page. Only approval creates public content.

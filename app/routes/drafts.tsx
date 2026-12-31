@@ -1,0 +1,220 @@
+import { data, redirect } from "react-router";
+import { z } from "zod";
+import { CommunityField, ErrorText, Field, LanguageField } from "~/components/forms";
+import { ItemHeading } from "~/components/item-tabs";
+import { ExternalLink, ItemSeries } from "~/components/items";
+import { Markdown } from "~/components/markdown";
+import { CsrfField, TextToCopy, useTexts } from "~/components/shell";
+import { RESOURCE_TYPES } from "~/lib/domain/types";
+import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts";
+import { attempt, checkRate, readForm, typedValues, type FormErrors } from "~/lib/http/forms";
+import { requestLang } from "~/lib/http/lang";
+import { formatDate, languageName, t } from "~/lib/i18n/messages";
+import { bothLangs, draftsPath, itemPath } from "~/lib/i18n/paths";
+import { getServices, type Services } from "~/lib/services.server";
+import { findLookAlikes } from "~/lib/views/addition";
+import { lookupNames } from "~/lib/views/item-page";
+import { pageInfo } from "~/lib/views/page";
+import { fieldKey } from "~/lib/views/present";
+import { namesIn } from "~/lib/views/rich-text";
+import type { Route } from "./+types/drafts";
+
+async function access(services: Services, request: Request) {
+	services.protectConversation();
+	const inbox = services.user && await services.repository.draftInbox();
+	if (!inbox) throw data(null, { status: 404 });
+	const params = new URL(request.url).searchParams;
+	const id = z.uuid().safeParse(params.get("id")).data;
+	const draft = id && await services.repository.getDraft(id);
+	if (params.has("id") && !draft) throw data(null, { status: 404 });
+	return { inbox, draft: draft || null, edit: params.has("edit") };
+}
+
+export async function loader({ request, context }: Route.LoaderArgs) {
+	const services = getServices(context);
+	const { repository, limits, config } = services;
+	const { inbox, draft, edit } = await access(services, request);
+	const lang = requestLang(request);
+	const content = draft?.content;
+	const texts = content ? [content.body, content.summary, content.already, content.todo] : [];
+	const [rows, lookup, similar] = await Promise.all([
+		draft ? [] : repository.listDrafts(),
+		lookupNames(repository, lang, texts),
+		content && !edit ? findLookAlikes(repository, lang, {
+			kind: content.isMissing ? "missing" : content.type === "project" ? "project" : "resource",
+			title: content.title, url: content.url,
+		}) : null,
+	]);
+	return {
+		page: pageInfo(lang, {
+			title: t(lang, "drafts.title"), description: t(lang, "drafts.private"), noindex: true,
+			alternates: bothLangs(other => draftsPath(other, draft?.id, edit)),
+		}),
+		inbox, rows, draft, edit, limits, live: config.mode === "supabase",
+		names: namesIn(texts).flatMap(name => {
+			const ref = lookup(name);
+			return ref ? [[name, ref] as const] : [];
+		}),
+		similar: similar ? [...similar.projects, ...similar.candidates.map(entry => entry.ref)] : [],
+	};
+}
+
+const hex = (bytes: Uint8Array) => Array.from(bytes, byte => byte.toString(16).padStart(2, "0")).join("");
+
+export async function action({ request, context }: Route.ActionArgs) {
+	const services = getServices(context);
+	const { repository, session, limits } = services;
+	const { inbox, draft, edit } = await access(services, request);
+	const lang = requestLang(request);
+	const form = await readForm(request, services);
+	const intent = form.get("intent");
+	const fail = (errors: FormErrors) => data({ errors, values: typedValues(form), key: null }, { status: 400 });
+	if (!draft && services.config.mode === "supabase") {
+		if (intent === "generate" && !inbox.accepting) {
+			const key = hex(crypto.getRandomValues(new Uint8Array(32)));
+			const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(key));
+			await repository.setDraftKey(hex(new Uint8Array(hash)));
+			return data({ key, errors: {} as FormErrors, values: null });
+		}
+		if (intent === "revoke") {
+			await repository.setDraftKey(null);
+			return redirect(draftsPath(lang), 303);
+		}
+	}
+	if (!draft) throw data(null, { status: 400 });
+	const { id, revision, content } = draft;
+	if (revision !== form.get("revision")) return fail({ form: { key: "error.draft.changed" } });
+	if (intent === "discard") {
+		await repository.saveDraft(id, revision, null);
+		return redirect(draftsPath(lang), 303);
+	}
+	if (!content) throw data(null, { status: 400 });
+	if (edit && intent === "save") {
+		const parsed = readDraft(form, draftKind(content), limits);
+		if (parsed.errors) return fail(parsed.errors);
+		const saved = await attempt(() => repository.saveDraft(id, revision, parsed.value));
+		if (saved.error) return fail({ form: saved.error });
+		return redirect(draftsPath(lang, id), 303);
+	}
+	if (!edit && intent === "approve") {
+		const result = await attempt(async () => {
+			await checkRate(services, "publish");
+			return repository.approveDraft(id, revision, form.get("maintain") === "yes");
+		});
+		if (result.error) return fail({ form: result.error });
+		session.setFlash("published");
+		return redirect(itemPath(lang, result.value.slugs[lang]), 303);
+	}
+	throw data(null, { status: 400 });
+}
+
+function Editor({ item, revision, limits, actionData }: {
+	item: DraftContent; revision: string; limits: Services["limits"]; actionData: Route.ComponentProps["actionData"];
+}) {
+	const { t } = useTexts();
+	const errors = actionData?.errors ?? {};
+	const values = actionData?.values;
+	const fields = ["title", "summary", "body", "already", "todo"] as const;
+	return <form method="post" className="stack wide">
+		<CsrfField />
+		<input type="hidden" name="revision" value={revision} />
+		{fields.map(name => name === "todo" && draftKind(item) === "resource" ? null :
+			<Field key={name} id={name} name={name} label={t(fieldKey(item, name))} defaultValue={values?.[name] ?? item[name]}
+				error={errors[name]} required={name === "title" || name === "summary"}
+				maxLength={limits[name === "already" || name === "todo" ? "listField" : name]}
+				rows={name === "title" ? undefined : name === "body" ? 7 : 3} hint={name === "body" ? t("edit.body_hint") : null} />)}
+		{item.type !== "project" && <div className="field">
+			<label htmlFor="type">{t("built.type")}</label>
+			<select id="type" name="type" defaultValue={values?.type ?? item.type}>
+				{RESOURCE_TYPES.map(type => <option key={type} value={type}>{t(`type.${type}`)}</option>)}
+			</select>
+			<ErrorText error={errors.type} />
+		</div>}
+		{!item.isMissing && <>
+			<Field id="url" name="url" type="url" label={t("form.address")} required={item.type !== "project"}
+				defaultValue={values?.url ?? item.url ?? ""} maxLength={limits.url} error={errors.url} />
+			<Field id="license" name="license" label={t("form.license")}
+				defaultValue={values?.license ?? item.license ?? ""} maxLength={limits.license} error={errors.license} />
+		</>}
+		<CommunityField label={t("add.spaces")} known={[]} value={values?.spaces ?? item.spaces.join(", ")} error={errors.spaces} />
+		<LanguageField id="lang" value={values?.lang ?? item.lang} />
+		<ErrorText error={errors.lang} />
+		<button className="primary" name="intent" value="save">{t("edit.button")}</button>
+	</form>;
+}
+
+export default function Drafts({ loaderData, actionData }: Route.ComponentProps) {
+	const { lang, t } = useTexts();
+	const { page, draft, inbox, rows, edit, limits, names, similar } = loaderData;
+	if (!draft) return <>
+		<h1>{page.title}</h1>
+		{rows.length ? <ul className="relations">{rows.map(row => <li key={row.id}>
+			<a href={draftsPath(lang, row.id)}>{row.title}</a> <time className="meta" dateTime={row.created}>{formatDate(lang, row.created)}</time>
+		</li>)}</ul> : <p className="empty">{t("drafts.empty")}</p>}
+		{loaderData.live && <section>
+			<h2>{t("drafts.key")}</h2>
+			<p>{t("drafts.key_info")}</p>
+			{actionData?.key && <TextToCopy event="draft-key" label={t("drafts.key")}>{actionData.key}</TextToCopy>}
+			{inbox.accepting && <p className="meta">{t("drafts.active")}</p>}
+			<form method="post">
+				<CsrfField />
+				<button name="intent" value={inbox.accepting ? "revoke" : "generate"}>
+					{t(inbox.accepting ? "drafts.revoke" : "drafts.generate")}
+				</button>
+			</form>
+		</section>}
+	</>;
+	const { content: item, id, revision } = draft;
+	const stale = actionData?.errors.form?.key === "error.draft.changed";
+	return <>
+		<div className="draft-banner row">
+			<strong>{t("drafts.banner")}</strong> <span>{t("drafts.private")}</span>
+			<a href={draftsPath(lang)}>{page.title}</a>
+		</div>
+		{draft.review_note && <details className="fill-in">
+			<summary>{t("drafts.note")}</summary>
+			<Markdown value={draft.review_note} names={[]} />
+		</details>}
+		<ErrorText error={actionData?.errors.form} />
+		{stale ? <a href={draftsPath(lang, id)}>{t("tabs.page")}</a> : item ? <>
+			<ItemHeading item={{ id, title: item.title, titleLang: item.lang, type: item.type, missing: item.isMissing, href: draftsPath(lang, id) }} />
+			{edit ? <>
+				<p><a href={draftsPath(lang, id)}>{t("tabs.page")}</a></p>
+				<Editor item={item} revision={revision} limits={limits} actionData={actionData} />
+			</> : <>
+				<form method="post" className="row">
+					<CsrfField />
+					<input type="hidden" name="revision" value={revision} />
+					<a className="button" href={draftsPath(lang, id, true)}>{t("tabs.edit")}</a>
+					{!item.isMissing && <label className="choice"><input type="checkbox" name="maintain" value="yes" /> <span>{t("add.resource.maintain")}</span></label>}
+					<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
+				</form>
+				{similar.length > 0 && <p>{t("add.check.found")} <ItemSeries items={similar} /></p>}
+				<div className="item">
+					<div className="item-text">
+						{item.body && <p className="meta" lang={item.lang}>{item.summary}</p>}
+						<Markdown value={item.body || item.summary} names={names} lang={item.lang} lead={item.title} />
+						{(["already", "todo"] as const).map(name => item[name] && <section key={name}>
+							<h2>{t(fieldKey(item, name))}</h2>
+							<Markdown list value={item[name]} names={names} lang={item.lang} />
+						</section>)}
+					</div>
+					<table className={`facts tone-${item.isMissing ? "missing" : item.type}`}><tbody>
+						{item.url && <tr><th scope="row">{t("form.address")}</th><td><ExternalLink href={item.url} /></td></tr>}
+						{item.license && <tr><th scope="row">{t("facts.license")}</th><td>{item.license}</td></tr>}
+						{item.spaces.length > 0 && <tr><th scope="row">{t("nav.communities")}</th><td>{item.spaces.join(", ")}</td></tr>}
+						<tr><th scope="row">{t("form.language")}</th><td>{languageName(lang, item.lang)}</td></tr>
+					</tbody></table>
+				</div>
+			</>}
+		</> : <h1>{t("drafts.invalid")}</h1>}
+		{!edit && !stale && <details className="fill-in">
+			<summary>{t("add.discard")}</summary>
+			<form method="post">
+				<CsrfField />
+				<input type="hidden" name="revision" value={revision} />
+				<button name="intent" value="discard">{t("drafts.delete")}</button>
+			</form>
+		</details>}
+	</>;
+}

@@ -34,6 +34,7 @@
 				"text": [
 					"The service you sign in with sends us your identifier, your name, your username, your email address and the address of your picture.",
 					"With GitHub, the site also keeps the list of your public repositories, to offer them when you add a project. You are the only person who sees it on the site.",
+					"Agent drafts and their notes are private. The recipient can edit or discard drafts. Only the approved page becomes public. Publication or account deletion removes the draft and notes.",
 					"The site records when you signed in, so that you do not have to do it again on every page. It may also record an IP address and a browser."
 				]
 			},

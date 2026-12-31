@@ -8,7 +8,7 @@ import { RevisionList } from "~/components/revisions";
 import { CsrfField, useTexts } from "~/components/shell";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, pagePath } from "~/lib/i18n/paths";
+import { bothLangs, draftsPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
 import { revisionViews } from "~/lib/views/revisions";
@@ -21,8 +21,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user } = getServices(context);
 	if (!user) throw redirect(pagePath(lang, "signIn", { next: pagePath(lang, "news") }));
-	const [revisions, invites] = await Promise.all([
-		repository.news(SHOWN).then(rows => revisionViews(repository, lang, rows)), repository.invitations(),
+	const [revisions, invites, inbox] = await Promise.all([
+		repository.news(SHOWN).then(rows => revisionViews(repository, lang, rows)), repository.invitations(), repository.draftInbox(),
 	]);
 	const pages = await repository.getItems(invites.map(i => i.page));
 	await repository.markNewsRead();
@@ -35,7 +35,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			const item = pages.get(invite.page);
 			return item ? [{ ...invite, ref: itemRef(lang,item) }] : [];
 		}),
-		revisions,
+		revisions, inbox,
 	};
 }
 
@@ -56,6 +56,9 @@ export default function News({ loaderData, actionData }: Route.ComponentProps) {
 	return (
 		<>
 			<h1>{page.title}</h1>
+			{loaderData.inbox && <p><a className="button" href={draftsPath(lang)}>
+				{t("drafts.title")} ({loaderData.inbox.count})
+			</a></p>}
 			<ErrorText error={actionData?.error} />
 			{invitations.length > 0 && <section>
 				<h2>{t("team.invites")}</h2>

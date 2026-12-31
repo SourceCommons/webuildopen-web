@@ -201,7 +201,47 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		await save({ ...session.demo, teams: { ...session.demo.teams, [page]: members } });
 	};
 
+	const sampleId = "97b7531b-9bc0-4f43-b276-34bd8c936642";
+	const sample = () => session.demo.user !== "emile" ? null : session.demo.agentDraft === undefined ? {
+		revision: sampleId,
+		content: { title: "Pocket Atlas", lang: "en" as const, summary: "Read maps offline.", type: "project" as const,
+			isMissing: false, spaces: ["Maps"], license: "MIT", url: null, body: "", already: "", todo: "" },
+	} : session.demo.agentDraft;
+
 	return {
+		async draftInbox() {
+			return session.demo.user === "emile" ? { accepting: false, count: sample() ? 1 : 0 } : null;
+		},
+		async setDraftKey() { throw new DomainError("error.edit.not_yours"); },
+		async listDrafts() {
+			const draft = sample();
+			return draft ? [{ id: sampleId, title: draft.content.title, created: new Date().toISOString() }] : [];
+		},
+		async getDraft(id) {
+			const draft = sample();
+			return id === sampleId && draft ? { id, ...draft } : null;
+		},
+		async saveDraft(id, revision, content) {
+			if (id !== sampleId || revision !== sample()?.revision) throw new DomainError("error.draft.changed");
+			await session.setDemo({ ...session.demo, agentDraft: content && { revision: crypto.randomUUID(), content } });
+		},
+		async approveDraft(id, revision, maintain) {
+			const draft = sample();
+			if (id !== sampleId || !draft || revision !== draft.revision) throw new DomainError("error.draft.changed");
+			const initial = session.demo;
+			try {
+				await session.setDemo({ ...initial, agentDraft: null });
+				const item = await this.publish({ item: draft.content, maintain });
+				const { body, already, todo, lang } = draft.content;
+				if ((body || already || todo) && (lang === "en" || lang === "fr")) {
+					return await this.editText(item.id, lang, { body, already, todo });
+				}
+				return item;
+			} catch (error) {
+				await session.setDemo(initial);
+				throw error;
+			}
+		},
 		async team(page) {
 			const graph = await load();
 			return membersOf(graph, page).filter(m => maintains(graph, page) || (m.visible && m.network !== "email"))

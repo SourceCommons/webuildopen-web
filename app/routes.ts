@@ -25,6 +25,7 @@ function pages(lang: Lang): RouteConfigEntry {
 		page(SEGMENTS.changes[lang], "changes"),
 		page(SEGMENTS.news[lang], "news"),
 		page(`${SEGMENTS.news[lang]}/messages`, "messages"),
+		page(`${SEGMENTS.news[lang]}/${lang === "fr" ? "brouillons" : "drafts"}`, "drafts"),
 		page(SEGMENTS.signIn[lang], "sign-in"),
 		page(SEGMENTS.about[lang], "about"),
 		page(SEGMENTS.roadmap[lang], "roadmap"),

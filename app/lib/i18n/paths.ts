@@ -24,6 +24,11 @@ export const SEGMENTS = {
 	terms: { fr: "conditions", en: "terms" },
 } as const satisfies Record<string, Record<Lang, string>>;
 
+export function draftsPath(lang: Lang, id?: string, edit = false): string {
+	const inbox = pagePath(lang, "news") + (lang === "fr" ? "/brouillons" : "/drafts");
+	return id ? inbox + "?id=" + encodeURIComponent(id) + (edit ? "&edit=1" : "") : inbox;
+}
+
 export function messagesPath(lang: Lang, partner?: string, offset = 0): string {
 	const inbox = `${pagePath(lang, "news")}/messages`;
 	return partner ? `${inbox}?with=${encodeURIComponent(partner)}${offset ? `&offset=${offset}` : ""}` : inbox;
