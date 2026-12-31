@@ -459,6 +459,16 @@ test("home and privacy use the same introductions on the page and in previews", 
 		await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", lead);
 		if (path === "/fr" || path === "/en") {
 			await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="192x192"]')).toHaveAttribute("href", "/icon-192.png");
+			const site = await page.locator('script[type="application/ld+json"]').evaluate((script) => JSON.parse(script.textContent!));
+			expect(lead).toContain("We Build Open");
+			expect(site).toMatchObject({
+				"@type": "WebSite", name: "We Build Open",
+				publisher: { "@type": "Organization", logo: new URL("/icon-512.png", page.url()).href },
+			});
+			await expect(page.locator("section[data-nosnippet] .entries")).toHaveCount(3);
+			await expect(page.locator("section.example")).toHaveAttribute("data-nosnippet", "");
+			expect(await front.evaluateAll((lines) => lines.every((line) => !line.closest("[data-nosnippet]")))).toBe(true);
 			await expect(page.locator(".welcome").getByRole("searchbox")).toBeVisible();
 			await expect(page.locator(".welcome")).not.toContainText(/sans compte|without an account/i);
 		}
