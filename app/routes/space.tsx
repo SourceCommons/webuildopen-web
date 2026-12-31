@@ -57,7 +57,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			canonical, languages, communitySlug, text: `${path}.md?lang=${lang}`, feed: feedPath(lang, communitySlug),
 			alternates: bothLangs((other) => pagePath(other, "communities") + path + url.search),
 		}),
-		name, sentence, path, isMember: mine.includes(space.id),
+		name, sentence, path, isMember: mine.includes(space.id), canDelete: space.canDelete,
 		requests: await openRequests(repository, lang, items), contribute: items.filter((item) => item.type === "project" && saysWhere(item)).map((item) => item.id),
 		writing: writingMessage(lang, "project", origin, limits, name),
 		sections: sections.filter(section => section.entries.length || section.key === "missing" || section.key === "projects" || section.key === "resources")
@@ -65,17 +65,27 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	};
 }
 
-/** Joining or leaving, the only form of this page. */
 export async function action({ request, params, context }: Route.ActionArgs) {
 	const services = getServices(context);
 	const { repository, session, user } = services;
 	const form = await readForm(request, services);
 	const space = await repository.findSpace(slugify(params.space));
 	const intent = String(form.get("intent"));
-	if (!space || (intent !== "join" && intent !== "leave")) throw data(null, { status: 404 });
+	if (!space || (intent !== "join" && intent !== "leave" && intent !== "delete")) throw data(null, { status: 404 });
 	const lang = visitorLang(request);
 	const here = communityPath(space.slugs[lang]);
 	if (!user) throw redirect(pagePath(lang, "signIn", { next: pagePath(lang, "communities") + here }), 303);
+	if (intent === "delete") {
+		if (!space.canDelete) throw data(null, { status: 403 });
+		if (form.get("sure") !== "yes") return data({ error: { key: "error.delete.unsure" as const } }, { status: 400 });
+		const result = await attempt(async () => {
+			await checkRate(services, "edit");
+			await repository.deleteSpace(space.id);
+		});
+		if (result.error) return data({ error: result.error }, { status: 400 });
+		session.setFlash("space_deleted");
+		return redirect(pagePath(lang, "communities"), 303);
+	}
 	const result = await attempt(async () => {
 		await checkRate(services, "link");
 		await repository.join(space.id, intent === "join");
@@ -129,6 +139,19 @@ export default function Space({ loaderData, actionData }: Route.ComponentProps) 
 				</section>
 			))}
 			<p className="follow"><a href={page.feed}>{t("feed.link")}</a></p>
+			{loaderData.canDelete && <details className="delete-page" open={actionData?.error.key === "error.delete.unsure"}>
+				<summary>{t("space.delete")}</summary>
+				<p>{t("space.delete_text")}</p>
+				<form method="post" className="stack">
+					<CsrfField />
+					<input type="hidden" name="intent" value="delete" />
+					<label className="choice">
+						<input type="checkbox" name="sure" value="yes" required />
+						<span>{t("space.delete_sure")}</span>
+					</label>
+					<button>{t("space.delete_button")}</button>
+				</form>
+			</details>}
 		</div>
 	);
 }

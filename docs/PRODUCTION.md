@@ -148,7 +148,12 @@ identity in Supabase Auth. Grant access once by the immutable user ID in the SQL
 insert into public.superadmins (profile_id) values ('<verified user UUID>');
 ```
 
-The role grants no additional access to published pages. Removing the role or account deletes its inbox and revokes
+A superadmin can delete any community from its page. Other people can only delete communities they created
+whose pages are all their own. Deleting a community leaves the pages online. **Projects without a community**
+in the draft inbox lets a superadmin choose existing communities or create new ones for a published project.
+The list is shared across superadmins. The agent drafts remain private to their recipient.
+
+Removing the role or account deletes its inbox and revokes
 its submission key. Revoking just the key keeps pending drafts. An agent key only allows submissions. The site shows
 it once and stores its SHA-256 digest. Keep it in a secret manager and send it only to this site's HTTPS endpoint.
 

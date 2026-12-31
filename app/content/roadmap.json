@@ -25,11 +25,11 @@
 		"state": "online",
 		"fr": {
 			"title": "Des communautés par sujet",
-			"text": "Chaque communauté réunit ses projets, ses demandes et ses ressources sur une page. Un flux RSS permet de suivre ce qui s’y ajoute."
+			"text": "Chaque communauté réunit ses projets, ses demandes et ses ressources sur une page. Un flux RSS permet de suivre ce qui s’y ajoute. Vous pouvez supprimer une communauté que vous avez créée si toutes ses pages sont de vous. Les pages restent en ligne."
 		},
 		"en": {
 			"title": "Communities by topic",
-			"text": "Every community brings its projects, requests and resources together on one page. An RSS feed lets you follow what gets added."
+			"text": "Every community brings its projects, requests and resources together on one page. An RSS feed lets you follow what gets added. You can delete a community you created if every page in it is yours. The pages stay online."
 		}
 	},
 	{

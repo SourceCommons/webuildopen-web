@@ -73,7 +73,8 @@ export const demoStateSchema = z.object({
 	/** Items an account uses. The review is one of the messages above. */
 	uses: z.array(z.object({ item: z.string(), message: z.string().optional(), domain: z.boolean(), ...signed })).optional(),
 	/** Spaces that did not exist, and the pages whose spaces changed. */
-	spaces: z.array(z.object({ id: z.string(), name: z.string() })).optional(),
+	spaces: z.array(z.object({ id: z.string(), name: z.string(), by: signed.by.optional() })).optional(),
+	removedSpaces: z.array(z.string()).optional(),
 	tagged: z.record(z.string(), z.array(z.string())).optional(),
 	/** Pages deleted by this visitor. */
 	removed: z.array(z.string()).optional(),
@@ -100,6 +101,6 @@ export function isEmptyDemoState(state: DemoState): boolean {
 		!state.user && state.agentDraft === undefined && !state.teams && !state.reactions && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
 		state.addresses.length === 0 &&
 		state.confirmed.length === 0 && state.built.length === 0 && state.messages.length === 0 &&
-		state.reports.length === 0 && !state.drawings && !state.tagged && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
+		state.reports.length === 0 && !state.drawings && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
 	);
 }

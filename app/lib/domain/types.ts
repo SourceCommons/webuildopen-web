@@ -105,6 +105,7 @@ export interface Message {
 
 /** A word shared by several pages, with a page of its own. */
 export interface Space {
+	canDelete?: boolean;
 	id: string;
 	slugs: Record<Lang, string>;
 	names: Record<Lang, string>;

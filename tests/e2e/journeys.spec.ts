@@ -359,6 +359,11 @@ test("a word brings pages together, at a short address", async ({ page }) => {
 	await page.getByRole("button", { name: "Enregistrer" }).click();
 	await expect(page.getByText("Reconnaître une plante au bord du chemin.")).toBeVisible();
 	await expect(facts.getByRole("link", { name: "botanique" })).toHaveCount(0);
+	// The creator can still delete the empty community. Visitors no longer see it.
+	await page.goto("/botanique");
+	await expect(page.getByText("Supprimer cette communauté", { exact: true })).toBeVisible();
+	await page.goto("/fr/connexion");
+	await page.getByRole("button", { name: "Se déconnecter" }).click();
 	expect((await page.request.get("/botanique")).status()).toBe(404);
 	expect((await page.request.get("/nulle-part")).status()).toBe(404);
 });
