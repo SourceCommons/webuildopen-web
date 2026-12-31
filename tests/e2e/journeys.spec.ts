@@ -5,7 +5,7 @@ test("two languages meet on the same missing piece", async ({ page }) => {
 	// Ruth reads in English, finds the piece, and signs in to say she needs it.
 	await page.goto("/en");
 	await page.getByRole("link", { name: "Join between relief tiles" }).click();
-	await expect(page.locator(".total")).toHaveText("1 project needs it");
+	await expect(page.locator(".total")).toHaveText("1 project linked");
 	await page.getByRole("link", { name: "My project needs this" }).click();
 	await page.getByRole("button", { name: "Continue with GitHub" }).click();
 	await page.getByRole("button", { name: "Continue as Ruth" }).click();

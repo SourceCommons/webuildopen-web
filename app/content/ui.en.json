@@ -277,6 +277,8 @@
 	"item.neighbours": "In the same community",
 	"item.links": "Related pages",
 	"item.ask": "Publish a request for this project",
+	"need.joined.one": "{count} project linked",
+	"need.joined.other": "{count} projects linked",
 	"need.button": "My project needs this",
 	"solution.offer": "Suggest a project",
 	"solution.new": "Add my project",
