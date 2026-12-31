@@ -1,9 +1,11 @@
 import { TextToCopy, useShell, useTexts, WebLink } from "./shell";
 
 /** Some of these places read "+" as a plus sign. */
-const query = (values: Record<string, string>) => new URLSearchParams(values).toString()
-	// A path in a query can keep its slashes and colons. Lists repeat each shared address five times.
-	.replaceAll("+", "%20").replaceAll("%2F", "/").replaceAll("%3A", ":");
+const query = (values: Record<string, string>) => new URLSearchParams(values).toString().replaceAll("+", "%20");
+
+// Each list entry repeats its address five times. Web queries can keep
+// slashes and colons, while mailto keeps the original percent encoding.
+const webQuery = (values: Record<string, string>) => query(values).replaceAll("%2F", "/").replaceAll("%3A", ":");
 
 /** Where to send a page: its address to copy, then the places people already use. */
 export function Share({ path, text, badge, open }: {
@@ -19,10 +21,10 @@ export function Share({ path, text, badge, open }: {
 	const origin = useShell()?.origin ?? "";
 	const address = origin + path;
 	const places = [
-		{ name: "X", href: `https://x.com/intent/post?${query({ text, url: address })}` },
-		{ name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?${query({ url: address })}` },
-		{ name: "Bluesky", href: `https://bsky.app/intent/compose?${query({ text: `${text} ${address}` })}` },
-		{ name: "Reddit", href: `https://www.reddit.com/submit?${query({ url: address, title: text })}` },
+		{ name: "X", href: `https://x.com/intent/post?${webQuery({ text, url: address })}` },
+		{ name: "LinkedIn", href: `https://www.linkedin.com/sharing/share-offsite/?${webQuery({ url: address })}` },
+		{ name: "Bluesky", href: `https://bsky.app/intent/compose?${webQuery({ text: `${text} ${address}` })}` },
+		{ name: "Reddit", href: `https://www.reddit.com/submit?${webQuery({ url: address, title: text })}` },
 		{ name: t("share.email"), href: `mailto:?${query({ subject: text, body: address })}` },
 	];
 	return (
