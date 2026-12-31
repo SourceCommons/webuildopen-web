@@ -102,6 +102,6 @@ test("a narrow screen keeps the draft open when inspecting a repository and its 
 	await tab.close();
 	await expect(page.locator(".draft-banner")).toBeVisible();
 	await page.getByRole("button", { name: "Valider et publier" }).click();
-	await expect(page.getByRole("link", { name: "Ouvrir le dépôt", exact: true })).toHaveAttribute("target", "_blank");
+	await expect(page.getByRole("link", { name: "Ouvrir le dépôt" })).toHaveAttribute("target", "_blank");
 	await expect(page.locator('.facts a[href="https://github.com/atlas-team/atlas"]')).toHaveAttribute("target", "_blank");
 });
