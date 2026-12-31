@@ -1,3 +1,4 @@
+import { markdownText } from "~/lib/views/markdown";
 import { acceptsImage, isLang } from "~/lib/domain/types";
 import { t } from "~/lib/i18n/messages";
 import { getServices, type Services } from "~/lib/services.server";
@@ -36,7 +37,7 @@ export async function loader({ params: { lang, id }, context, request }: Route.L
 		const { title, summary, body } = localize(lang, item.text).fields;
 		const version = query.get("image");
 		return shareCard({
-			lang, kind: item.isMissing ? "missing" : item.type, title, description: summary || body,
+			lang, kind: item.isMissing ? "missing" : item.type, title, description: markdownText(summary || body),
 			picture: version && acceptsImage(item) ? await screenshot(services, id, version) : undefined,
 		});
 	}

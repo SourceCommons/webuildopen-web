@@ -28,6 +28,9 @@ export interface NewItem {
 	lang: WritingLang;
 	title: string;
 	summary: string;
+	body?: string;
+	already?: string;
+	todo?: string;
 	url: string | null;
 	license: string | null;
 	/** Names as typed. The ones that nobody used yet become new spaces. */

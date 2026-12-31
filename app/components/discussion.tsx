@@ -2,10 +2,11 @@ import { LIMITS } from "~/lib/domain/limits";
 import type { Provenance, WritingLang } from "~/lib/domain/types";
 import type { FormError } from "~/lib/http/forms";
 import { languageName, formatDate } from "~/lib/i18n/messages";
-import type { Segment } from "~/lib/views/rich-text";
+import type { ItemRef } from "~/lib/views/present";
 import type { ItemActionResult } from "~/routes/item";
 import { DiscardDraft, ErrorText, Field, LanguageField } from "./forms";
-import { RichText, Verified } from "./items";
+import { Verified } from "./items";
+import { Markdown } from "./markdown";
 import { Original } from "./original";
 import { VerifiedDomain } from "./reviews";
 import { CsrfField, useShell, useTexts } from "./shell";
@@ -23,20 +24,13 @@ export interface MessageView {
 	state: "original" | "translated" | "pending";
 	from: WritingLang;
 	provenance: Provenance | null;
-	paragraphs: Segment[][];
-	original: Segment[][] | null;
+	text: string;
+	original: string | null;
+	names?: (readonly [string, ItemRef])[];
 	reported: boolean;
 	isMine: boolean;
 	edited?: boolean;
 	editableText: string | null;
-}
-
-function Paragraphs({ paragraphs }: { paragraphs: Segment[][] }) {
-	return paragraphs.map((segments, index) => (
-		<p key={index}>
-			<RichText segments={segments} />
-		</p>
-	));
 }
 
 export function EditMessage({ id, text, from, limit, failed }: {
@@ -77,7 +71,7 @@ export function MessageItem({ message, canReport, limit, revision, isReview }: {
 				</time>
 			</div>
 			<div lang={message.lang === lang ? undefined : message.lang}>
-				<Paragraphs paragraphs={message.paragraphs} />
+				<Markdown value={message.text} names={message.names} />
 			</div>
 			<div className="meta message-foot">
 				{message.state === "pending" && (
@@ -87,7 +81,7 @@ export function MessageItem({ message, canReport, limit, revision, isReview }: {
 				)}
 				{message.state === "translated" && message.original && (
 					<Original from={message.from} provenance={message.provenance}>
-						<Paragraphs paragraphs={message.original} />
+						<Markdown value={message.original} names={message.names} />
 					</Original>
 				)}
 				{message.reported && <span>{t("report.done")}</span>}
@@ -112,12 +106,12 @@ export function MessageItem({ message, canReport, limit, revision, isReview }: {
 						<summary>
 							<span className="link-like">{t("report.open")}</span>
 						</summary>
-						<form method="post" className="action">
+						<form method="post" className="stack">
 							<CsrfField />
 							<input type="hidden" name="intent" value="report" />
 							<input type="hidden" name="message" value={message.id} />
-							<label htmlFor={`reason-${message.id}`}>{t("report.reason")}</label>
-							<input id={`reason-${message.id}`} name="reason" maxLength={LIMITS.reportReason} />
+							<Field id={`reason-${message.id}`} name="reason" rows={2}
+								label={t("report.reason")} maxLength={LIMITS.reportReason} />
 							<button>{t("report.button")}</button>
 						</form>
 					</details>

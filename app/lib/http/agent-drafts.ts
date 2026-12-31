@@ -68,7 +68,7 @@ export function readDraft(form: FormData, kind: ReturnType<typeof draftKind>, li
 	const result = parseForm(z.object({
 		...ownerFields,
 		title: line(limits.title, "error.title.required").refine(value => slugify(value), "error.title.unreadable"),
-		summary: line(limits.summary, "error.summary.required"),
+		summary: paragraphs(limits.summary, "error.summary.required"),
 		body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField),
 		lang: languageChoice, spaces: spaceNames,
 		type: kind === "project" ? z.string().transform(() => "project" as const) : resourceType,

@@ -1,3 +1,4 @@
+import { markdownText } from "~/lib/views/markdown";
 import { data, redirect } from "react-router";
 import { mayDelete, mayEdit } from "../domain/edits";
 import type { TabsData } from "~/components/item-tabs";
@@ -9,7 +10,7 @@ import { type Alternates, bothLangs, itemPath, itemSlug, itemTextPath, type Page
 import type { Repository } from "../repository/types";
 import type { Crumb } from "./page";
 import { itemRef, localize } from "./present";
-import { lookupIn, type NameLookup, namesIn, withoutBrackets } from "./rich-text";
+import { lookupIn, type NameLookup, namesIn } from "./rich-text";
 
 type ItemTab = "history" | "edit" | "manage";
 
@@ -131,13 +132,13 @@ export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, 
 	if (item.isMissing && author) {
 		return {
 			"@context": "https://schema.org", "@type": "DiscussionForumPosting", headline: fields.title, ...about,
-			text: withoutBrackets([...new Set([fields.summary, fields.body, fields.already, fields.todo])].filter(Boolean).join("\n\n")) || fields.title,
+			text: markdownText([...new Set([fields.summary, fields.body, fields.already, fields.todo])].filter(Boolean).join("\n\n")) || fields.title,
 			author: signature(author), datePublished: item.createdAt, inLanguage: textLang,
 			interactionStatistic: {
 				"@type": "InteractionCounter", interactionType: "https://schema.org/CommentAction", userInteractionCount: messages.length,
 			},
 			comment: messages.length ? messages.slice(0, QUOTED).map((one) => ({
-				"@type": "Comment", author: signature(one), datePublished: one.at, text: withoutBrackets(one.text),
+				"@type": "Comment", author: signature(one), datePublished: one.at, text: markdownText(one.text),
 			})) : undefined,
 		};
 	}
@@ -148,12 +149,12 @@ export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, 
 	} as const)[item.type];
 	const details = {
 		"@type": type, name: fields.title, ...about,
-		description: withoutBrackets(fields.summary || fields.body || "") || undefined,
+		description: markdownText(fields.summary || fields.body || "") || undefined,
 		...(item.url && !item.isMissing ? (type === "SoftwareSourceCode" ? { codeRepository: item.url } : { sameAs: item.url }) : {}),
 	};
 	if (isPeople(item.type)) return { ...context, "@type": "ProfilePage", url, mainEntity: details };
 	const review = reviews.length ? reviews.slice(0, QUOTED).map((one) => ({
-		"@type": "Review", author: signature(one), datePublished: one.at, reviewBody: withoutBrackets(one.text),
+		"@type": "Review", author: signature(one), datePublished: one.at, reviewBody: markdownText(one.text),
 	})) : undefined;
 	const people = maintainers.length ? maintainers.map(signature) : undefined;
 	if (type === "Project") return { "@context": "https://schema.org", ...details, member: people, review };

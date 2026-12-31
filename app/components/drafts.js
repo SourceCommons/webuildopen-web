@@ -3,7 +3,7 @@
 (() => {
 	const { writer, finished } = document.body.dataset;
 	const lifetime = 30 * 60 * 1000;
-	const fields = new Set(["title", "summary", "url", "type", "spaces", "picked", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest"]);
+	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "spaces", "picked", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest"]);
 	const source = new URLSearchParams([...new URLSearchParams(location.search)].filter(([name]) =>
 		(fields.has(name) && name !== "lang") || ["address", "community", "communities", "space"].includes(name)));
 	source.sort();

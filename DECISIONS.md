@@ -89,9 +89,12 @@ button, a menu, a search or a form works as it does everywhere else.
   management tools stay reserved to the people allowed to use them.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
   the length.
-- **Introductions, specialities and tasks accept simple Markdown.** Typed headings become bold text of normal size.
-  Italics, code, links and lists work too. Lists typed without bullets stay readable. Internal links can be written
-  `[[Page name]]`.
+- **Requests ask the same writing questions when published and edited.** The overview, what already exists and
+  what is left to do are optional. The intended use stays visible alongside the overview.
+- **Messages, reviews, descriptions, introductions, specialities and tasks accept simple Markdown.** The toolbar
+  inserts bold, italics, strikethrough, underline (`++text++`), links, code and quotes. Existing messages use
+  the same formatting on display. People edit their own originals. Typed headings become bold text of normal size.
+  Lists typed without bullets stay readable. Internal links can be written `[[Page name]]`.
 - **Except on requests, pages can be linked from the page or its edit form.** As soon as a name is typed, suggestions
   show the title and the type of each page. Adding or removing a link does not change the text being written.
 - **A single field takes the address of a project or a resource.** It suggests, in grey, the repository of the person’s
