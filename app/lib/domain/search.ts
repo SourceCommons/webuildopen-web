@@ -88,7 +88,7 @@ export function resemblance(title: string, fields: ItemFields): number {
 
 export const RESEMBLANCE_THRESHOLD = 0.45;
 
-/** Existing items that may be the same thing, closest first. */
+/** Fallback search when no page matches the whole query. */
 export function similarItems<T extends Item>(items: T[], title: string, limit = 4): T[] {
 	return items
 		.map((item) => ({
@@ -99,6 +99,40 @@ export function similarItems<T extends Item>(items: T[], title: string, limit = 
 		.toSorted((a, b) => b.score - a.score)
 		.slice(0, limit)
 		.map((entry) => entry.item);
+}
+
+const DUPLICATE_THRESHOLD = 0.8;
+
+/** Compare consecutive characters, ignoring differences in case, accents and separators. */
+function titleCharacters(title: string): string[] {
+	return Array.from(fold(title).replace(/[\s\p{Pd}_.']+/gu, ""));
+}
+
+/** Longest common substring as a share of the longer title. Titles have at most 80 characters. */
+function titleOverlap(left: string[], right: string[]): number {
+	const length = Math.max(left.length, right.length);
+	if (Math.min(left.length, right.length) <= length * DUPLICATE_THRESHOLD) return 0;
+	const runs = new Uint16Array(right.length + 1);
+	let longest = 0;
+	for (const letter of left) {
+		// Work backwards so runs[i - 1] still belongs to the previous letter.
+		for (let i = right.length; i > 0; i--) {
+			runs[i] = letter === right[i - 1] ? runs[i - 1]! + 1 : 0;
+			longest = Math.max(longest, runs[i]!);
+		}
+	}
+	return longest / length;
+}
+
+/** Rank each page by its closest published title, independently of search results. */
+export function duplicateIds(title: string, titles: { id: string; title: string }[], limit = 4): string[] {
+	const name = titleCharacters(title);
+	const scores = new Map<string, number>();
+	for (const row of titles) {
+		const overlap = titleOverlap(name, titleCharacters(row.title));
+		if (overlap > DUPLICATE_THRESHOLD && overlap > (scores.get(row.id) ?? 0)) scores.set(row.id, overlap);
+	}
+	return [...scores].toSorted((a, b) => b[1] - a[1]).slice(0, limit).map(([id]) => id);
 }
 
 /** Keep the order of the links when two pages have the same number of views. */

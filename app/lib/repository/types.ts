@@ -104,7 +104,9 @@ export interface Repository {
 	listItems(filter: ItemFilter): Promise<ItemCard[]>;
 	/** Missing pieces and existing things together, best match first. */
 	searchItems(query: string, autocomplete?: boolean): Promise<ItemCard[]>;
-	/** Items that may be the same thing as this title, closest first. */
+	/** Close names to check before publishing, in any language. */
+	duplicateItems(title: string, types: readonly ItemType[]): Promise<ItemCard[]>;
+	/** Related results when a search has no direct match. */
 	similarItems(title: string, filter: ItemFilter): Promise<ItemCard[]>;
 	/** The items whose title is exactly this one, in any language. */
 	itemsByTitle(titles: string[]): Promise<ItemCard[]>;

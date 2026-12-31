@@ -53,7 +53,7 @@ for (const path of SIGNED_PAGES) {
 
 test("no automatic accessibility error on the step before publishing", async ({ page }) => {
 	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
-	await page.getByLabel("Que recherchez-vous").fill("des registres anciens");
+	await page.getByLabel("Que recherchez-vous").fill("des registres anciens transcrits");
 	await page.getByLabel("Pour quel usage").fill("essayer");
 	await page.getByLabel("Type", { exact: true }).selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();

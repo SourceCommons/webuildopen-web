@@ -3,7 +3,7 @@ import { draftContent } from "../http/agent-drafts";
 import { changedFields, withCurrent } from "../domain/edits";
 import { invitationRows, teamRows } from "../domain/team";
 import { DomainError } from "../domain/errors";
-import { byInterest, similarItems } from "../domain/search";
+import { byInterest, duplicateIds, similarItems } from "../domain/search";
 import { type ItemCard, type Link, otherLang, type Profile } from "../domain/types";
 import { parsePastedUrl } from "../domain/urls";
 import { isMessageKey, type MessageKey } from "../i18n/messages";
@@ -206,6 +206,21 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 				if (ids.length) return cardsInOrder([...new Set(ids)]);
 			}
 			return address ? cardsFrom("items_at", { address }) : cardsFrom("search_items", { query });
+		},
+
+		async duplicateItems(title, types) {
+			// Word search can miss a partial name. Read only public titles and fetch the winning cards.
+			const titles: { id: string; title: string }[] = [];
+			const size = 500;
+			for (;;) {
+				const result = await client.from("item_texts").select("id:item_id,title,items!inner()", { count: "exact" })
+					.neq("provenance", "pending").in("items.type", types)
+					.order("item_id").order("lang").range(titles.length, titles.length + size - 1);
+				const rows = check(result) as typeof titles;
+				titles.push(...rows);
+				if (!rows.length || titles.length >= (result.count ?? titles.length)) break;
+			}
+			return cardsInOrder(duplicateIds(title, titles));
 		},
 
 		async similarItems(title, filter) {

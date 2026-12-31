@@ -3,7 +3,7 @@ import type { Invitation } from "../domain/team";
 import { DomainError } from "../domain/errors";
 import { DEMO_LIMITS } from "../domain/limits";
 import { checkLink } from "../domain/links";
-import { allFields, byInterest, searchItems, similarItems } from "../domain/search";
+import { allFields, byInterest, duplicateIds, searchItems, similarItems } from "../domain/search";
 import { findSpace } from "../domain/spaces";
 import { fold, slugify } from "../domain/text";
 import { type Item, type ItemCard, otherLang, LANGS, EMPTY_STATS, type Revision, isPeople, isUsable, type WritingLang } from "../domain/types";
@@ -371,6 +371,13 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				if (byTitle.length) return byTitle;
 			}
 			return searchItems(all, query);
+		},
+
+		async duplicateItems(title, types) {
+			const items = cards(await load(), { types });
+			const titles = items.flatMap(item => allFields(item).map(fields => ({ id: item.id, title: fields.title })));
+			const byId = new Map(items.map(item => [item.id, item]));
+			return duplicateIds(title, titles).map(id => byId.get(id)!);
 		},
 
 		async similarItems(title, filter) {
