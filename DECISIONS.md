@@ -124,7 +124,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **By default, a page shows its owner and its contributors.** The visibility of each member is set separately. The blue
   badge marks a confirmed account that has already been used and can receive private messages.
 - **Invitations appear in "News".** The email address stays private. The link to the X or GitHub profile carries the logo
-  of the network and the handle with its @. The named owner appears at once, without a badge or rights. They get their
+  of the network and the handle with its @ sign. The named owner appears at once, without a badge or rights. They get their
   rights once the linked account is verified and they accept. The link then leads to their We Build Open profile. To make
   a social account that is still unknown a maintainer, the role is confirmed after it is accepted.
 - **A request or a standard that someone else’s page relies on stays**: only moderators can delete it.
@@ -227,8 +227,9 @@ button, a menu, a search or a form works as it does everywhere else.
 - **Test the whole journey** from a signed-out window: changing the language before sending, finding a draft again, deleting
   it, and publishing only once.
 - **A document only says what is true today.** History is in Git and work to do is in the issues. A change that makes a line
-  wrong corrects or removes it in the same pull request. No new `.md` file: a line that guides a choice goes here, how to run
-  the site goes in [README.md](README.md), and the settings of a live site go in [docs/PRODUCTION.md](docs/PRODUCTION.md).
+  wrong corrects or removes it in the same pull request. No other `.md` file: where to start goes in [AGENTS.md](AGENTS.md),
+  which `CLAUDE.md` and `GEMINI.md` load, a line that guides a choice goes here, how to run the site goes in
+  [README.md](README.md), and the settings of a live site go in [docs/PRODUCTION.md](docs/PRODUCTION.md).
 
 ## Words
 
