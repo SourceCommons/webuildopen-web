@@ -487,6 +487,7 @@
 	"sign_in.x": "Continue with X",
 	"mention.on": "{name} on {site}",
 	"mention.post": "Post by {name} on {site}",
+	"drafts.maintainer": "You will remain a maintainer. Your name will be hidden.",
 	"drafts.note": "Sources and private notes",
 	"drafts.title": "Agent drafts",
 	"drafts.banner": "Draft",

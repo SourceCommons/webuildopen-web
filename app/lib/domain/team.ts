@@ -22,6 +22,11 @@ export function socialProfile({ network, handle }: Pick<TeamMember, "network" | 
 	return `https://${domain}/${encodeURIComponent(handle.replace(/^@/, ""))}`;
 }
 
+export function validHandle(network: "github" | "x", identifier: string) {
+	return network === "github" ? /^(?!.*--)[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?$/.test(identifier)
+		: /^[a-z0-9_]{1,15}$/.test(identifier);
+}
+
 export function teamChange(form: FormData): TeamChange {
 	const operation = String(form.get("operation"));
 	const member = String(form.get("member") ?? "");
@@ -36,7 +41,6 @@ export function teamChange(form: FormData): TeamChange {
 	if (operation === "owner" && network === "email") throw new DomainError("error.team.owner_handle");
 	if (!network || (operation !== "owner" && operation !== "maintainer" && operation !== "contributor")
 		|| !(network === "email" ? z.email().max(254).safeParse(identifier).success
-			: network === "github" ? /^(?!.*--)[a-z0-9]([a-z0-9-]{0,37}[a-z0-9])?$/.test(identifier)
-			: /^[a-z0-9_]{1,15}$/.test(identifier))) throw new DomainError("error.team.identifier");
+			: validHandle(network, identifier))) throw new DomainError("error.team.identifier");
 	return { member: null, operation, network, identifier };
 }

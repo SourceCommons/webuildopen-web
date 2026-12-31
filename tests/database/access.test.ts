@@ -255,6 +255,9 @@ describe("two accounts, one register", () => {
 		const maintain = "insert into links (from_item, verb, to_item, author) values ($1, 'maintained_by', $2, $3)";
 		await refused(FORBIDDEN, emile.id, maintain, [project, emile.page, emile.id]);
 		await refused(FORBIDDEN, emile.id, maintain, [piece, ruth.page, emile.id]);
+		await refused(FORBIDDEN, emile.id, maintain, [piece, emile.page, emile.id]);
+		await refused(FORBIDDEN, emile.id, "select claim($1)", [piece]);
+		await refused(FORBIDDEN, emile.id, "select mark_built($1, 'https://example.org/data', 'data', null)", [piece]);
 		await refused("error.link.has_maintainer", emile.id, "select claim($1)", [project]);
 		await refused("error.link.maintained_by", emile.id, "select claim($1)", [ruth.page]);
 	});
@@ -267,6 +270,7 @@ describe("two accounts, one register", () => {
 	});
 
 	it("turns a missing piece into a built one, and waits for each project to confirm", async () => {
+		await base.db.query("insert into superadmins(profile_id) values ($1)", [emile.id]);
 		await refused(/https_url/, emile.id, "select mark_built($1, 'http://example.org', 'data', null)", [piece]);
 		await refused("error.confirm.missing", ruth.id, "select confirm_use($1, $2)", [project, piece]);
 		await base.as(emile.id, "select mark_built($1, 'https://example.org/registres', 'data', null)", [piece]);
@@ -360,8 +364,7 @@ describe("deleting an account", () => {
 		expect(await base.as(null, "select 1 from items where id = $1", [gone.page])).toEqual([]);
 		expect(await base.as(null, "select 1 from profiles where id = $1", [gone.id])).toEqual([]);
 		expect(await base.as(null, "select author from messages where item_id = $1", [id])).toEqual([{ author: null }]);
-		// Nobody looks after it any more: someone else may.
-		await base.as(ruth.id, "select claim($1)", [id]);
+		await refused(FORBIDDEN, ruth.id, "select claim($1)", [id]);
 	});
 });
 

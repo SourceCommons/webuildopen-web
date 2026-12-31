@@ -204,7 +204,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 	const sampleId = "97b7531b-9bc0-4f43-b276-34bd8c936642";
 	const sample = () => session.demo.user !== "emile" ? null : session.demo.agentDraft === undefined ? {
 		revision: sampleId,
-		content: { title: "Pocket Atlas", lang: "en" as const, summary: "Read maps offline.", type: "project" as const,
+		content: { ownerNetwork: "github" as const, ownerHandle: "atlas-team", title: "Pocket Atlas", lang: "en" as const, summary: "Read maps offline.", type: "project" as const,
 			isMissing: false, spaces: ["Maps"], license: "MIT", url: null, body: "", already: "", todo: "" },
 	} : session.demo.agentDraft;
 
@@ -215,7 +215,8 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async setDraftKey() { throw new DomainError("error.edit.not_yours"); },
 		async listDrafts() {
 			const draft = sample();
-			return draft ? [{ id: sampleId, title: draft.content.title, created: new Date().toISOString() }] : [];
+			return draft ? [{ id: sampleId, title: draft.content.title, ownerNetwork: draft.content.ownerNetwork,
+				ownerHandle: draft.content.ownerHandle, created: new Date().toISOString() }] : [];
 		},
 		async getDraft(id) {
 			const draft = sample();
@@ -225,13 +226,15 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			if (id !== sampleId || revision !== sample()?.revision) throw new DomainError("error.draft.changed");
 			await session.setDemo({ ...session.demo, agentDraft: content && { revision: crypto.randomUUID(), content } });
 		},
-		async approveDraft(id, revision, maintain) {
+		async approveDraft(id, revision) {
 			const draft = sample();
 			if (id !== sampleId || !draft || revision !== draft.revision) throw new DomainError("error.draft.changed");
 			const initial = session.demo;
 			try {
 				await session.setDemo({ ...initial, agentDraft: null });
-				const item = await this.publish({ item: draft.content, maintain });
+				const { ownerNetwork, ownerHandle, ...fields } = draft.content;
+				const item = await this.publish({ item: fields, maintain: true });
+				await this.changeTeam(item.id, { member: null, operation: "owner", network: ownerNetwork, identifier: ownerHandle });
 				const { body, already, todo, lang } = draft.content;
 				if ((body || already || todo) && (lang === "en" || lang === "fr")) {
 					return await this.editText(item.id, lang, { body, already, todo });
@@ -629,7 +632,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			});
 			if (verb === "maintained_by") {
 				if (hasMaintainer(graph, from)) throw new DomainError("error.link.has_maintainer");
-				if (to !== pageId || requireItem(graph, from).type === "standard") throw new DomainError("error.link.only_yourself");
+				if (user !== "emile" || to !== pageId || requireItem(graph, from).type === "standard") throw new DomainError("error.link.only_yourself");
 			}
 			checkLinkCount(state);
 			await save({ ...state, links: [...state.links, { from, verb, to, origin, by: user, at: now() }] });
@@ -664,7 +667,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const { user, pageId } = requireUser(graph);
 			if (!requireItem(graph, itemId).isMissing) throw new DomainError("error.built.already");
 			const owned = hasMaintainer(graph, itemId);
-			if (owned && !maintains(graph, itemId)) throw new DomainError("error.built.not_yours");
+			if (owned ? !maintains(graph, itemId) : session.demo.user !== "emile") throw new DomainError("error.built.not_yours");
 			let state = session.demo;
 			state = {
 				...state,
@@ -685,7 +688,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { pageId } = requireUser(graph);
 			requireItem(graph, itemId);
-			if (hasMaintainer(graph, itemId)) throw new DomainError("error.link.has_maintainer");
+			if (session.demo.user !== "emile" || hasMaintainer(graph, itemId)) throw new DomainError("error.link.has_maintainer");
 			checkLinkCount(session.demo);
 			await save(
 				addLinks(graph, session.demo, [{ from: itemId, verb: "maintained_by", to: pageId }]),

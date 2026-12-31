@@ -74,10 +74,10 @@ export interface DirectMessage extends Omit<Message, "itemId"> {
 export interface Repository {
 	draftInbox(): Promise<{ accepting: boolean; count: number } | null>;
 	setDraftKey(hash: string | null): Promise<void>;
-	listDrafts(): Promise<{ id: string; title: string; created: string }[]>;
+	listDrafts(): Promise<{ id: string; title: string; created: string; ownerNetwork: string; ownerHandle: string }[]>;
 	getDraft(id: string): Promise<AgentDraft | null>;
 	saveDraft(id: string, revision: string, content: DraftContent | null): Promise<void>;
-	approveDraft(id: string, revision: string, maintain: boolean): Promise<ItemCard>;
+	approveDraft(id: string, revision: string): Promise<ItemCard>;
 	team(page: string): Promise<TeamMember[]>;
 	changeTeam(page: string, change: TeamChange): Promise<void>;
 	invitations(): Promise<Invitation[]>;

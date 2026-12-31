@@ -40,7 +40,7 @@ export async function discussionCount(repository: Repository, item: Item): Promi
 
 export function management(item: Item, links: Link[], user: Profile | null) {
 	const team = !!user && !!item.canManage && !isPeople(item.type);
-	const resolve = !!user && item.isMissing && (!item.managed || team);
+	const resolve = !!user && item.isMissing && (team || (!item.managed && !!user.superadmin));
 	const remove = !isPeople(item.type) && mayDelete(item, links, user);
 	return { team, resolve, remove, allowed: team || resolve || remove };
 }

@@ -4,7 +4,7 @@ import { draftContent } from "~/lib/http/agent-drafts";
 
 const config = { mode: "supabase", appUrl: null, sessionSecret: "", supabaseUrl: "https://example.org",
 	supabaseKey: "public", signInWithX: false } as const;
-const input = { kind: "resource", type: "data", title: "Roads", summary: "A street map.", lang: "en", url: "https://example.org" };
+const input = { ownerNetwork: "github", ownerHandle: "@Town-Maps", kind: "resource", type: "data", title: "Roads", summary: "A street map.", lang: "en", url: "https://example.org" };
 const token = "a".repeat(64);
 const send = (item: object, key = token) => {
 	const body = JSON.stringify(item);
@@ -17,7 +17,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 it("refuses unsupported, unsafe or incomplete pages and publication flags", async () => {
 	vi.stubGlobal("fetch", vi.fn());
-	for (const change of [{ kind: "person" }, { url: "javascript:alert(1)" }, { title: "" }, { type: "standard" },
+	for (const change of [{ ownerHandle: undefined }, { ownerNetwork: undefined }, { ownerNetwork: "email" },
+		{ ownerHandle: "bad--handle" }, { ownerNetwork: "x", ownerHandle: "a-b" }, { kind: "person" }, { url: "javascript:alert(1)" }, { title: "" }, { type: "standard" },
 		{ kind: "request" }, { publish: true }, { recipient: "another" }, { summary: "x".repeat(321) }]) {
 		expect((await send({ ...input, ...change })).status).toBe(400);
 	}
@@ -32,6 +33,7 @@ it("uses only the submission RPC with the public key", async () => {
 		expect(headers.get("Cookie")).toBeNull();
 		expect(headers.get("Authorization")).toBe("Bearer public");
 		const payload = JSON.parse(options.body);
+		expect(payload.draft).toMatchObject({ ownerNetwork: "github", ownerHandle: "town-maps" });
 		expect(payload.token).toBe(token);
 		expect(draftContent.parse(payload.draft).url).toBe("https://example.org/");
 		return Response.json("received");

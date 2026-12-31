@@ -98,8 +98,8 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			if (!updated) throw new DomainError("error.edit.not_yours");
 		},
 		async listDrafts() {
-			return check(await client.from("agent_drafts").select("id,title:content->>title,created:created_at")
-				.order("created_at", { ascending: false })) as { id: string; title: string; created: string }[];
+			return check(await client.from("agent_drafts").select("id,title:content->>title,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle")
+				.order("created_at", { ascending: false })) as { id: string; title: string; created: string; ownerNetwork: string; ownerHandle: string }[];
 		},
 		async getDraft(id) {
 			const row = check(await client.from("agent_drafts").select("id,revision,content,review_note").eq("id", id).maybeSingle()) as
@@ -113,8 +113,8 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 				throw new DomainError("error.draft.changed");
 			}
 		},
-		async approveDraft(id, revision, maintain) {
-			return requireCard(String(check(await client.rpc("approve_agent_draft", { target: id, expected: revision, maintain }))));
+		async approveDraft(id, revision) {
+			return requireCard(String(check(await client.rpc("approve_agent_draft", { target: id, expected: revision, maintain: true }))));
 		},
 
 		async team(page) {

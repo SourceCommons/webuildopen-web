@@ -5,6 +5,7 @@ import { ItemHeading } from "~/components/item-tabs";
 import { ExternalLink, ItemSeries } from "~/components/items";
 import { Markdown } from "~/components/markdown";
 import { CsrfField, TextToCopy, useTexts } from "~/components/shell";
+import { socialProfile } from "~/lib/domain/team";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts";
 import { attempt, checkRate, readForm, typedValues, type FormErrors } from "~/lib/http/forms";
@@ -99,7 +100,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 	if (!edit && intent === "approve") {
 		const result = await attempt(async () => {
 			await checkRate(services, "publish");
-			return repository.approveDraft(id, revision, form.get("maintain") === "yes");
+			return repository.approveDraft(id, revision);
 		});
 		if (result.error) return fail({ form: result.error });
 		session.setFlash("published");
@@ -118,6 +119,16 @@ function Editor({ item, revision, limits, actionData }: {
 	return <form method="post" className="stack wide">
 		<CsrfField />
 		<input type="hidden" name="revision" value={revision} />
+		<div className="field">
+			<label htmlFor="ownerNetwork">{t("team.network")}</label>
+			<select id="ownerNetwork" name="ownerNetwork" defaultValue={values?.ownerNetwork ?? item.ownerNetwork}>
+				<option value="github">GitHub</option>
+				<option value="x">X</option>
+			</select>
+			<ErrorText error={errors.ownerNetwork} />
+		</div>
+		<Field id="ownerHandle" name="ownerHandle" label={t("team.owner_social")} required
+			defaultValue={values?.ownerHandle ?? item.ownerHandle} error={errors.ownerHandle} maxLength={40} />
 		{fields.map(name => name === "todo" && draftKind(item) === "resource" ? null :
 			<Field key={name} id={name} name={name} label={t(fieldKey(item, name))} defaultValue={values?.[name] ?? item[name]}
 				error={errors[name]} required={name === "title" || name === "summary"}
@@ -149,7 +160,9 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 	if (!draft) return <>
 		<h1>{page.title}</h1>
 		{rows.length ? <ul className="relations">{rows.map(row => <li key={row.id}>
-			<a href={draftsPath(lang, row.id)}>{row.title}</a> <time className="meta" dateTime={row.created}>{formatDate(lang, row.created)}</time>
+			<a href={draftsPath(lang, row.id)}>{row.title}</a>{" "}
+			<span className="meta">{row.ownerNetwork === "github" ? "GitHub" : "X"} @{row.ownerHandle}</span>{" "}
+			<time className="meta" dateTime={row.created}>{formatDate(lang, row.created)}</time>
 		</li>)}</ul> : <p className="empty">{t("drafts.empty")}</p>}
 		{loaderData.live && <section>
 			<h2>{t("drafts.key")}</h2>
@@ -186,7 +199,9 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 					<CsrfField />
 					<input type="hidden" name="revision" value={revision} />
 					<a className="button" href={draftsPath(lang, id, true)}>{t("tabs.edit")}</a>
-					{!item.isMissing && <label className="choice"><input type="checkbox" name="maintain" value="yes" /> <span>{t("add.resource.maintain")}</span></label>}
+					<span>{t("team.owner")} <a href={socialProfile({ network: item.ownerNetwork, handle: item.ownerHandle }) ?? undefined}
+						rel="noreferrer">{item.ownerNetwork === "github" ? "GitHub" : "X"} @{item.ownerHandle}</a></span>
+					<span className="meta">{t("drafts.maintainer")}</span>
 					<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
 				</form>
 				{similar.length > 0 && <p>{t("add.check.found")} <ItemSeries items={similar} /></p>}

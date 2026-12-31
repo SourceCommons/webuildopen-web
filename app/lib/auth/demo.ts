@@ -13,7 +13,7 @@ export function createDemoAuth(session: Session): Auth {
 		async currentUser() {
 			const id = session.demo.user;
 			const profile = PROFILES.find((one) => one.id === id);
-			return id && profile ? { ...profile, drawing: session.demo.drawings?.[id] ?? null } : null;
+			return id && profile ? { ...profile, superadmin: id === "emile", drawing: session.demo.drawings?.[id] ?? null } : null;
 		},
 		async methods() {
 			return [...SIGN_IN_METHODS];

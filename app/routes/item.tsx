@@ -247,7 +247,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			toConfirm: item.isMissing ? [] : neededBy.filter(isMyProject).map((one) => itemRef(lang, one)),
 			// What this project needs is asked from its own page.
 			askFor: isMine && item.type === "project" ? pagePath(lang, "add", { kind: "missing", project: item.id }) : null,
-			canClaim: !item.managed && !isPeople(item.type) && item.type !== "standard",
+			canClaim: !!user.superadmin && !item.managed && !isPeople(item.type) && item.type !== "standard",
 		},
 		linking: user && !item.isMissing
 			? {

@@ -81,10 +81,9 @@ export async function linkProposals(
 				const [from, to] = direction === "out" ? [here, other] : [other, here];
 				const exists = links.some((link) => link.verb === verb && link.from === from.id && link.to === to.id);
 				const mine = maintained.has(from.id);
-				// Someone who looks after nothing here may still offer to do it.
 				if (verb === "maintained_by") {
 					const isFree = from.type !== "standard" && mayEdit(from, nearby, user) && to.id === user.itemId;
-					return !exists && !mine && isFree;
+					return !!user.superadmin && !exists && !mine && isFree;
 				}
 				return !exists && (mine || (!needsMaintainer(verb) && mayEdit(from, nearby, user)));
 			});

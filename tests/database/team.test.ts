@@ -98,6 +98,7 @@ it("keeps a successor or cancels pending invitations when the owner leaves",asyn
 	const pending = (await read(solo,gone))[1]!;
 	await respond(member,(await read(shared,gone))[1]!);
 	await base.db.query("delete from auth.users where id=$1",[gone]);
+	await base.db.query("insert into superadmins(profile_id) values ($1)", [outsider]);
 	await base.as(outsider,"select claim($1)",[solo]);
 	await expect(respond(member,pending)).rejects.toThrow("error.team.changed");
 	expect((await read(shared,member))[0]).toMatchObject({role:"owner",visible:false,profile});

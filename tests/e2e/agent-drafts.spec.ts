@@ -7,12 +7,15 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await signIn(page, "fr", "Émile", "/fr/nouveautes");
 	await page.getByRole("link", { name: "Brouillons des agents (1)" }).click();
 	await page.getByRole("link", { name: "Pocket Atlas" }).click();
+	await expect(page.locator('a[href="https://github.com/atlas-team"]')).toBeVisible();
 	const preview = page.url();
 	const response = await page.reload();
 	expect(response?.headers()["cache-control"]).toContain("no-store");
 	await expect(page.locator(".draft-banner")).toContainText("Draft");
 	await page.getByRole("link", { name: "Modifier", exact: true }).click();
 	await page.getByRole("banner").getByRole("link", { name: "en", exact: true }).click();
+	await page.locator("#ownerNetwork").selectOption("x");
+	await page.locator("#ownerHandle").fill("@Atlas_Trails");
 	await page.locator("#title").fill("Atlas Trails");
 	await page.locator("#body").fill("Maps for **walking**.");
 	await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -22,6 +25,7 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await page.getByRole("button", { name: "Approve and publish" }).click();
 	await expect(page).toHaveURL(/\/en\/atlas-trails/);
 	await expect(page.locator(".draft-banner")).toHaveCount(0);
+	await expect(page.locator('a[href="https://x.com/atlas_trails"]')).toBeVisible();
 	expect(await (await page.request.get("/en/atlas-trails.md")).text()).toContain("Atlas Trails");
 	expect((await page.goto(preview))?.status()).toBe(404);
 });
@@ -30,4 +34,16 @@ test("another account cannot open the inbox", async ({ page }) => {
 	await signIn(page, "en", "Ruth", "/en/news");
 	await expect(page.getByRole("link", { name: /Agent drafts/ })).toHaveCount(0);
 	expect((await page.goto("/en/news/drafts"))?.status()).toBe(404);
+});
+
+test("only the superadmin can claim an unowned request", async ({ page }) => {
+	const path = "/fr/registres-anciens-transcrits";
+	const claim = page.getByRole("button", { name: "Devenir propriétaire" });
+	await signIn(page, "fr", "Ruth", path);
+	await expect(page).toHaveURL(new RegExp(path + "$"));
+	await expect(claim).toHaveCount(0);
+	await page.context().clearCookies();
+	await signIn(page, "fr", "Émile", path);
+	await claim.click();
+	await expect(page.locator(".facts tr").filter({ hasText: "Propriétaire" })).toContainText("Émile");
 });

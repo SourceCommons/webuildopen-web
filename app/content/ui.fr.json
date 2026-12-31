@@ -487,6 +487,7 @@
 	"sign_in.x": "Continuer avec X",
 	"mention.on": "{name} sur {site}",
 	"mention.post": "Post de {name} sur {site}",
+	"drafts.maintainer": "Vous resterez responsable de la fiche. Votre nom sera masqué.",
 	"drafts.note": "Sources et notes privées",
 	"drafts.title": "Brouillons des agents",
 	"drafts.banner": "Draft",
