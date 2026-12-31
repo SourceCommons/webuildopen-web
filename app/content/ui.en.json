@@ -737,6 +737,7 @@
 	"reaction.sign_in": "{name} · Sign in to react",
 	"reaction.failed": "Your reaction couldn’t be saved. Try again.",
 	"team.rights": "Learn about team permissions",
+	"reaction.comment": "Upvote this comment",
 	"reaction.up": "Upvote this request",
 	"need.associate": "Link",
 	"image.close": "Close",

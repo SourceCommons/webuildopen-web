@@ -94,6 +94,11 @@ export interface Link {
 	at: string;
 }
 
+export interface MessageVotes {
+	total: number;
+	mine: boolean;
+}
+
 export interface Message {
 	id: string;
 	edited?: boolean;

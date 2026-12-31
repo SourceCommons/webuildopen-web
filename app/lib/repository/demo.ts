@@ -456,6 +456,31 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			return (await load()).messages.filter((message) => message.itemId === itemId);
 		},
 
+		async messageVotes(itemId) {
+			const graph = await load();
+			const { user, messageVotes } = graph.state;
+			return new Map(graph.messages.filter(m => m.itemId === itemId).map(({ id }) => {
+				const voters = messageVotes?.[id] ?? [];
+				return [id, { total: voters.length, mine: !!user && voters.includes(user) }];
+			}));
+		},
+
+		async voteMessage(messageId, enabled) {
+			const graph = await load();
+			const { user } = requireUser(graph);
+			const message = graph.messages.find(m => m.id === messageId);
+			if (!message || isPeople(requireItem(graph, message.itemId).type)) throw new DomainError("error.message.unknown");
+			const state = session.demo;
+			const messageVotes = { ...state.messageVotes };
+			const voters = new Set(messageVotes[messageId]);
+			if (enabled) voters.add(user);
+			else voters.delete(user);
+			if (voters.size) messageVotes[messageId] = [...voters];
+			else delete messageVotes[messageId];
+			await save({ ...state, messageVotes });
+			return { total: voters.size, mine: voters.has(user) };
+		},
+
 		async historyOf(itemId) {
 			return (await load()).revisions
 				.filter((revision) => revision.itemId === itemId || revision.otherId === itemId)

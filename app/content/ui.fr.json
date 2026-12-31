@@ -737,6 +737,7 @@
 	"reaction.sign_in": "{name} · Se connecter pour réagir",
 	"reaction.failed": "Votre réaction n’a pas été enregistrée. Réessayez.",
 	"team.rights": "En savoir plus sur les droits",
+	"reaction.comment": "Soutenir ce commentaire",
 	"reaction.up": "Soutenir cette demande",
 	"need.associate": "Associer",
 	"image.close": "Fermer",

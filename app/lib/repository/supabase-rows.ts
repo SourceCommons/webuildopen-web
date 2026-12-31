@@ -108,6 +108,9 @@ export const linkRows = z.array(
 
 export const MESSAGE_COLUMNS = "id, item_id, author, created_at, message_texts (lang, provenance, body, edited_at)";
 
+export const messageVote = z.object({ total: z.number().int().nonnegative(), mine: z.boolean() });
+export const messageVoteRows = z.array(messageVote.extend({ message_id: z.string() }));
+
 export const messageRows = z.array(
 	z.object({
 		id: z.string(), item_id: z.string(), author, created_at: date,

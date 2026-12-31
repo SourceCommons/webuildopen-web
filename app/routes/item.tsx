@@ -62,7 +62,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const visit = !isPeople(item.type) && request.method === "GET" && headers.get("Sec-Fetch-Dest") === "document"
 		&& !/prefetch|prerender/i.test([headers.get("Sec-Purpose"), headers.get("Purpose")].join(" "))
 		&& !isbot(headers.get("User-Agent") ?? "");
-	const [links, messages, spaces, maintained, reported, imageVersion, team, visits, nearby, uses, myDomain, mentions] = await Promise.all([
+	const [links, messages, spaces, maintained, reported, imageVersion, team, visits, nearby, uses, myDomain, mentions, votes] = await Promise.all([
 		repository.linksOf([item.id]),
 		repository.messagesOf(item.id),
 		repository.spaces([...new Set([...item.spaces, ...joined])]),
@@ -75,6 +75,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		isUsable(item) ? repository.usesOf(item.id).catch(() => []) : [],
 		user && isUsable(item) ? repository.myDomain().catch(() => null) : null,
 		repository.mentionsOf(item.id),
+		isPeople(item.type) ? null : repository.messageVotes(item.id).catch(() => null),
 	]);
 	if (item.stats && visits != null) item.stats.visits = visits;
 	const items = await repository.getItems([...mentions.map(m => m.itemId), ...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]);
@@ -120,6 +121,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			lang: shown.lang, state: shown.state, from: shown.from, provenance: shown.provenance,
 			text: shown.fields.text, original: shown.original?.text ?? null,
 			names: references([shown.fields.text, shown.original?.text ?? ""]),
+			votes: votes?.get(message.id),
 			reported: reported.has(message.id), isMine: message.by === user?.id,
 			editableText: message.by === user?.id ? message.text.original.text : null,
 		};

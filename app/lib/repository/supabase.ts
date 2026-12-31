@@ -9,7 +9,7 @@ import { parsePastedUrl } from "../domain/urls";
 import { isMessageKey, type MessageKey } from "../i18n/messages";
 import {
 	CARD_COLUMNS, cardRows, directRows, spaceRows, foundRows, LINK_COLUMNS, linkRows, MESSAGE_COLUMNS,
-	changeRows, messageRows, PROFILE_COLUMNS, profileRows, REVISION_COLUMNS, revisionRows, useRows,
+	changeRows, messageRows, messageVote, messageVoteRows, PROFILE_COLUMNS, profileRows, REVISION_COLUMNS, revisionRows, useRows,
 } from "./supabase-rows";
 import { type DraftRow, matches, type Repository } from "./types";
 
@@ -278,6 +278,17 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			const answer = await client.from("messages").select(MESSAGE_COLUMNS)
 				.eq("item_id", itemId).order("created_at").order("id");
 			return messageRows.parse(check(answer));
+		},
+
+		async messageVotes(page) {
+			const rows = messageVoteRows.parse(check(await client.rpc("message_votes", { page })));
+			return new Map(rows.map(({ message_id, total, mine }) => [message_id, { total, mine }]));
+		},
+
+		async voteMessage(target, enabled) {
+			requireUser();
+			if (!UUID.test(target)) throw new DomainError("error.message.unknown");
+			return messageVote.parse(check(await client.rpc("vote_message", { target, enabled }).single()));
 		},
 
 		async historyOf(itemId) {

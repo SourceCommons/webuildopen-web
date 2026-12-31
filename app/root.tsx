@@ -7,14 +7,13 @@ import { SearchForm } from "./components/search-form";
 import { CsrfField, useLang, usePageInfo, useShell, useTexts, WebLink } from "./components/shell";
 import { picturePath } from "./lib/domain/drawings";
 import { LIMITS } from "./lib/domain/limits";
-import { FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "./lib/http/security";
+import { COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "./lib/http/security";
 import { langFromPath, draftsPath, messagesPath, pagePath, homePath, itemPath, SOURCE_CODE } from "./lib/i18n/paths";
 import { visitorLang } from "./lib/http/lang";
 import { getServices } from "./lib/services.server";
 import { isEmptyDemoState } from "./lib/session/demo-state";
 import { alternateOf, HOME_ALTERNATES, structuredData } from "./lib/views/page";
 import font from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url";
-import copy from "./components/copy.js?raw";
 import drafts from "./components/drafts.js?raw";
 import live from "./components/live.js?raw";
 import stylesheet from "./styles.css?url";
@@ -295,7 +294,7 @@ export function Layout({ children }: { children: ReactNode }) {
 						pick: t("mention.pick"), none: t("link.none"), retry: t("link.retry"), long: t("mention.long"), hint: t("mention.hint"),
 					})} />
 				)}
-				<script dangerouslySetInnerHTML={{ __html: copy }} />
+				<script src="/copy.js" integrity={COPY_INTEGRITY} defer />
 				{shell?.audience && <Audience />}
 				{shell?.user && <script dangerouslySetInnerHTML={{ __html: live }} />}
 			</body>

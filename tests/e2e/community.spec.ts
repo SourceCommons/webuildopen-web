@@ -15,7 +15,9 @@ test("membership appears on the profile without a directory on the community pag
 	await expect(page.locator(".menu").getByRole("link", { name: "Personnes" })).toHaveCount(0);
 	expect((await new AxeBuilder({ page }).analyze()).violations.map((violation) => violation.id)).toEqual([]);
 	await page.goto("/fr/communautes");
-	await expect(page.getByText(/^1 membre, /)).toBeVisible();
+	const community = page.locator(".communities-list > li").filter({ has: page.getByRole("link", { name: "genealogy", exact: true }) });
+	await expect(community).toBeVisible();
+	await expect(community).not.toContainText(/1 membre/);
 	await page.goto("/fr/ruth");
 	await expect(page.getByRole("table").getByRole("link", { name: "genealogy" })).toBeVisible();
 	await page.goto("/genealogy");

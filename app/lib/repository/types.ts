@@ -1,7 +1,7 @@
 import type { AgentDraft, DraftContent } from "../http/agent-drafts";
 import type { Invitation, TeamMember, TeamChange } from "../domain/team";
 import type {
-	Space, Item, ItemCard, ItemFields, ItemType, Lang, Link, LinkOrigin, Message, Profile, ResourceType, Reaction,
+	Space, Item, ItemCard, ItemFields, ItemType, Lang, Link, LinkOrigin, Message, MessageVotes, Profile, ResourceType, Reaction,
 	Revision, Use, Verb, WritingLang,
 } from "../domain/types";
 
@@ -120,6 +120,8 @@ export interface Repository {
 	linksOf(ids: string[]): Promise<Link[]>;
 	/** Oldest first. */
 	messagesOf(itemId: string): Promise<Message[]>;
+	messageVotes(itemId: string): Promise<Map<string, MessageVotes>>;
+	voteMessage(messageId: string, enabled: boolean): Promise<MessageVotes>;
 	/** Most recent first. */
 	historyOf(itemId: string): Promise<Revision[]>;
 	/** Most recent first. */

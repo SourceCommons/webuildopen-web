@@ -1,4 +1,5 @@
-import { EMPTY_STATS, isPeople, REACTIONS } from "~/lib/domain/types";
+import type { ReactNode } from "react";
+import { EMPTY_STATS, isPeople, type MessageVotes, type Reaction, REACTIONS } from "~/lib/domain/types";
 import { pagePath } from "~/lib/i18n/paths";
 import type { ItemRef } from "~/lib/views/present";
 import { Share } from "./share";
@@ -6,6 +7,52 @@ import { CsrfField, useShell, useTexts } from "./shell";
 
 /** The drawing of a reaction, filled once it is one's own. live.js follows the same names. */
 const drawing = (name: string, mine: boolean) => `/reactions/${name}${mine ? "-on" : ""}.svg`;
+
+function ReactionForm({ id, next, label, target, value, children }: {
+	id: string; next: string; label?: string; target: "item" | "message"; value: string; children: ReactNode;
+}) {
+	const { t } = useTexts();
+	if (!useShell()?.user) return <div className="feedback" id={id} role={label ? "group" : undefined} aria-label={label}>{children}</div>;
+	return (
+		<form id={id} className="feedback" method="post" action="/actions/react" aria-label={label} data-error={t("reaction.failed")}>
+			<CsrfField />
+			<input type="hidden" name={target} value={value} />
+			<input type="hidden" name="next" value={next} />
+			{children}
+			<span role="status" />
+		</form>
+	);
+}
+
+function Choice({ choice, selected, total, name, next, width, height = width }: {
+	choice: Reaction | "up"; selected: boolean; total: number; name: string; next: string; width: number; height?: number;
+}) {
+	const { lang, t } = useTexts();
+	const key = choice === "up" ? "like" : choice;
+	const content = <>
+		<img src={drawing(choice, selected)} width={width} height={height} alt={name} />
+		<b>{total || ""}</b>
+	</>;
+	return useShell()?.user ? (
+		<button name="choice" value={selected ? "remove" : key}
+			data-choice={key} aria-pressed={selected} title={choice === "up" ? name : undefined}>{content}</button>
+	) : (
+		<a data-choice={key} title={t("reaction.sign_in", { name })}
+			href={pagePath(lang, "signIn", { next })}>{content}</a>
+	);
+}
+
+export function CommentUp({ message, votes }: { message: string; votes: MessageVotes }) {
+	const { t } = useTexts();
+	const id = `comment-up-${message}`;
+	const next = `${useShell()?.here ?? "/"}#${id}`;
+	const label = t("reaction.comment");
+	return (
+		<ReactionForm id={id} next={next} target="message" value={message}>
+			<Choice choice="up" selected={votes.mine} total={votes.total} width={23} height={19} name={label} next={next} />
+		</ReactionForm>
+	);
+}
 
 export function Feedback({ item, detail = false, views = detail, manage = false }: {
 	item: ItemRef; detail?: boolean; views?: boolean; manage?: boolean;
@@ -21,24 +68,11 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	const label = t("reaction.group", { title: item.title });
 	const iconSize = detail ? 22 : 20;
 	// A request has one vote. Keep previous reactions counted and removable.
-	const choice = (key: typeof REACTIONS[number], up = false) => {
-		const selected = up ? !!stats.mine : stats.mine === key;
-		const name = t(up ? "reaction.up" : `reaction.${key}`);
-		const content = <>
-			<img src={drawing(up ? "up" : key, selected)} width={up ? 29 : iconSize} height={up ? 24 : iconSize} alt={name} />
-			<b>{(up ? total : stats[key]) || ""}</b>
-		</>;
-		return shell?.user ? (
-			<button key={key} name="choice" value={selected ? "remove" : key}
-				data-choice={key} aria-pressed={selected} title={up ? name : undefined}>{content}</button>
-		) : (
-			<a key={key} data-choice={key} title={t("reaction.sign_in", { name })}
-				href={pagePath(lang, "signIn", { next })}>{content}</a>
-		);
-	};
 	const controls = (
 		<>
-			{item.missing ? choice("like", true) : (
+			{item.missing ? (
+				<Choice choice="up" selected={!!stats.mine} total={total} width={29} height={24} name={t("reaction.up")} next={next} />
+			) : (
 				<details className="reactions">
 					<summary>
 						<span className="total-reactions">
@@ -47,7 +81,10 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 						</span>
 						<span className="close-reactions" aria-label={t("reaction.close")} role="img">×</span>
 					</summary>
-					<div className="choices">{REACTIONS.map(key => choice(key))}</div>
+					<div className="choices">{REACTIONS.map(key => (
+						<Choice key={key} choice={key} selected={stats.mine === key} total={stats[key]} width={iconSize}
+							name={t(`reaction.${key}`)} next={next} />
+					))}</div>
 				</details>
 			)}
 			{views && stats.visits > 0 && (
@@ -63,16 +100,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 			<Share path={item.href} text={t(item.missing ? "share.text.missing" : "share.text.item", { title: item.title })}
 				badge={detail && manage && !profile ? { image: `/images/badge/${lang}/${item.id}`, title: item.title } : undefined}
 				open={detail && shell?.flash === "published"} />
-			{!profile && (shell?.user ? (
-				<form id={id} className="feedback" method="post" action="/actions/react" aria-label={label}
-					data-error={t("reaction.failed")}>
-					<CsrfField />
-					<input type="hidden" name="item" value={item.id} />
-					<input type="hidden" name="next" value={next} />
-					{controls}
-					<span role="status" />
-				</form>
-			) : <div className="feedback" id={id} role="group" aria-label={label}>{controls}</div>)}
+			{!profile && <ReactionForm id={id} next={next} label={label} target="item" value={item.id}>{controls}</ReactionForm>}
 		</div>
 	);
 }
