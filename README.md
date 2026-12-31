@@ -33,6 +33,7 @@ PostgREST: see the top of `tests/supabase/local-supabase.ts`.
 - `app/routes`: one page per file. `app/content`: the texts, in French and in English.
 - `app/lib/services.server.ts`: the only place that chooses between the demo and the real site.
 - `supabase/migrations`: the tables and the access rules.
+- `AGENTS.md`: where to start before changing the site, with or without an AI assistant.
 - `DECISIONS.md`: the choices to respect and the words of the site. Read it before you change anything.
 - `docs/PRODUCTION.md`: the settings of a live site.
 
