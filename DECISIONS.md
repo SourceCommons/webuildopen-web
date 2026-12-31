@@ -97,7 +97,10 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A single field takes the address of a project or a resource.** It suggests, in grey, the repository of the person’s
   latest public commit on GitHub, or else the most recently updated one. Licence and language unfold. When the address
   changes, imported fields follow the new repository. Manual corrections are kept, even after reopening the form.
-- **Agent submissions are private drafts.** Only the receiving superadmin can review, edit, discard or publish them. Editorial notes stay private.
+- **Agent submissions are private drafts.** Only the receiving superadmin can review, edit, decline or publish them.
+  Declining needs a reason. The recipient and their editorial agents use past decisions to avoid repeated suggestions.
+  Reasons, sources and agent notes stay private. A project or resource may show a clear screenshot or visualization
+  from its creator. Omit the image if none is suitable. The reviewer can remove it before publication.
 - **Publishing is direct**, unless a similar page exists: joining it is then offered first.
 - **When editing, the name field stands in for the title.** The "Manage" link at the bottom opens the same tab as the one
   after "History". Depending on rights, it gathers the team, resolving a request and deleting the page with a confirmation.

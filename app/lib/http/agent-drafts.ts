@@ -34,6 +34,7 @@ export interface AgentDraft {
 	revision: string;
 	content: DraftContent | null;
 	review_note?: string | null;
+	image_source?: string | null;
 }
 
 export function draftKind(item: DraftContent) {
@@ -43,12 +44,23 @@ export function draftKind(item: DraftContent) {
 export const agentInput = z.strictObject({
 	...ownerFields,
 	kind: z.enum(["request", "resource", "project"]),
+	image: z.strictObject({
+		source: z.string().refine(url => !!parseHttpsUrl(url)),
+		webp: z.base64().min(28).max(400000).refine(value => {
+			if (value.length > 400000) return false;
+			try {
+				const bytes = atob(value);
+				return bytes.length < 300000 && bytes.startsWith("RIFF") && bytes.slice(8, 12) === "WEBP"
+					&& ["VP8 ", "VP8X", "VP8L"].includes(bytes.slice(12, 16));
+			} catch { return false; }
+		}),
+	}).optional(),
 	title: z.string(), summary: z.string(), lang: z.enum(WRITING_LANGS),
 	type: resourceType.optional(), url: z.string().optional(), license: z.string().optional(),
 	body: z.string().optional(), already: z.string().optional(), todo: z.string().optional(),
 	spaces: z.array(z.string()).max(5).optional(),
 }).refine(input => input.kind === "project" ? !input.type : !!input.type)
-	.refine(input => input.kind !== "request" || (!input.url && !input.license))
+	.refine(input => input.kind !== "request" || (!input.url && !input.license && !input.image))
 	.refine(input => input.kind !== "resource" || !input.todo);
 
 export function readDraft(form: FormData, kind: ReturnType<typeof draftKind>, limits: TextLimits):

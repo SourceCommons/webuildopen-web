@@ -60,6 +60,46 @@ it.each([["project", false], ["api", false], ["data", true]] as const)("publishe
 	await expect(base.as(owner, approve, [id, revision])).rejects.toThrow("error.draft.changed");
 });
 
+const image = { source: "https://example.org/maps.png", webp: "UklGRi4AAABXRUJQVlA4TCEAAAAvz8JZAAdQrIqUuf8BAEX6/58i+p/63//+97///e//SgEA" };
+const reject = "select reject_agent_draft($1, $2, $3)";
+const history = "select title, reason from agent_draft_refusals where id=$1";
+
+it("shows a picture only to the recipient until they approve the exact revision", async () => {
+	await expect(base.as(null, submit, [token, credited("Invalid picture", { image: { ...image, webp: "abcd" } })]))
+		.rejects.toThrow(/draft_image/);
+	await expect(base.as(null, submit, [token, credited("Missing", { image, type: "data", isMissing: true })]))
+		.rejects.toThrow(/draft_image/);
+	const { id } = (await base.as(null, submit, [token, credited("Illustrated", { image })]))[0]!;
+	const { revision } = (await base.as(owner, read, [id]))[0]!;
+	expect(await base.as(other, "select image_webp from agent_drafts where id=$1", [id])).toEqual([]);
+	expect(await base.as(owner, "select image_webp from agent_drafts where id=$1", [id])).toEqual([{ image_webp: image.webp }]);
+	expect(await base.as(null, "select item_image_version($1) as v", [id])).toEqual([{ v: null }]);
+	const page = (await base.as(owner, approve, [id, revision]))[0]!.id;
+	expect(await base.as(null, "select item_image($1,item_image_version($1)) as picture", [page])).toEqual([{ picture: image.webp }]);
+	expect(await base.as(owner, history, [id])).toEqual([]);
+});
+
+it("requires a reason, protects history and never publishes declined work", async () => {
+	const { id } = (await base.as(null, submit, [token, credited("Unwanted", { image })]))[0]!;
+	const old = (await base.as(owner, read, [id]))[0]!.revision;
+	await expect(base.as(owner, "delete from agent_drafts where id=$1", [id])).rejects.toThrow(/permission denied/);
+	const { revision } = (await base.as(owner,
+		"update agent_drafts set image_webp=null,image_source=null where id=$1 returning revision", [id]))[0]!;
+	await expect(base.as(owner, approve, [id, old])).rejects.toThrow("error.draft.changed");
+	await expect(base.as(owner, reject, [id, old, "Stale"])).rejects.toThrow("error.draft.changed");
+	for (const reason of [null, " \n\t ", "x".repeat(1001)]) {
+		await expect(base.as(owner, reject, [id, revision, reason])).rejects.toThrow("error.draft.reason");
+	}
+	await expect(base.as(other, reject, [id, revision, "Wrong inbox"])).rejects.toThrow("error.draft.changed");
+	await base.as(owner, reject, [id, revision, " Already covered "]);
+	expect(await base.as(owner, read, [id])).toEqual([]);
+	expect(await base.as(owner, history, [id])).toEqual([{ title: "Unwanted", reason: "Already covered" }]);
+	expect(await base.as(other, history, [id])).toEqual([]);
+	await expect(base.as(null, history, [id])).rejects.toThrow(/permission denied/);
+	await expect(base.as(owner, approve, [id, revision])).rejects.toThrow("error.draft.changed");
+	expect(await base.as(null, "select 1 from item_texts where title='Unwanted'")).toEqual([]);
+});
+
 it("rolls back a failed publication and respects revocation", async () => {
 	const { id } = (await base.as(null, submit, [token, credited("Broken", { body: "x".repeat(4001) })]))[0]!;
 	const { revision } = (await base.as(owner, read, [id]))[0]!;

@@ -102,16 +102,32 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 				.order("created_at", { ascending: false })) as DraftRow[];
 		},
 		async getDraft(id) {
-			const row = check(await client.from("agent_drafts").select("id,revision,content,review_note").eq("id", id).maybeSingle()) as
-				{ id: string; revision: string; content: unknown; review_note: string | null } | null;
+			const row = check(await client.from("agent_drafts").select("id,revision,content,review_note,image_source").eq("id", id).maybeSingle()) as
+				{ id: string; revision: string; content: unknown; review_note: string | null; image_source: string | null } | null;
 			return row && { ...row, content: draftContent.safeParse(row.content).data ?? null };
 		},
 		async saveDraft(id, revision, content) {
-			const drafts = client.from("agent_drafts");
-			const query = content ? drafts.update({ content, revision: crypto.randomUUID() }) : drafts.delete();
+			const query = client.from("agent_drafts").update({ content });
 			if (!check(await query.eq("id", id).eq("revision", revision).select("id").maybeSingle())) {
 				throw new DomainError("error.draft.changed");
 			}
+		},
+		async draftImage(id, revision) {
+			const row = check(await client.from("agent_drafts").select("image_webp").eq("id", id)
+				.eq("revision", revision).maybeSingle()) as { image_webp: string | null } | null;
+			return row?.image_webp ? Uint8Array.from(atob(row.image_webp), c => c.charCodeAt(0)).buffer : null;
+		},
+		async removeDraftImage(id, revision) {
+			const row = check(await client.from("agent_drafts").update({ image_webp: null, image_source: null })
+				.eq("id", id).eq("revision", revision).select("id").maybeSingle());
+			if (!row) throw new DomainError("error.draft.changed");
+		},
+		async rejectDraft(id, revision, reason) {
+			check(await client.rpc("reject_agent_draft", { target: id, expected: revision, reason }));
+		},
+		async recentRefusals() {
+			return check(await client.from("agent_draft_refusals").select("id,title,rejected_at,reason")
+				.order("rejected_at", { ascending: false }).limit(20)) as { id: string; title: string; rejected_at: string; reason: string }[];
 		},
 		async approveDraft(id, revision) {
 			return requireCard(String(check(await client.rpc("approve_agent_draft", { target: id, expected: revision, maintain: true }))));

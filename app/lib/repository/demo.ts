@@ -224,7 +224,18 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 		async saveDraft(id, revision, content) {
 			if (id !== sampleId || revision !== sample()?.revision) throw new DomainError("error.draft.changed");
-			await session.setDemo({ ...session.demo, agentDraft: content && { revision: crypto.randomUUID(), content } });
+			await session.setDemo({ ...session.demo, agentDraft: { revision: crypto.randomUUID(), content } });
+		},
+		async draftImage() { return null; },
+		async removeDraftImage() { throw new DomainError("error.draft.changed"); },
+		async recentRefusals() {
+			return session.demo.user === "emile" && session.demo.draftRefusal ? [session.demo.draftRefusal] : [];
+		},
+		async rejectDraft(id, revision, reason) {
+			const draft = sample();
+			if (id !== sampleId || !draft || revision !== draft.revision) throw new DomainError("error.draft.changed");
+			await session.setDemo({ ...session.demo, agentDraft: null,
+				draftRefusal: { id, title: draft.content.title, rejected_at: new Date().toISOString(), reason } });
 		},
 		async approveDraft(id, revision) {
 			const draft = sample();

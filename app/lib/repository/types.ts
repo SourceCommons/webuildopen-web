@@ -82,7 +82,11 @@ export interface Repository {
 	setDraftKey(hash: string | null): Promise<void>;
 	listDrafts(): Promise<DraftRow[]>;
 	getDraft(id: string): Promise<AgentDraft | null>;
-	saveDraft(id: string, revision: string, content: DraftContent | null): Promise<void>;
+	saveDraft(id: string, revision: string, content: DraftContent): Promise<void>;
+	draftImage(id: string, revision: string): Promise<ArrayBuffer | null>;
+	removeDraftImage(id: string, revision: string): Promise<void>;
+	rejectDraft(id: string, revision: string, reason: string): Promise<void>;
+	recentRefusals(): Promise<{ id: string; title: string; rejected_at: string; reason: string }[]>;
 	approveDraft(id: string, revision: string): Promise<ItemCard>;
 	team(page: string): Promise<TeamMember[]>;
 	changeTeam(page: string, change: TeamChange): Promise<void>;

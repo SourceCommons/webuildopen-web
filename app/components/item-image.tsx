@@ -4,9 +4,9 @@ import type { FormError } from "~/lib/http/forms";
 import { ErrorText } from "./forms";
 import { useTexts } from "./shell";
 
-export function ItemImage({ id, version, title }: { id: string; version: string; title: string }) {
+export function ItemImage({ id, version, title, draft }: { id: string; version: string; title: string; draft?: boolean }) {
 	const { t } = useTexts();
-	const src = `/images/${id}/${version}`;
+	const src = draft ? `/images/drafts/${id}/${version}` : `/images/${id}/${version}`;
 	return (
 		<a className="item-image" href={src} data-close={t("image.close")}>
 			<img src={src} alt={t("image.open", { title })} />
