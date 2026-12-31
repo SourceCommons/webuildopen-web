@@ -45,7 +45,7 @@ export function EditMessage({ id, text, from, limit, failed }: {
 				<CsrfField />
 				<input type="hidden" name="intent" value="revise" />
 				<input type="hidden" name="message" value={id} />
-				<Field id={`edit-${id}`} name="text" label={t("discussion.revision")} rows={4} maxLength={limit}
+				<Field id={`edit-${id}`} mentions name="text" label={t("discussion.revision")} rows={4} maxLength={limit}
 					required error={error?.errors.text} defaultValue={error?.values.text ?? text} />
 				<LanguageField id={`language-${id}`} value={error?.values.lang ?? (from === "fr" || from === "en" ? "auto" : from)} />
 				<button>{t("discussion.save")}</button>
@@ -155,7 +155,7 @@ export function Discussion({
 					<CsrfField />
 					<input type="hidden" name="intent" value="reply" />
 					<Field
-						id="reply-text" name="text" label={t("discussion.label")} hint={t("discussion.hint")}
+						id="reply-text" mentions name="text" label={t("discussion.label")} hint={t("discussion.hint")}
 						rows={4} maxLength={limit} required error={failed?.errors.text} defaultValue={initial}
 					/>
 					<details className="more" open={Boolean(failed?.values.lang && failed.values.lang !== "auto" && failed.values.lang !== lang)}>

@@ -9,6 +9,7 @@ import { fold, slugify } from "../domain/text";
 import { type Item, type ItemCard, otherLang, LANGS, EMPTY_STATS, type Revision, isPeople, isUsable, type WritingLang } from "../domain/types";
 import type { DemoAccount, DemoState } from "../session/demo-state";
 import type { Session } from "../session/session";
+import { namesIn } from "../views/rich-text";
 import { localize } from "../views/present";
 import { translateFields, type Translator } from "../translator/types";
 import { buildGraph, type Graph } from "./demo-graph";
@@ -382,6 +383,48 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			);
 		},
 
+		async mentionSuggestions(query) {
+			const wanted = fold(query);
+			const rank = (item: Item) => Math.min(...allFields(item).map(({ title }) => {
+				const name = fold(title);
+				return name === wanted ? 0 : name.startsWith(wanted) ? 1 : name.includes(wanted) ? 2 : 3;
+			}));
+			return cards(await load()).filter(item => rank(item) < 3)
+				.toSorted((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
+		},
+
+		async mentionedPages(handles) {
+			const graph = await load();
+			const bySlug = new Map(graph.redirects.fr);
+			for (const item of graph.items.values()) bySlug.set(item.slugs.fr, item.id);
+			const found = new Map<string, ItemCard>();
+			for (const handle of handles) {
+				const item = graph.items.get(bySlug.get(handle) ?? "");
+				if (item) found.set(handle, card(graph, item));
+			}
+			return found;
+		},
+
+		async mentionsOf(target) {
+			const graph = await load();
+			const handles = new Set(["@" + requireItem(graph, target).slugs.fr]);
+			for (const [slug, id] of graph.redirects.fr) if (id === target) handles.add("@" + slug);
+			const includesMention = (texts: string[]) => namesIn(texts).some(name => handles.has(fold(name)));
+			const pages = [...graph.items.values()].filter(item => item.id !== target && includesMention(
+				allFields(item).flatMap(f => [f.title, f.summary, f.body, f.already, f.todo]),
+			)).toSorted((a, b) => b.createdAt.localeCompare(a.createdAt));
+			const discussions = new Map<string, string>();
+			for (const message of graph.messages.toReversed()) {
+				if (!discussions.has(message.itemId) && includesMention([message.text.original.text])) {
+					discussions.set(message.itemId, message.id);
+				}
+			}
+			return [
+				...pages.map(item => ({ itemId: item.id, messageId: null })),
+				...[...discussions].map(([itemId, messageId]) => ({ itemId, messageId })),
+			];
+		},
+
 		async linksOf(ids) {
 			const graph = await load();
 			return graph.links.filter((link) => (ids.includes(link.from) || ids.includes(link.to))
@@ -565,19 +608,26 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			return card(next, requireItem(next, itemId));
 		},
 
-		async editAddress(itemId, { url, license }) {
+		async editAddress(itemId, { url, license, type }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
 			if (!maintains(graph, itemId)) throw new DomainError("error.edit.not_yours");
-			if (item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
+			if (type && type !== item.type) {
+				if (!isUsable(item)) throw new DomainError("error.type");
+				if (type !== "project" && !url) throw new DomainError("error.edit.resource_url");
+				if (type !== "project" && graph.links.some(link => link.from === itemId && link.verb === "needs")) {
+					throw new DomainError("error.edit.needs");
+				}
+			}
+			if ((!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
 			const state = session.demo;
 			checkEditCount(state);
 			await save({
 				...state,
 				addresses: [
 					...state.addresses,
-					{ item: itemId, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
+					{ item: itemId, type, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
 				],
 			});
 		},

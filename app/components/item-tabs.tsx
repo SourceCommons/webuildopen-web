@@ -1,6 +1,7 @@
 import type { ItemRef } from "~/lib/views/present";
 import { useShell, useTexts } from "./shell";
-import { Tags, Verified } from "./items";
+import type { Segment } from "~/lib/views/rich-text";
+import { Tags, Verified, RichText } from "./items";
 import { pagePath } from "~/lib/i18n/paths";
 
 export interface TabsData {
@@ -52,12 +53,12 @@ export function ItemTabs({ tabs, current }: { tabs: TabsData; current: "page" | 
 }
 
 /** The page's title with its tags, and the picture of a person. */
-export function ItemHeading({ item, picture }: { item: ItemRef; picture?: string | null }) {
+export function ItemHeading({ item, picture, heading }: { item: ItemRef; heading?: Segment[] | null; picture?: string | null }) {
 	return (
 		<h1 className={picture ? "with-picture" : undefined}>
 			{picture && <img src={picture} alt="" width="96" height="96" />}
 			<span className={item.missing ? "tone-missing" : undefined} lang={item.titleLang ?? undefined}>
-				{item.title}{item.verified && <Verified />}
+				{heading ? <RichText segments={heading} tags={false} /> : item.title}{item.verified && <Verified />}
 			</span>
 			<Tags type={item.type} missing={item.missing} />
 		</h1>

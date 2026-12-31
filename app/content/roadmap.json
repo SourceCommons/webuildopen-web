@@ -2,6 +2,17 @@
 	{
 		"state": "online",
 		"fr": {
+			"title": "Des mentions avec @",
+			"text": "Dans une fiche, un commentaire ou un avis, tapez @ pour choisir une personne ou une page. Sa fiche indique où on la cite et dans quelles discussions on en parle."
+		},
+		"en": {
+			"title": "Mentions with @",
+			"text": "Type @ in a page, comment or review to choose a person or a page. Their page shows where they are mentioned and links to the discussions."
+		}
+	},
+	{
+		"state": "online",
+		"fr": {
 			"title": "Des mesures de base",
 			"text": "Chaque projet, demande ou ressource montre ses vues, ses réactions, les projets qui l’utilisent et ceux qui en ont besoin. Pour un dépôt GitHub, la fiche ajoute les étoiles et le dernier commit."
 		},

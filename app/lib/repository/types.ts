@@ -108,6 +108,10 @@ export interface Repository {
 	similarItems(title: string, filter: ItemFilter): Promise<ItemCard[]>;
 	/** The items whose title is exactly this one, in any language. */
 	itemsByTitle(titles: string[]): Promise<ItemCard[]>;
+	mentionSuggestions(query: string): Promise<ItemCard[]>;
+	mentionedPages(handles: string[]): Promise<Map<string, ItemCard>>;
+	/** One reference per page or discussion, newest first. */
+	mentionsOf(target: string): Promise<{ itemId: string; messageId: string | null }[]>;
 	/** Every link that starts from or leads to one of these items. */
 	linksOf(ids: string[]): Promise<Link[]>;
 	/** Oldest first. */
@@ -153,8 +157,8 @@ export interface Repository {
 		save(item: string, previous: string | null, image: ArrayBuffer | null): Promise<void>;
 	};
 	editText(itemId: string, lang: Lang, fields: Partial<ItemFields>): Promise<ItemCard>;
-	/** Changes the external address and the licence. Only for its maintainers. */
-	editAddress(itemId: string, address: { url: string | null; license: string | null }): Promise<void>;
+	/** Changes the type, external address and licence together. Only for its maintainers. */
+	editAddress(itemId: string, address: { url: string | null; license: string | null; type?: ResourceType | "project" }): Promise<void>;
 	/** Everything a person says about themselves, in one go. */
 	saveProfile(lang: Lang, profile: ProfileFields): Promise<ItemCard>;
 	/** Shows a photo they sent, already made small. Null brings back the photo of their account. */

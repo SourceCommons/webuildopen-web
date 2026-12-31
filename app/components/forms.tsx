@@ -26,6 +26,7 @@ export function ErrorText({ error, id }: { error: FormError | null | undefined; 
 }
 
 interface FieldProps {
+	mentions?: boolean;
 	id: string;
 	name: string;
 	label: ReactNode;
@@ -44,13 +45,14 @@ interface FieldProps {
 }
 
 /** A label, an optional hint, the field, and its error in full words. */
-export function Field({ id, label, hint, error, rows, type = "text", ...input }: FieldProps) {
+export function Field({ mentions, id, label, hint, error, rows, type = "text", ...input }: FieldProps) {
 	const count = id === "summary" && input.maxLength;
 	const described = [count && "summary-count", hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 	const shared = {
 		id,
 		"data-markdown": (rows && rows > 1) || input.name === "summary" ? "" : undefined,
 		...input,
+		"data-mentions": mentions || ["title", "summary", "body", "already", "todo"].includes(input.name) ? "" : undefined,
 		// The page comes back on the first field to correct.
 		autoFocus: error !== undefined || input.autoFocus,
 		"aria-describedby": described || undefined,

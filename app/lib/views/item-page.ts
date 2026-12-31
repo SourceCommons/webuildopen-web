@@ -3,6 +3,7 @@ import { data, redirect } from "react-router";
 import { mayDelete, mayEdit } from "../domain/edits";
 import type { TabsData } from "~/components/item-tabs";
 import { repositoryPath } from "../domain/mentions";
+import { fold } from "../domain/text";
 import { allFields } from "../domain/search";
 import { isPeople, isResource, isUsable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
@@ -74,14 +75,20 @@ export function itemCrumbs(lang: Lang, item: Item, tabLabel?: MessageKey): Crumb
 	];
 }
 
-/** Looks up every page named between [[brackets]] in these texts. */
+/** Looks up @handles and [[page names]] in these texts. */
 export async function lookupNames(repository: Repository, lang: Lang, texts: string[]): Promise<NameLookup> {
 	const names = namesIn(texts);
 	if (names.length === 0) return () => undefined;
-	const items = await repository.itemsByTitle(names);
-	return lookupIn(
-		items.flatMap((item) => allFields(item).map((fields) => [fields.title, itemRef(lang, item)] as const)),
-	);
+	const handles = names.filter(name => name.startsWith("@")).map(name => fold(name.slice(1)));
+	const titles = names.filter(name => !name.startsWith("@"));
+	const [items, mentioned] = await Promise.all([
+		titles.length ? repository.itemsByTitle(titles) : [],
+		handles.length ? repository.mentionedPages(handles) : [],
+	]);
+	return lookupIn([
+		...items.flatMap(item => allFields(item).map(fields => [fields.title, itemRef(lang, item)] as const)),
+		...[...mentioned].map(([handle, item]) => ["@" + handle, itemRef(lang, item)] as const),
+	]);
 }
 
 /** A profile without a word or a page says nothing to someone who searches. */

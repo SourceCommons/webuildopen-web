@@ -10,7 +10,7 @@ import { DRAWINGS, drawingLabel, drawingPath, drawingSeries, photoPath, pictureP
 import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/edits";
 import { DomainError } from "~/lib/domain/errors";
 import { guessLang, slugify } from "~/lib/domain/text";
-import { acceptsImage, isPeople, type ItemCard, type ItemFields } from "~/lib/domain/types";
+import { acceptsImage, isPeople, isUsable, RESOURCE_TYPES, type ItemCard, type ItemFields } from "~/lib/domain/types";
 import {
 	address, attempt, checkRate, type FormErrors, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, spaceNames, typedValues,
 } from "~/lib/http/forms";
@@ -52,7 +52,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const title = isMe ? t(lang, "profile.title") : t(lang, "edit.title", { title: itemRef(lang, item).title });
 	// Only the people who look after an item change its address.
 	const about = maintained.some((one) => one.id === item.id) && !item.isMissing
-		? { url: item.url ?? "", license: item.license ?? "" }
+		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { type: item.type }) }
 		: null;
 	const spaces = !isMe && ((isOpen && item.createdBy === user.id) || maintained.some((one) => one.id === item.id))
 		? {
@@ -177,6 +177,16 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const fields: Partial<ItemFields> = Object.fromEntries(names.filter((name) => touched(name)).map((name) => [name, typed[name]]));
 	const url = touched("url") ? typed.url : item.url;
 	const license = touched("license") ? typed.license || null : item.license;
+	const selected = form.has("type") && touched("type") ? form.get("type") : undefined;
+	const choice = z.enum(["project", ...RESOURCE_TYPES]).optional().safeParse(selected);
+	if (!choice.success || (selected && !isUsable(item))) return refuse({ type: { key: "error.type" } });
+	const type = choice.data === item.type ? undefined : choice.data;
+	if (type && type !== "project") {
+		if (!url) return refuse({ url: { key: "error.edit.resource_url" } });
+		if ((await repository.linksOf([item.id])).some(link => link.from === item.id && link.verb === "needs")) {
+			return refuse({ type: { key: "error.edit.needs" } });
+		}
+	}
 
 	// The text goes last, since a new name may change the address of the page.
 	const changes: { save: () => Promise<ItemCard | void>; shown: Record<string, string> }[] = [];
@@ -197,10 +207,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	if (choosesSpaces && touched("spaces", slugs(spaces)) && slugs(spaces) !== slugs((await repository.spaces(item.spaces)).map((one) => one.names[lang]))) {
 		changes.push({ save: () => repository.setSpaces(item.id, spaces, lang), shown: { spaces: slugs(spaces) } });
 	}
-	if (form.has("url") && (url !== item.url || license !== item.license)) {
+	if (type || (form.has("url") && (url !== item.url || license !== item.license))) {
 		changes.push({
-			save: () => repository.editAddress(item.id, { url, license }),
-			shown: { url: String(form.get("url") ?? ""), license: String(form.get("license") ?? "") },
+			save: () => repository.editAddress(item.id, { url, license, type }),
+			shown: { ...(type && { type }), url: String(form.get("url") ?? ""), license: String(form.get("license") ?? "") },
 		});
 	}
 	if (Object.keys(fields).length > 0) {
@@ -299,6 +309,20 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						lang={textLang === lang ? undefined : textLang} />
 				) : <>
 					{field("title", limits.title, 1)}
+					{current?.type && <div className="field">
+						<label htmlFor="type">{t("edit.type")}</label>
+						<select id="type" name="type" defaultValue={failed?.values.type ?? current.type}
+							aria-invalid={failed?.errors.type ? true : undefined} aria-describedby="type-info">
+							<option value="project">{t("type.project")}</option>
+							<optgroup label={t("nav.resources")}>
+								{RESOURCE_TYPES.map(type => <option value={type} key={type}>{t("edit.resource", { type: t(`type.${type}`) })}</option>)}
+							</optgroup>
+						</select>
+						<div id="type-info">
+							<ErrorText error={failed?.errors.type} />
+							{loaderData.mine.some(link => link.id.startsWith("needs:")) && <a className="hint" href="#links">{t("edit.needs")}</a>}
+						</div>
+					</div>}
 					{loaderData.canIllustrate && <ImageField current={loaderData.image} error={failed?.errors.image} reselect={failed?.reselect} />}
 					{field("summary", limits.summary, 3)}
 					{field("body", limits.body, 6)}
@@ -308,7 +332,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 				{current && (
 					<>
 						<Field
-							id="url" name="url" type="url" label={t("add.project.url")}
+							id="url" name="url" type="url" label={t(current.type ? "form.address" : "add.project.url")} hint={current.type ? t("edit.address_hint") : undefined}
 							maxLength={limits.url} error={failed?.errors.url} defaultValue={failed?.values.url ?? current.url}
 						/>
 						<Field

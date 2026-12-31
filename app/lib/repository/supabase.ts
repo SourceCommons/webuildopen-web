@@ -218,6 +218,26 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return titles.length > 0 ? cardsFrom("items_titled", { titles }) : [];
 		},
 
+		mentionSuggestions(query) {
+			return cardsFrom("mention_suggestions", { query });
+		},
+
+		async mentionedPages(handles) {
+			const rows = check(await client.rpc("mentioned_pages", { handles })) as { handle: string; item_id: string }[];
+			const items = await this.getItems(rows.map(row => row.item_id));
+			const found = new Map<string, ItemCard>();
+			for (const row of rows) {
+				const item = items.get(row.item_id);
+				if (item) found.set(row.handle, item);
+			}
+			return found;
+		},
+
+		async mentionsOf(target) {
+			const rows = check(await client.rpc("mentions_of", { target })) as { item_id: string; message_id: string | null }[];
+			return rows.map(row => ({ itemId: row.item_id, messageId: row.message_id }));
+		},
+
 		async linksOf(ids) {
 			const links = await inBatches(ids, async (batch) => {
 				const list = `(${batch.join(",")})`;
@@ -398,12 +418,12 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return requireCard(itemId);
 		},
 
-		async editAddress(itemId, { url, license }) {
+		async editAddress(itemId, { url, license, type }) {
 			requireUser();
 			const item = await requireCard(itemId);
-			if (item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
+			if ((!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
 			// Someone else's item is out of reach: nothing is changed, nothing comes back.
-			const answer = await client.from("items").update({ url, license }).eq("id", itemId).select("id");
+			const answer = await client.from("items").update({ url, license, type }).eq("id", itemId).select("id");
 			if ((check(answer) as unknown[]).length === 0) throw new DomainError("error.edit.not_yours");
 		},
 

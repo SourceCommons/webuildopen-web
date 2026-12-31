@@ -179,8 +179,8 @@ describe("requests", () => {
 		expect(policy).toContain("default-src 'none'");
 		expect(policy).not.toMatch(/unsafe/);
 		expect(policy.split("; ").find(part => part.startsWith("script-src"))).toBe(
-			"script-src " + ["copy", "live", "audience", "editor", "paste", "relations", "drafts", "format"].map((name) =>
-				`'sha256-${createHash("sha256").update(readFileSync(name === "format" ? "public/format.js" : `app/components/${name}.js`)).digest("base64")}'`,
+			"script-src " + ["copy", "live", "audience", "editor", "paste", "relations", "drafts", "format", "mentions"].map((name) =>
+				`'sha256-${createHash("sha256").update(readFileSync(["format", "mentions"].includes(name) ? `public/${name}.js` : `app/components/${name}.js`)).digest("base64")}'`,
 			).join(" "),
 		);
 	});

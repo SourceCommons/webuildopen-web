@@ -1,4 +1,4 @@
-import { FORMAT_INTEGRITY } from "../../app/lib/http/security";
+import { FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -100,8 +100,8 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 		const html = await response.text();
 		const allowed = ["copy", "drafts", ...(path.includes("/ajouter") || path.includes("/add?") || path.endsWith("/registres-anciens-transcrits") ? ["editor"] : [])];
 		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html);
-		const withoutFormatting = remaining.replace(/<script src="\/format.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/, (_, integrity) => {
-			expect(integrity).toBe(FORMAT_INTEGRITY);
+		const withoutFormatting = remaining.replace(/<script src="\/(format|mentions)\.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/g, (_, name, integrity) => {
+			expect(integrity).toBe(name === "format" ? FORMAT_INTEGRITY : MENTIONS_INTEGRITY);
 			return "";
 		});
 		expect(withoutFormatting.replace(/<script type="application\/ld\+json">.*?<\/script>/gs, ""), path).not.toMatch(/<script|onclick=|style="/);

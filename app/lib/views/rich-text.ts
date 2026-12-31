@@ -2,7 +2,7 @@ import { fold } from "../domain/text";
 import type { ItemRef } from "./present";
 
 /**
- * Recognise https addresses and [[page names]] in plain messages and in the
+ * Recognise @mentions, https addresses and [[page names]] in plain messages and in the
  * text fragments of a Markdown document.
  */
 type RawSegment =
@@ -20,7 +20,7 @@ export function withoutBrackets(text: string): string {
 	return text.replace(/\[\[([^\]]+)\]\]/gu, "$1");
 }
 
-const LINK = /\[\[([^[\]\n]{1,100})\]\]|https:\/\/[^\s<>"'«»()[\]{}]+/gu;
+const LINK = /\x60[^\x60]*\x60|(?<![\p{L}\p{N}_/@.-])@[\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)*(?![\p{L}\p{N}_@-])|\[\[([^[\]\n]{1,100})\]\]|https:\/\/[^\s<>"'«»()[\]{}]+/gu;
 
 function parse(text: string): RawSegment[] {
 	const segments: RawSegment[] = [];
@@ -31,6 +31,14 @@ function parse(text: string): RawSegment[] {
 	for (const match of text.matchAll(LINK)) {
 		addText(text.slice(last, match.index));
 		last = match.index + match[0].length;
+		if (match[0].startsWith("\x60")) {
+			addText(match[0]);
+			continue;
+		}
+		if (match[0].startsWith("@")) {
+			segments.push({ kind: "name", name: match[0] });
+			continue;
+		}
 		if (match[1] !== undefined) {
 			segments.push({ kind: "name", name: match[1].trim() });
 			continue;
@@ -63,7 +71,7 @@ export function resolve(text: string, lookup: NameLookup): Segment[] {
 	return parse(text).map((part): Segment => {
 		if (part.kind !== "name") return part;
 		const ref = lookup(part.name);
-		return ref ? { kind: "item", label: part.name, ref } : { kind: "text", text: part.name };
+		return ref ? { kind: "item", label: part.name.startsWith("@") ? "@" + ref.title : part.name, ref } : { kind: "text", text: part.name };
 	});
 }
 
