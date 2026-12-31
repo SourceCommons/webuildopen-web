@@ -151,15 +151,15 @@ export const revisionRows = z.array(
 
 export const spaceRows = z.array(
 	z.object({
-		id: z.string(), uses: z.number(), members: z.number(),
+		id: z.string(), uses: z.number(), members: z.number(), can_delete: z.boolean().optional(),
 		texts: z.array(z.object({ lang: z.enum(LANGS), slug: z.string(), name: z.string(), summary: z.string().nullable() })),
-	}).transform(({ id, uses, members, texts }): Space => {
+	}).transform(({ id, uses, members, texts, can_delete }): Space => {
 		const text = (site: Lang) => texts.find((one) => one.lang === site);
 		// A community is known by the name its first page gave it, in every language, like its
 		// address. "citybuilders" stays "citybuilders", even next to a French text.
 		const own = texts.find(({ name }) => slugify(name) === id)?.name ?? id;
 		return {
-			id, uses, members,
+			id, uses, members, canDelete: can_delete,
 			slugs: { fr: text("fr")?.slug ?? id, en: text("en")?.slug ?? id },
 			names: { fr: own, en: own }, aliases: texts.map(({ name }) => name),
 			summaries: { fr: text("fr")?.summary ?? undefined, en: text("en")?.summary ?? undefined },

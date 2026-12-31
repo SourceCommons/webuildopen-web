@@ -12,7 +12,7 @@ import { socialProfile } from "~/lib/domain/team";
 import { parseHttpsUrl } from "~/lib/domain/urls";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts";
-import { attempt, checkRate, joinPickedSpaces, readForm, typedValues, type FormErrors } from "~/lib/http/forms";
+import { attempt, checkRate, joinPickedSpaces, parseForm, readForm, spaceNames, typedValues, type FormErrors } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { formatDate, languageName, t } from "~/lib/i18n/messages";
 import { bothLangs, draftsPath, itemPath } from "~/lib/i18n/paths";
@@ -20,7 +20,7 @@ import { getServices, type Services } from "~/lib/services.server";
 import { findLookAlikes } from "~/lib/views/addition";
 import { lookupNames } from "~/lib/views/item-page";
 import { pageInfo } from "~/lib/views/page";
-import { fieldKey } from "~/lib/views/present";
+import { fieldKey, itemRef } from "~/lib/views/present";
 import { namesIn } from "~/lib/views/rich-text";
 import type { Route } from "./+types/drafts";
 
@@ -42,21 +42,23 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const content = draft?.content;
 	const texts = content ? [content.body, content.summary, content.already, content.todo] : [];
-	const [rows, lookup, similar, spaces, refusals] = await Promise.all([
+	const [rows, lookup, similar, spaces, refusals, projects] = await Promise.all([
 		draft ? [] : repository.listDrafts(),
 		lookupNames(repository, lang, texts),
 		content && !edit ? findLookAlikes(repository, lang, {
 			kind: content.isMissing ? "missing" : content.type === "project" ? "project" : "resource",
 			title: content.title, url: content.url,
 		}) : null,
-		content ? repository.spaces() : [],
+		repository.spaces(),
 		draft ? [] : repository.recentRefusals(),
+		draft ? [] : repository.unassignedProjects(),
 	]);
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "drafts.title"), description: t(lang, "drafts.private"), noindex: true,
 			alternates: bothLangs(other => draftsPath(other, draft?.id, edit)),
 		}),
+		projects: projects.map(project => itemRef(lang, project)),
 		inbox, rows, refusals, draft, edit, limits, live: config.mode === "supabase",
 		names: namesIn(texts).flatMap(name => {
 			const ref = lookup(name);
@@ -83,6 +85,21 @@ export async function action({ request, context }: Route.ActionArgs) {
 	joinPickedSpaces(form);
 	const intent = form.get("intent");
 	const fail = (errors: FormErrors) => data({ errors, values: typedValues(form), key: null }, { status: 400 });
+	if (!draft && intent === "assign") {
+		const parsed = parseForm(z.object({
+			project: z.string().min(1, "error.choice"),
+			spaces: spaceNames.refine(names => names.length > 0, "error.spaces.required"),
+		}), form);
+		if (parsed.errors) return fail(parsed.errors);
+		const { project, spaces } = parsed.value;
+		const result = await attempt(async () => {
+			await checkRate(services, "edit");
+			await repository.assignProject(project, spaces, lang);
+		});
+		if (result.error) return fail({ form: result.error });
+		session.setFlash("project_assigned");
+		return redirect(draftsPath(lang) + "#projects", 303);
+	}
 	if (!draft && services.config.mode === "supabase") {
 		if (intent === "generate" && !inbox.accepting) {
 			const key = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -215,6 +232,28 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 			{row.image_source && <img className="draft-thumb" loading="lazy" width="128" height="72" alt=""
 				src={`/images/drafts/${row.id}/${row.revision}`} />}
 		</li>)}</ul> : <p className="empty">{t("drafts.empty")}</p>}
+		<section id="projects" aria-labelledby="projects-title">
+			<h2 id="projects-title">{t("drafts.projects")} <span className="meta">({loaderData.projects.length})</span></h2>
+			<ErrorText error={actionData?.errors.form} />
+			{loaderData.projects.length > 0 && <form method="post" className="stack wide">
+				<CsrfField />
+				<fieldset aria-labelledby="projects-title">
+					<ErrorText error={actionData?.errors.project} />
+					{loaderData.projects.map(project => <div className="row" key={project.id}>
+						<label className="choice">
+							<input type="radio" name="project" value={project.id} required defaultChecked={actionData?.values?.project === project.id} />
+							<span lang={project.titleLang ?? undefined}>{project.title}</span>
+						</label>
+						<a href={project.href} target="_blank" rel="noopener">
+							{t("drafts.view_project")}<span className="visually-hidden"> {project.title}</span>
+						</a>
+					</div>)}
+				</fieldset>
+				<CommunityField label={t("nav.communities")} known={loaderData.communities.known} ids={loaderData.communities.ids}
+					value={actionData?.values?.spaces} error={actionData?.errors.spaces} />
+				<button name="intent" value="assign">{t("drafts.assign")}</button>
+			</form>}
+		</section>
 		<section id="refusals">
 			<h2>{t("drafts.history")}</h2>
 			{loaderData.refusals.length ? loaderData.refusals.map(row => <details key={row.id} className="draft-disclosure">

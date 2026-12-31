@@ -69,7 +69,7 @@ const withSpaces = (graph: Graph, state: DemoState, names: string[]): { state: D
 	const added = [...(state.spaces ?? [])];
 	const ids = names.map((name) => {
 		const id = findSpace(graph.spaces, name)?.id ?? slugify(name);
-		if (![...graph.spaces, ...added].some((space) => space.id === id)) added.push({ id, name });
+		if (![...graph.spaces, ...added].some((space) => space.id === id)) added.push({ id, name, by: state.user });
 		return id;
 	});
 	return { state: { ...state, ...(added.length > 0 ? { spaces: added } : {}) }, ids: [...new Set(ids)] };
@@ -214,6 +214,19 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			return session.demo.user === "emile" ? { accepting: false, count: sample() ? 1 : 0 } : null;
 		},
 		async setDraftKey() { throw new DomainError("error.edit.not_yours"); },
+		async unassignedProjects() {
+			if (session.demo.user !== "emile") return [];
+			return cards(await load(), { types: ["project"] }).filter(item => !item.spaces.length);
+		},
+		async assignProject(itemId, names) {
+			if (session.demo.user !== "emile") throw new DomainError("error.edit.not_yours");
+			const graph = await load();
+			const item = graph.items.get(itemId);
+			if (item?.type !== "project" || item.spaces.length) throw new DomainError("error.project.assigned");
+			if (!names.length) throw new DomainError("error.spaces.required");
+			const { state, ids } = withSpaces(graph, session.demo, names);
+			await save({ ...state, tagged: { ...state.tagged, [itemId]: ids } });
+		},
 		async listDrafts() {
 			const draft = sample();
 			return draft ? [{ id: sampleId, title: draft.content.title, summary: draft.content.summary, lang: draft.content.lang,
@@ -474,11 +487,11 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 
 		async spaces(ids) {
-			return (await load()).spaces.filter((space) => space.uses > 0 && (!ids || ids.includes(space.id)));
+			return (await load()).spaces.filter((space) => (space.uses > 0 || space.canDelete) && (!ids || ids.includes(space.id)));
 		},
 
 		async findSpace(slug) {
-			return (await load()).spaces.find((space) => space.uses > 0 && Object.values(space.slugs).includes(slug)) ?? null;
+			return (await load()).spaces.find((space) => (space.uses > 0 || space.canDelete) && Object.values(space.slugs).includes(slug)) ?? null;
 		},
 
 		async profiles(ids) {
@@ -488,6 +501,22 @@ export function createDemoRepository(session: Session, translator: Translator): 
 
 		async spacesOf(profileId) {
 			return (session.demo.members ?? []).filter((member) => member.by === profileId).map((member) => member.space);
+		},
+
+		async deleteSpace(spaceId) {
+			const graph = await load();
+			requireUser(graph);
+			if (!graph.spaces.some(space => space.id === spaceId && space.canDelete)) throw new DomainError("error.space.delete");
+			const state = session.demo;
+			const without = (ids: string[]) => ids.filter(id => id !== spaceId);
+			await save({
+				...state,
+				removedSpaces: [...new Set([...(state.removedSpaces ?? []), spaceId])],
+				spaces: state.spaces?.filter(space => space.id !== spaceId),
+				members: state.members?.filter(member => member.space !== spaceId),
+				items: state.items.map(item => ({ ...item, spaces: without(item.spaces) })),
+				tagged: Object.fromEntries(Object.entries(state.tagged ?? {}).map(([id, ids]) => [id, without(ids)])),
+			});
 		},
 
 		async join(spaceId, joined) {

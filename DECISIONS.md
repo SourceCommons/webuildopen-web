@@ -167,6 +167,8 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Communities
 
+- **The creator can delete a community if every page in it is theirs.** A superadmin can delete any community.
+  Pages stay online and keep their other communities. Superadmins can assign projects without a community from the draft inbox.
 - **A community fits on a single page.** Section titles are larger than links. Publishing buttons stand next to the titles.
 - **A community keeps the name it was given**, in both languages and in its address, at the root of the site. The
   translation of the name only helps to find it: "maps" leads to "cartes". That short address is always the one shared.

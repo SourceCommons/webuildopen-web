@@ -84,6 +84,8 @@ export interface Repository {
 	draftInbox(): Promise<{ accepting: boolean; count: number } | null>;
 	setDraftKey(hash: string | null): Promise<void>;
 	listDrafts(): Promise<DraftRow[]>;
+	unassignedProjects(): Promise<ItemCard[]>;
+	assignProject(itemId: string, names: string[], lang: Lang): Promise<void>;
 	getDraft(id: string): Promise<AgentDraft | null>;
 	saveDraft(id: string, revision: string, content: DraftContent): Promise<void>;
 	draftImage(id: string, revision: string): Promise<ArrayBuffer | null>;
@@ -129,10 +131,11 @@ export interface Repository {
 	/** How many of these they have not read yet. */
 	unreadNews(): Promise<number>;
 	markNewsRead(): Promise<void>;
-	/** The spaces that hold something, the busiest first. */
+	/** Visible spaces, including empty ones the visitor can delete, busiest first. */
 	spaces(ids?: string[]): Promise<Space[]>;
 	/** Finds a space from its address in any language. */
 	findSpace(slug: string): Promise<Space | null>;
+	deleteSpace(spaceId: string): Promise<void>;
 	profiles(ids: string[]): Promise<Map<string, Profile>>;
 	/** The spaces that an account joined, oldest first. */
 	spacesOf(profileId: string): Promise<string[]>;

@@ -97,6 +97,17 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 				.eq("profile_id", requireUser().id).select("profile_id").maybeSingle());
 			if (!updated) throw new DomainError("error.edit.not_yours");
 		},
+		async unassignedProjects() {
+			const result = await client.from("unassigned_projects").select("item_id:id")
+				.order("created_at", { ascending: false }).order("id");
+			// Keep the draft inbox working until the database migration reaches the API.
+			if (result.error?.code === "PGRST205") return [];
+			return cardsInOrder(foundRows.parse(check(result)));
+		},
+		async assignProject(item, names, lang) {
+			requireUser();
+			check(await client.rpc("assign_project", { item, names, lang }));
+		},
 		async listDrafts() {
 			return check(await client.from("agent_drafts").select("id,revision,image_source,title:content->>title,summary:content->>summary,lang:content->>lang,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle,type:content->>type,isMissing:content->isMissing")
 				.order("created_at", { ascending: false })) as DraftRow[];
@@ -311,7 +322,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			const texts = check(await client.from("community_texts").select("community_id").eq("slug", slug).limit(1));
 			const id = (texts as { community_id: string }[])[0]?.community_id;
 			if (!id) return null;
-			return spaceRows.parse(check(await client.from("space_cards").select("id, uses, members, texts").eq("id", id)))[0] ?? null;
+			return spaceRows.parse(check(await client.from("space_cards").select("*").eq("id", id)))[0] ?? null;
 		},
 
 		async profiles(ids) {
@@ -328,6 +339,11 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			const answer = await client.from("community_members").select("community_id")
 				.eq("profile_id", profileId).order("created_at").order("community_id");
 			return (check(answer) as { community_id: string }[]).map((row) => row.community_id);
+		},
+
+		async deleteSpace(spaceId) {
+			requireUser();
+			check(await client.rpc("delete_space", { space: spaceId }));
 		},
 
 		async join(spaceId, joined) {

@@ -60,6 +60,8 @@ export function linkRevision(link: Link): Revision {
 /** Replays a visitor's additions, in order, over the demonstration data. */
 export async function buildGraph(state: DemoState, translator: Translator): Promise<Graph> {
 	const items = new Map((await seedItems(translator)).map((item) => [item.id, item]));
+	const removedSpaces = new Set(state.removedSpaces);
+	for (const item of items.values()) item.spaces = item.spaces.filter(id => !removedSpaces.has(id));
 	let links = [...LINKS];
 	const messages = await seedMessages(translator);
 	const revisions: Revision[] = [];
@@ -223,7 +225,11 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 	for (const id of removed) items.delete(id);
 	const uses = (id: string) => [...items.values()].filter((item) => item.spaces.includes(id)).length;
 	const added = (state.spaces ?? []).map(({ id, name }) => ({ id, slugs: { fr: id, en: id }, names: { fr: name, en: name } }));
-	const spaces = [...SPACES, ...added].map((space) => ({
+	const canDelete = (id: string) => state.user === "emile" || Boolean(state.user &&
+		state.spaces?.some(space => space.id === id && space.by === state.user) &&
+		![...items.values()].some(item => item.spaces.includes(id) && item.createdBy !== state.user));
+	const spaces = [...SPACES.filter(space => !removedSpaces.has(space.id)), ...added].map((space) => ({
+		canDelete: canDelete(space.id),
 		...space, uses: uses(space.id), members: state.members?.filter((member) => member.space === space.id).length ?? 0,
 	})).toSorted((a, b) => b.uses - a.uses);
 	const profiles = new Map(PROFILES.map((profile) => [

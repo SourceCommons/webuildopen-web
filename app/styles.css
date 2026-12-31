@@ -1786,8 +1786,8 @@ html:has(#audience:not([hidden])) {
 .manage-link { margin-top: 32px; }
 .manage-page { max-width: 640px; }
 .manage-page h1 { font-size: clamp(26px, 4vw, 36px); }
-.manage-page .delete-page { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 20px; }
-.manage-page .delete-page > summary { color: var(--error); }
+.delete-page { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 20px; }
+.delete-page > summary { color: var(--error); }
 .team > summary {
 	display: flex;
 	align-items: center;
@@ -2032,6 +2032,8 @@ main blockquote > :last-child { margin-bottom: 0; }
 .draft-excerpt { overflow-wrap: anywhere; }
 .draft-thumb { grid-column: 2; grid-row: 1 / 4; object-fit: cover; }
 .draft-inbox h2 { margin-top: 36px; }
+.draft-inbox #projects .row { align-items: center; justify-content: space-between; }
+.draft-inbox #projects fieldset { width: 100%; }
 .draft-inbox h2 + .draft-list { margin-top: 0; }
 .draft-inbox .draft-disclosure { margin-top: 0; border-bottom: 1px solid var(--line); }
 .draft-inbox .draft-key { margin-top: 36px; border-top: 1px solid var(--line); }

@@ -83,3 +83,56 @@ test("the people who look after a page do not review it", async ({ page }) => {
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(page.getByRole("region", { name: "Avis" })).toHaveCount(0);
 });
+
+test("a creator confirms deletion and keeps their project in its other community", async ({ page }) => {
+	await signIn(page, "fr", "Ruth", "/fr/ajouter");
+	await page.getByLabel("Nom").fill("Herbier de poche");
+	await page.getByLabel("Description").fill("Reconnaître une plante en balade");
+	await page.getByRole("checkbox", { name: "Cartes" }).check();
+	await page.getByLabel("D’autres communautés").fill("Botanique");
+	await page.getByRole("button", { name: "Publier" }).click();
+	const facts = page.getByRole("table", { name: "En bref" });
+	await facts.getByRole("link", { name: "Botanique" }).click();
+	await page.getByText("Supprimer cette communauté", { exact: true }).click();
+	await page.getByRole("button", { name: "Supprimer la communauté" }).click();
+	await expect(page).toHaveURL("/botanique");
+	await page.getByLabel("Oui, je veux supprimer cette communauté").check();
+	await page.getByRole("button", { name: "Supprimer la communauté" }).click();
+	await expect(page).toHaveURL("/fr/communautes");
+	await expect(page.locator(".flash")).toContainText("La communauté a été supprimée.");
+	expect((await page.request.get("/botanique")).status()).toBe(404);
+	await page.goto("/fr/herbier-de-poche");
+	await expect(facts.getByRole("link", { name: "Cartes" })).toBeVisible();
+	await expect(facts.getByText("Botanique")).toHaveCount(0);
+	await page.goto("/cartes");
+	await expect(page.locator(".delete-page")).toHaveCount(0);
+});
+
+test("the superadmin deletes a shared community and assigns projects from the draft inbox", async ({ page }) => {
+	await signIn(page, "en", "Émile", "/en/communities/genealogy");
+	await page.getByText("Delete this community", { exact: true }).click();
+	await page.getByLabel("Yes, I want to delete this community").check();
+	await page.getByRole("button", { name: "Delete the community" }).click();
+	await expect(page).toHaveURL("/en/communities");
+	expect((await page.request.get("/genealogy")).status()).toBe(404);
+	await page.goto("/fr/nouveautes/brouillons");
+	const projects = page.getByRole("region", { name: "Projets sans communauté" });
+	await expect(projects.getByRole("radio")).toHaveCount(2);
+	await page.setViewportSize({ width: 360, height: 760 });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+	expect((await new AxeBuilder({ page }).include("#projects").analyze()).violations.map(v => v.id)).toEqual([]);
+	await projects.getByRole("radio", { name: "Vieux papiers" }).check();
+	await projects.getByRole("button", { name: "Rattacher le projet" }).click();
+	await expect(projects.locator(".error")).toContainText("choisissez une communauté");
+	await expect(projects.getByRole("radio", { name: "Vieux papiers" })).toBeChecked();
+	await projects.getByLabel("Cartes").check();
+	await projects.getByLabel("D’autres communautés").fill("Archives");
+	await projects.getByRole("button", { name: "Rattacher le projet" }).click();
+	await expect(projects.getByRole("radio", { name: "Vieux papiers" })).toHaveCount(0);
+	await expect(projects.getByRole("radio", { name: "Racines" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Pocket Atlas" })).toBeVisible();
+	await page.goto("/fr/vieux-papiers");
+	const facts = page.getByRole("table", { name: "En bref" });
+	await expect(facts.getByRole("link", { name: "Cartes" })).toBeVisible();
+	await expect(facts.getByRole("link", { name: "Archives" })).toBeVisible();
+});
