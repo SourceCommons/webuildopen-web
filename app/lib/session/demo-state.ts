@@ -1,3 +1,4 @@
+import { draftContent } from "../http/agent-drafts";
 import { z } from "zod";
 import { DEMO_ACCOUNTS } from "~/content/demo/data";
 import { ROLES, NETWORKS } from "../domain/team";
@@ -13,6 +14,7 @@ const lang = z.enum(WRITING_LANGS);
  * server keeps nothing, since two requests may not reach the same machine.
  */
 export const demoStateSchema = z.object({
+	agentDraft: z.object({ revision: z.uuid(), content: draftContent }).nullable().optional(),
 	user: z.enum(DEMO_ACCOUNTS).optional(),
 	teams: z.record(z.string(), z.array(z.object({
 		id: z.string(), role: z.enum(ROLES), visible: z.boolean(), profile: z.string().nullable(),
@@ -93,7 +95,7 @@ export function emptyDemoState(): DemoState {
 
 export function isEmptyDemoState(state: DemoState): boolean {
 	return (
-		!state.user && !state.teams && !state.reactions && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
+		!state.user && state.agentDraft === undefined && !state.teams && !state.reactions && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
 		state.addresses.length === 0 &&
 		state.confirmed.length === 0 && state.built.length === 0 && state.messages.length === 0 &&
 		state.reports.length === 0 && !state.drawings && !state.tagged && !state.removed && !state.undone && !state.members?.length && !state.uses?.length

@@ -1,3 +1,4 @@
+import { receiveDraft } from "./agent-drafts";
 import { collect } from "./audience";
 import { announce } from "./index-now";
 import { createRequestHandler, RouterContextProvider } from "react-router";
@@ -59,6 +60,7 @@ export default {
 		}
 
 		const url = new URL(request.url);
+		if (url.pathname === "/api/drafts") return receiveDraft(request, config);
 		const isRead = request.method === "GET" || request.method === "HEAD";
 		if (!isRead && !isSameOriginRequest(request)) {
 			return plainText("This form was not sent from this site.", 403);

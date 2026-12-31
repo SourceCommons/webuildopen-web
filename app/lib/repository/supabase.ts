@@ -1,4 +1,5 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { draftContent } from "../http/agent-drafts";
 import { changedFields, withCurrent } from "../domain/edits";
 import { invitationRows, teamRows } from "../domain/team";
 import { DomainError } from "../domain/errors";
@@ -83,6 +84,39 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		cardsInOrder(foundRows.parse(check(await client.rpc(name, parameters))));
 
 	return {
+		async draftInbox() {
+			if (!user) return null;
+			const role = check(await client.from("superadmins").select("accepting").maybeSingle()) as { accepting: boolean } | null;
+			if (!role) return null;
+			const result = await client.from("agent_drafts").select("id", { count: "exact", head: true });
+			check(result);
+			return { ...role, count: result.count ?? 0 };
+		},
+		async setDraftKey(hash) {
+			const updated = check(await client.from("superadmins").update({ key_hash: hash })
+				.eq("profile_id", requireUser().id).select("profile_id").maybeSingle());
+			if (!updated) throw new DomainError("error.edit.not_yours");
+		},
+		async listDrafts() {
+			return check(await client.from("agent_drafts").select("id,title:content->>title,created:created_at")
+				.order("created_at", { ascending: false })) as { id: string; title: string; created: string }[];
+		},
+		async getDraft(id) {
+			const row = check(await client.from("agent_drafts").select("id,revision,content,review_note").eq("id", id).maybeSingle()) as
+				{ id: string; revision: string; content: unknown; review_note: string | null } | null;
+			return row && { ...row, content: draftContent.safeParse(row.content).data ?? null };
+		},
+		async saveDraft(id, revision, content) {
+			const drafts = client.from("agent_drafts");
+			const query = content ? drafts.update({ content, revision: crypto.randomUUID() }) : drafts.delete();
+			if (!check(await query.eq("id", id).eq("revision", revision).select("id").maybeSingle())) {
+				throw new DomainError("error.draft.changed");
+			}
+		},
+		async approveDraft(id, revision, maintain) {
+			return requireCard(String(check(await client.rpc("approve_agent_draft", { target: id, expected: revision, maintain }))));
+		},
+
 		async team(page) {
 			return teamRows.parse(check(await client.rpc("page_team", { work: page })));
 		},
