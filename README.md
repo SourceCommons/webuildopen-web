@@ -39,7 +39,8 @@ PostgREST: see the top of `tests/supabase/local-supabase.ts`.
 
 ## Contribute
 
-Questions, ideas and pull requests are welcome, in English. A new important feature starts with a few lines in an issue.
+Pull requests are welcome, in English. For a new important feature, start with a draft pull request: make a first small
+commit, describe the idea in a few lines, and wait for the agreement of the owner of the site before you build the rest.
 
 ## Put your own copy online
 

@@ -216,20 +216,20 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Working on the site
 
-- **Everything on GitHub is in English**: titles, descriptions and comments of pull requests and issues, and commit
-  messages. Texts are short and simple, and name no one.
+- **Everything on GitHub is in English**: titles, descriptions and comments of pull requests, and commit messages. Texts are
+  short and simple, and name no one.
 - **Fixes, texts and improvements** are merged once the tests pass and someone who did not work on them has reviewed them.
   They are then checked on the live site.
-- **A new important feature** starts with a proposal of a few lines in an issue, and waits for the agreement of the owner of
-  the site. So does a change that departs from a choice on this page.
+- **A new important feature** starts with a draft pull request that describes it in a few lines, and waits for the agreement
+  of the owner of the site. So does a change that departs from a choice on this page.
 - **Spending, accounts, secrets, access rights, the substance of the legal texts and removing content** are decided by the
   owner of the site.
 - **Test the whole journey** from a signed-out window: changing the language before sending, finding a draft again, deleting
   it, and publishing only once.
-- **A document only says what is true today.** History is in Git and work to do is in the issues. A change that makes a line
-  wrong corrects or removes it in the same pull request. No other `.md` file: where to start goes in [AGENTS.md](AGENTS.md),
-  which `CLAUDE.md` and `GEMINI.md` load, a line that guides a choice goes here, how to run the site goes in
-  [README.md](README.md), and the settings of a live site go in [docs/PRODUCTION.md](docs/PRODUCTION.md).
+- **A document only says what is true today.** History is in Git. This repository does not use issues. A change that makes a
+  line wrong corrects or removes it in the same pull request. No other `.md` file: where to start goes in
+  [AGENTS.md](AGENTS.md), which `CLAUDE.md` and `GEMINI.md` load, a line that guides a choice goes here, how to run the site
+  goes in [README.md](README.md), and the settings of a live site go in [docs/PRODUCTION.md](docs/PRODUCTION.md).
 
 ## Words
 
