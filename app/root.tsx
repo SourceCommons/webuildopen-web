@@ -73,7 +73,7 @@ function Head() {
 	const brand = t("site.brand");
 	const address = shell && page ? shell.origin + (page.canonical ?? page.alternates[shell.lang]) : null;
 	const sharedTitle = isHome ? t("home.sentence") : page?.communitySlug ? page.headTitle : page?.title;
-	const image = shell && shell.origin + (page?.shareImage?.path ?? `/images/share/${shell.lang}?v=8`);
+	const image = shell && shell.origin + (page?.shareImage?.path ?? `/images/share/${shell.lang}?v=9`);
 	const languages = page?.languages ?? page?.alternates;
 	const imageAlt = page?.shareImage?.alt ?? t("home.sentence");
 	const title = isHome ? (page?.title ?? brand) : `${page?.headTitle ?? page?.title ?? t(`page.${problem(error)}.title`)} – ${brand}`;
@@ -101,8 +101,9 @@ function Head() {
 			{page?.feed && <link rel="alternate" type="application/atom+xml" href={page.feed} />}
 			<link rel="preload" href={font} as="font" type="font/woff2" crossOrigin="anonymous" />
 			<link rel="stylesheet" href={stylesheet} />
-			<link rel="icon" href="/favicon.ico?v=9" sizes="16x16 32x32 48x48 64x64" />
-			<link rel="icon" href="/mark.svg?v=9" type="image/svg+xml" />
+			<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
+			<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
+			<link rel="icon" href="/mark.svg" type="image/svg+xml" sizes="any" />
 			<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9" />
 			<link rel="manifest" href="/site.webmanifest?v=9" />
 			<meta name="theme-color" content="#ffffff" />
@@ -110,7 +111,7 @@ function Head() {
 			{address && page && !page.noindex && (
 				<>
 					<meta property="og:type" content="website" />
-					<meta property="og:site_name" content={brand} />
+					<meta property="og:site_name" content={t("site.name")} />
 					<meta property="og:title" content={sharedTitle} />
 					<meta property="og:description" content={page.description} />
 					<meta property="og:url" content={address} />

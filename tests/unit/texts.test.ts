@@ -23,7 +23,7 @@ function sources(directory: string): string {
 describe("interface texts", () => {
 	it("preserves complete summaries and bounds long meta descriptions", () => {
 		const describePage = (description: string) => pageInfo("fr", { title: "Atlas", description, alternates: HOME_ALTERNATES });
-		const home = `${fr["home.saying"]} ${fr["home.intro"]}`;
+		const home = `${fr["home.look"]} ${fr["home.intro"]}`;
 		expect(describePage(home).description).toBe(home);
 		expect(describePage("[[Atlas]] " + "mot ".repeat(75)).description).toMatch(/^Atlas (mot ){30,48}mot…$/);
 	});
