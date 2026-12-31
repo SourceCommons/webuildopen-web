@@ -594,8 +594,10 @@ test("related pages can be added from the editor without losing Markdown", async
 	await expect(page.locator(".linking [role=status]")).toContainText("Le lien est ajouté.");
 	await expect(page.locator("#body")).toHaveValue(body);
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	await expect(page.locator(".item-text .lead strong")).toHaveText("la famille");
-	await expect(page.locator(".lead a[href='/fr/vieux-papiers']")).toBeVisible();
+	await expect(page.locator(".item-text > .lead")).toHaveText("Un arbre généalogique qu’une famille remplit à plusieurs.");
+	const overview = page.locator(".item-text > .lead + p");
+	await expect(overview.locator("strong")).toHaveText("la famille");
+	await expect(overview.locator("a[href='/fr/vieux-papiers']")).toBeVisible();
 	await expect(page.getByRole("link", { name: "le guide" })).toHaveAttribute("href", "https://example.org/a");
 	await expect(page.locator(".item-text img[src=x], .item-text img[src*=example], a[href^='javascript:']")).toHaveCount(0);
 	await expect(page.locator(".item-more em")).toHaveText("Archives");

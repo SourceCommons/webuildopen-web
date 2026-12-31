@@ -656,3 +656,33 @@ test("a request puts replies before community suggestions and aligns its empty c
 		expect(positions.width).toBe(width);
 	}
 });
+
+test("projects and resources keep the description above the overview and end with community suggestions", async ({ page }) => {
+	for (const [path, summary, overview] of [
+		["/fr/racines", "Un arbre généalogique qu’une famille remplit à plusieurs.", "Racines est un arbre généalogique"],
+		["/en/tree-reader", "Opens genealogy files.", "The Tree reader is a piece of code"],
+	] as const) {
+		await page.goto(path);
+		await expect(page.locator(".item-text > .lead")).toHaveText(summary);
+		await expect(page.locator(".item-text > .lead + p")).toContainText(overview);
+		await expect(page.locator(".item-more > section:last-child > #neighbours")).toBeVisible();
+		await expect(page.locator("#discussion")).toHaveCount(1);
+		for (const width of [1280, 375]) {
+			await page.setViewportSize({ width, height: 800 });
+			const layout = await page.evaluate(() => {
+				const size = (selector: string) => parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
+				return {
+					description: size(".item-text > .lead"), overview: size(".item-text > .lead + p"), body: size("body"),
+					reply: document.querySelector("#reply")!.getBoundingClientRect().bottom,
+					suggestions: document.querySelector("#neighbours")!.getBoundingClientRect().top,
+				};
+			});
+			expect(layout.description).toBeGreaterThan(layout.body);
+			expect(layout.overview).toBe(layout.body);
+			expect(layout.reply).toBeLessThan(layout.suggestions);
+		}
+	}
+	await page.locator(".item-text .original summary").click();
+	await expect(page.locator(".item-text .original")).toContainText("Ouvre les fichiers de généalogie.");
+	await expect(page.locator(".item-text .original")).toContainText("Le Lecteur d’arbres est un bout de code");
+});

@@ -23,13 +23,18 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await page.locator(".draft-extra summary").click();
 	await page.locator("#body").fill("Maps for **walking**.");
 	await page.getByRole("button", { name: "Save", exact: true }).click();
-	await expect(page.locator(".item-text strong", { hasText: "walking" })).toBeVisible();
+	const checkDescription = async () => {
+		await expect(page.locator(".item-text > .lead")).toHaveText("Read maps offline.");
+		await expect(page.locator(".item-text > .lead + p strong")).toHaveText("walking");
+	};
+	await checkDescription();
 	await expect(page.locator(".facts")).toContainText("Maps");
 	expect((await page.request.get("/en/atlas-trails.md")).status()).toBe(404);
 	expect(await (await page.request.get("/en/search.md?q=Atlas")).text()).not.toContain("Atlas Trails");
 	await page.getByRole("button", { name: "Approve and publish" }).click();
 	await expect(page).toHaveURL(/\/en\/atlas-trails/);
 	await expect(page.locator(".draft-banner")).toHaveCount(0);
+	await checkDescription();
 	await expect(page.locator('a[href="https://x.com/atlas_trails"]')).toBeVisible();
 	expect(await (await page.request.get("/en/atlas-trails.md")).text()).toContain("Atlas Trails");
 	expect((await page.goto(preview))?.status()).toBe(404);

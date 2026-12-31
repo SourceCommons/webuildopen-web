@@ -88,6 +88,8 @@ button, a menu, a search or a form works as it does everywhere else.
   after a cancellation. The person reads again and confirms under the account shown. The image stays on their device
   until then. Nothing is ever published in their place. Rights are checked at the moment of the action, and private data and
   management tools stay reserved to the people allowed to use them.
+- **The description comes first** in the preview and on the published page. The overview follows in normal body type.
+  When present, “In the same community” is always the last section, after the discussion.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
   the length.
 - **Requests ask the same writing questions when published and edited.** The overview, what already exists and
