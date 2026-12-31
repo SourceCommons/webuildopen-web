@@ -11,7 +11,7 @@ import {
 	CARD_COLUMNS, cardRows, directRows, spaceRows, foundRows, LINK_COLUMNS, linkRows, MESSAGE_COLUMNS,
 	changeRows, messageRows, PROFILE_COLUMNS, profileRows, REVISION_COLUMNS, revisionRows, useRows,
 } from "./supabase-rows";
-import { matches, type Repository } from "./types";
+import { type DraftRow, matches, type Repository } from "./types";
 
 const UUID = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 /** Ids travel in the address of the request, which cannot grow forever. */
@@ -98,8 +98,8 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			if (!updated) throw new DomainError("error.edit.not_yours");
 		},
 		async listDrafts() {
-			return check(await client.from("agent_drafts").select("id,title:content->>title,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle")
-				.order("created_at", { ascending: false })) as { id: string; title: string; created: string; ownerNetwork: string; ownerHandle: string }[];
+			return check(await client.from("agent_drafts").select("id,title:content->>title,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle,type:content->>type,isMissing:content->isMissing")
+				.order("created_at", { ascending: false })) as DraftRow[];
 		},
 		async getDraft(id) {
 			const row = check(await client.from("agent_drafts").select("id,revision,content,review_note").eq("id", id).maybeSingle()) as
