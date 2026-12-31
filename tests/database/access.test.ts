@@ -49,6 +49,17 @@ beforeAll(async () => {
 	message = sent?.add_message ?? "";
 }, 60_000);
 
+it("publishes all request details with the original and accepts older clients", async () => {
+	const details = { body: "**Maps**", already: "A list", todo: "> Explore" };
+	const id = await publish(ruth.id, {
+		item: newItem("Trails", { type: "data", isMissing: true, ...details }), maintain: false,
+	});
+	const original = (item: string) => base.as(null,
+		"select body, already, todo from item_texts where item_id = $1 and provenance = 'original'", [item]);
+	expect(await original(id)).toEqual([details]);
+	expect(await original(piece)).toEqual([{ body: "", already: "", todo: "" }]);
+});
+
 describe("the schema", () => {
 	it("protects every table with access rules", async () => {
 		const { rows } = await base.db.query<{ relname: string; relrowsecurity: boolean }>(
