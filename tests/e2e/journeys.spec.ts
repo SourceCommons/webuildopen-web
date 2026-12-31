@@ -561,7 +561,7 @@ test("a project says what it does best and where to contribute", async ({ page }
 
 test("a project close to another one is invited to strengthen it", async ({ page }) => {
 	await signIn(page, "fr", "Émile", "/fr/ajouter");
-	await page.getByLabel("Nom").fill("Vieux papiers de famille");
+	await page.getByLabel("Nom").fill("Vieux papiers v2");
 	await page.getByLabel("Description").fill("Lire des actes anciens");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.getByText("Un projet qui existe déjà gagne à recevoir votre aide.")).toBeVisible();
@@ -907,7 +907,7 @@ test("adding a solution returns to the request for an explicit reply", async ({ 
 	await page.getByRole("button", { name: "Continue with Google" }).click();
 	await page.getByRole("button", { name: "Continue as Ruth" }).click();
 	await page.locator(".publish-row .primary").click();
-	await page.locator('button[value="publish"]').click();
+	// The word "contour" alone must not add a second confirmation.
 	await expect(page.locator("#reply-text")).toHaveValue(/\/en\/contour-joiner$/);
 	await expect(page).toHaveURL(/join-between-relief-tiles#reply/);
 	await expect(page.locator(".messages li")).toHaveCount(0);
