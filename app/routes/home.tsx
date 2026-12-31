@@ -18,6 +18,7 @@ const LISTS = ["missing", "projects", "resources"] as const;
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, origin } = getServices(context);
+	const name = t(lang, "site.name");
 	const [missing, projects, resources, communities] = await Promise.all([
 		repository.listItems({ missing: true }),
 		repository.listItems({ missing: false, types: ["project"] }),
@@ -29,7 +30,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			title: t(lang, "home.head_title"), description: `${t(lang, "home.look")} ${t(lang, "home.intro")}`,
 			alternates: bothLangs(homePath), crumbs: [], feed: feedPath(lang),
 			text: siteTextPath(lang),
-			jsonLd: { "@context": "https://schema.org", "@type": "WebSite", name: t(lang, "site.name"), alternateName: ["webuildopen", "wbo"], url: origin, inLanguage: ["fr", "en"] },
+			jsonLd: {
+				"@context": "https://schema.org", "@type": "WebSite", name,
+				alternateName: ["webuildopen", "wbo"], url: origin, inLanguage: ["fr", "en"],
+				publisher: { "@type": "Organization", name, url: origin, logo: `${origin}/icon-512.png` },
+			},
 		}),
 		missing: missing.map((item) => listEntry(lang, item)),
 		projects: projects.map((item) => listEntry(lang, item)),
@@ -47,7 +52,7 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 			<div className="welcome">
 				<h1 className="sentence">{t("home.sentence")}</h1>
 				<div className="lead">
-					<p><strong>{t("home.saying")}</strong></p>
+					<p><strong><span data-nosnippet="">{t("home.saying")}</span></strong></p>
 					<p>{t("home.look")}</p>
 					<p>{t("home.intro")}</p>
 				</div>
@@ -57,8 +62,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 					<a className="button" href={pagePath(lang, "add", { kind: "missing" })}>{t("add.link.missing")}</a>
 				</p>
 			</div>
+			{/* Keep search snippets about the site. Each entry has its own page. */}
 			{communities.length > 0 && (
-				<section>
+				<section data-nosnippet="">
 					<h2>{t("home.communities")}</h2>
 					<CommunityNames communities={communities} />
 					{moreCommunities && <p><a href={pagePath(lang, "communities")}>{t("home.communities_all")}</a></p>}
@@ -66,13 +72,13 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 			)}
 			{/* A list with nothing yet is left out: the buttons above already invite to fill it. */}
 			{LISTS.filter((key) => loaderData[key].length > 0).map((key) => (
-				<section className={key === "missing" ? "main-section" : undefined} key={key}>
+				<section data-nosnippet="" className={key === "missing" ? "main-section" : undefined} key={key}>
 					<h2>{t(`nav.${key}`)}</h2>
 					<ItemList listed entries={loaderData[key].slice(0, SHOWN)} />
 					{loaderData[key].length > SHOWN && <p><a href={pagePath(lang, key)}>{t(`home.all.${key}`)}</a></p>}
 				</section>
 			))}
-			<section className="example">
+			<section className="example" data-nosnippet="">
 				<h2>{t("home.example")}</h2>
 				<ol>
 					{([1, 2, 3] as const).map((step) => (

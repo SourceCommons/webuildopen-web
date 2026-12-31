@@ -128,6 +128,8 @@ button, a menu, a search or a form works as it does everywhere else.
   suggest it as an answer.
 - **A request puts the answer first.** "Comment" opens the reply. "Suggest a project" searches for an existing project or
   adds one. The link is offered in the discussion, where the person confirms it. "My project needs this" is a separate step.
+  The discussion follows the request and its tasks, before other pages from the community.
+  The instructions for an assistant sit with the facts about the request.
 - **No invented content online.** The projects of the demo only exist on the computer of whoever runs it.
 
 ## Rights and privacy

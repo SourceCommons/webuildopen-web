@@ -550,15 +550,6 @@ section + p {
 	display: block;
 	font-size: 36px;
 }
-.total {
-	margin-top: 22px;
-}
-.total .need-count b {
-	font-size: 36px;
-}
-.total + * {
-	margin-top: 8px;
-}
 .item-image {
 	display: block;
 	width: 100%;
@@ -1079,7 +1070,7 @@ summary {
 }
 /* The row starts 12px to the left, for its icons. The panel lines up with the page. */
 .community-writing > .copy-panel { margin-left: 12px; }
-.assistant { margin-top: 20px; }
+.assistant { margin-top: 6px; }
 .section-head {
 	display: flex;
 	align-items: baseline;
@@ -1825,15 +1816,57 @@ html:has(#audience:not([hidden])) {
 	gap: 0 20px;
 	font-size: 16px;
 }
-.response-actions { margin: 22px 0 10px; }
+.response-actions { margin: 24px 0 8px; gap: 10px 12px; }
+.response-actions summary {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	padding: 9px 16px;
+	border: 1px solid var(--link);
+	font: 600 16px/1.45 var(--font);
+	text-decoration: none;
+}
+.response-actions summary:hover, .response-actions details[open] summary { background: var(--wash); }
+.response-actions summary::after {
+	content: "";
+	width: 7px;
+	height: 7px;
+	border: solid currentColor;
+	border-width: 0 1.5px 1.5px 0;
+	transform: translateY(-2px) rotate(45deg);
+}
+.response-actions details[open] summary::after { transform: translateY(2px) rotate(225deg); }
+.response-actions details[open] summary { margin-bottom: 12px; }
 .request-actions .fill-in, .page-tools > details { min-width: 0; max-width: 100%; }
 .response-actions .fill-in[open], .request-support .fill-in[open], .page-tools > details[open] { flex-basis: 100%; }
 .response-actions .row { max-width: 500px; gap: 8px; margin: 0 0 10px; }
 .response-actions .suggestions { flex: 1 1 190px; }
 .project-results { display: grid; gap: 8px; }
 .project-results:not(:empty) { margin-bottom: 12px; }
-.request-support { color: var(--second); font: var(--small); }
-.request-support .total, .page-tools > .assistant, .page-tools > .original { margin: 0; }
+.request-support { gap: 0 12px; font: var(--small); }
+.request-support > a, .request-support summary {
+	display: flex;
+	align-items: center;
+	min-height: var(--touch);
+	padding: 0;
+}
+.request-support .total { color: var(--second); font-size: 14px; }
+.request-support:not(:has([open])) .total { border-left: 1px solid var(--rule); padding-left: 12px; }
+.request-details > .pair h2, .request-details > section:first-child h2 { margin-top: 26px; }
+.page-tools > .original { margin: 0; }
+@media (max-width: 420px) {
+	.response-actions { gap: 8px; }
+	.response-actions > * { flex-grow: 1; }
+	.response-actions > .button, .response-actions summary { padding-inline: 10px; font-size: 15px; justify-content: center; }
+	.response-actions summary { width: 100%; gap: 8px; }
+}
+@media (max-width: 359px) {
+	.response-actions > * { width: 100%; }
+	.request-support { font-size: 14px; column-gap: 8px; }
+	.request-support:not(:has([open])) .total { border: 0; padding: 0; }
+	.request-support summary { font-size: inherit; }
+}
 .page-tools { gap: 0 20px; font: var(--small); }
 .page-tools .original > summary { font: var(--small); }
 .tabs.with-management ul { column-gap: clamp(10px, 2vw, 24px); }
@@ -1844,7 +1877,6 @@ html:has(#audience:not([hidden])) {
 
 .request-actions .action .suggestions { flex: 1 1 150px; max-width: 330px; }
 .request-actions .as-link { font-size: 15px; margin-top: 8px; }
-.request-actions .total .need-count b { font-size: inherit; }
 h1 .verified { width: .65em; height: .65em; vertical-align: baseline; }
 
 /* Under the title of a page: who uses it, which leads to the reviews. */

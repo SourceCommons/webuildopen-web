@@ -459,6 +459,16 @@ test("home and privacy use the same introductions on the page and in previews", 
 		await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", lead);
 		if (path === "/fr" || path === "/en") {
 			await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
+			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="192x192"]')).toHaveAttribute("href", "/icon-192.png");
+			const site = await page.locator('script[type="application/ld+json"]').evaluate((script) => JSON.parse(script.textContent!));
+			expect(lead).toContain("We Build Open");
+			expect(site).toMatchObject({
+				"@type": "WebSite", name: "We Build Open",
+				publisher: { "@type": "Organization", logo: new URL("/icon-512.png", page.url()).href },
+			});
+			await expect(page.locator("section[data-nosnippet] .entries")).toHaveCount(3);
+			await expect(page.locator("section.example")).toHaveAttribute("data-nosnippet", "");
+			expect(await front.evaluateAll((lines) => lines.every((line) => !line.closest("[data-nosnippet]")))).toBe(true);
 			await expect(page.locator(".welcome").getByRole("searchbox")).toBeVisible();
 			await expect(page.locator(".welcome")).not.toContainText(/sans compte|without an account/i);
 		}
@@ -617,5 +627,32 @@ test("the name gets the cursor, and roadmap sections are larger than their entri
 		await page.setViewportSize({ width, height: 740 });
 		const size = (tag: string) => page.locator(".roadmap " + tag).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
 		expect(await size("h2")).toBeGreaterThan(await size("h3"));
+	}
+});
+
+test("a request puts replies before community suggestions and aligns its empty count", async ({ page }) => {
+	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
+	await page.getByLabel("Que recherchez-vous").fill("Des cartes de sentiers");
+	await page.getByLabel("Pour quel usage").fill("Préparer des randonnées");
+	await page.getByLabel("Pour quel projet").fill("");
+	await page.locator("#type").selectOption("data");
+	await page.getByLabel("Communautés").fill("Cartes");
+	await page.getByRole("button", { name: "Publier" }).click();
+	await expect(page.locator(".request-support .total")).toHaveText("aucun projet inscrit");
+	await expect(page.locator("#neighbours")).toBeVisible();
+	await page.evaluate(() => document.fonts.ready);
+	for (const width of [1200, 375, 320]) {
+		await page.setViewportSize({ width, height: 800 });
+		const positions = await page.evaluate(() => {
+			const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+			const center = (selector: string) => box(selector).y + box(selector).height / 2;
+			return {
+				offset: Math.abs(center(".request-support summary") - center(".request-support .total")),
+				reply: box("#reply").bottom, suggestions: box("#neighbours").top, width: document.documentElement.scrollWidth,
+			};
+		});
+		expect(positions.offset).toBeLessThan(1);
+		expect(positions.reply).toBeLessThan(positions.suggestions);
+		expect(positions.width).toBe(width);
 	}
 });
