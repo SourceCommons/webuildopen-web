@@ -71,10 +71,16 @@ export interface DirectMessage extends Omit<Message, "itemId"> {
  * on behalf of one visitor: changes are always signed by the person signed in,
  * and refusals are thrown as DomainError.
  */
+/** A line of the private inbox of agent drafts. */
+export interface DraftRow {
+	id: string; title: string; created: string; ownerNetwork: string; ownerHandle: string;
+	type: DraftContent["type"]; isMissing: boolean;
+}
+
 export interface Repository {
 	draftInbox(): Promise<{ accepting: boolean; count: number } | null>;
 	setDraftKey(hash: string | null): Promise<void>;
-	listDrafts(): Promise<{ id: string; title: string; created: string; ownerNetwork: string; ownerHandle: string }[]>;
+	listDrafts(): Promise<DraftRow[]>;
 	getDraft(id: string): Promise<AgentDraft | null>;
 	saveDraft(id: string, revision: string, content: DraftContent | null): Promise<void>;
 	approveDraft(id: string, revision: string): Promise<ItemCard>;

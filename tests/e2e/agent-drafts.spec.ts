@@ -6,6 +6,7 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	expect((await page.goto(inbox))?.status()).toBe(404);
 	await signIn(page, "fr", "Émile", "/fr/nouveautes");
 	await page.getByRole("link", { name: "Brouillons des agents (1)" }).click();
+	await expect(page.locator(".relations li").filter({ hasText: "Pocket Atlas" }).locator(".tag")).toHaveText("projet");
 	await page.getByRole("link", { name: "Pocket Atlas" }).click();
 	await expect(page.locator('a[href="https://github.com/atlas-team"]')).toBeVisible();
 	const preview = page.url();
@@ -13,6 +14,8 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	expect(response?.headers()["cache-control"]).toContain("no-store");
 	await expect(page.locator(".draft-banner")).toContainText("Draft");
 	await page.getByRole("link", { name: "Modifier", exact: true }).click();
+	await expect(page.getByRole("checkbox", { name: "Cartes" })).toBeChecked();
+	await expect(page.locator("#spaces")).toHaveValue("");
 	await page.getByRole("banner").getByRole("link", { name: "en", exact: true }).click();
 	await page.locator("#ownerNetwork").selectOption("x");
 	await page.locator("#ownerHandle").fill("@Atlas_Trails");
@@ -20,6 +23,7 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await page.locator("#body").fill("Maps for **walking**.");
 	await page.getByRole("button", { name: "Save", exact: true }).click();
 	await expect(page.locator(".item-text strong", { hasText: "walking" })).toBeVisible();
+	await expect(page.locator(".facts")).toContainText("Maps");
 	expect((await page.request.get("/en/atlas-trails.md")).status()).toBe(404);
 	expect(await (await page.request.get("/en/search.md?q=Atlas")).text()).not.toContain("Atlas Trails");
 	await page.getByRole("button", { name: "Approve and publish" }).click();

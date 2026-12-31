@@ -2,13 +2,14 @@ import { data, redirect } from "react-router";
 import { z } from "zod";
 import { CommunityField, ErrorText, Field, LanguageField } from "~/components/forms";
 import { ItemHeading } from "~/components/item-tabs";
-import { ExternalLink, ItemSeries } from "~/components/items";
+import { ExternalLink, ItemSeries, Tags } from "~/components/items";
 import { Markdown } from "~/components/markdown";
 import { CsrfField, TextToCopy, useTexts } from "~/components/shell";
+import { findSpace } from "~/lib/domain/spaces";
 import { socialProfile } from "~/lib/domain/team";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts";
-import { attempt, checkRate, readForm, typedValues, type FormErrors } from "~/lib/http/forms";
+import { attempt, checkRate, joinPickedSpaces, readForm, typedValues, type FormErrors } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { formatDate, languageName, t } from "~/lib/i18n/messages";
 import { bothLangs, draftsPath, itemPath } from "~/lib/i18n/paths";
@@ -38,13 +39,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const content = draft?.content;
 	const texts = content ? [content.body, content.summary, content.already, content.todo] : [];
-	const [rows, lookup, similar] = await Promise.all([
+	const [rows, lookup, similar, spaces] = await Promise.all([
 		draft ? [] : repository.listDrafts(),
 		lookupNames(repository, lang, texts),
 		content && !edit ? findLookAlikes(repository, lang, {
 			kind: content.isMissing ? "missing" : content.type === "project" ? "project" : "resource",
 			title: content.title, url: content.url,
 		}) : null,
+		content ? repository.spaces() : [],
 	]);
 	return {
 		page: pageInfo(lang, {
@@ -57,6 +59,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			return ref ? [[name, ref] as const] : [];
 		}),
 		similar: similar ? [...similar.projects, ...similar.candidates.map(entry => entry.ref)] : [],
+		// The draft names its communities in either language: show them in the reader's.
+		communities: {
+			known: spaces.map(space => space.names[lang]),
+			ids: Object.fromEntries(spaces.map(space => [space.names[lang], space.id])),
+			typed: (content?.spaces ?? []).map(name => findSpace(spaces, name)?.names[lang] ?? name).join(", "),
+		},
 	};
 }
 
@@ -68,6 +76,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 	const { inbox, draft, edit } = await access(services, request);
 	const lang = requestLang(request);
 	const form = await readForm(request, services);
+	joinPickedSpaces(form);
 	const intent = form.get("intent");
 	const fail = (errors: FormErrors) => data({ errors, values: typedValues(form), key: null }, { status: 400 });
 	if (!draft && services.config.mode === "supabase") {
@@ -109,8 +118,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 	throw data(null, { status: 400 });
 }
 
-function Editor({ item, revision, limits, actionData }: {
-	item: DraftContent; revision: string; limits: Services["limits"]; actionData: Route.ComponentProps["actionData"];
+function Editor({ item, revision, limits, communities, actionData }: {
+	item: DraftContent; revision: string; limits: Services["limits"];
+	communities: Route.ComponentProps["loaderData"]["communities"]; actionData: Route.ComponentProps["actionData"];
 }) {
 	const { t } = useTexts();
 	const errors = actionData?.errors ?? {};
@@ -147,7 +157,8 @@ function Editor({ item, revision, limits, actionData }: {
 			<Field id="license" name="license" label={t("form.license")}
 				defaultValue={values?.license ?? item.license ?? ""} maxLength={limits.license} error={errors.license} />
 		</>}
-		<CommunityField label={t("add.spaces")} known={[]} value={values?.spaces ?? item.spaces.join(", ")} error={errors.spaces} />
+		<CommunityField label={t("add.spaces")} known={communities.known} ids={communities.ids}
+			value={values?.spaces ?? communities.typed} error={errors.spaces} />
 		<LanguageField id="lang" value={values?.lang ?? item.lang} />
 		<ErrorText error={errors.lang} />
 		<button className="primary" name="intent" value="save">{t("edit.button")}</button>
@@ -160,7 +171,8 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 	if (!draft) return <>
 		<h1>{page.title}</h1>
 		{rows.length ? <ul className="relations">{rows.map(row => <li key={row.id}>
-			<a href={draftsPath(lang, row.id)}>{row.title}</a>{" "}
+			<a href={draftsPath(lang, row.id)} className={row.isMissing ? "missing" : undefined}>{row.title}</a>
+			<Tags type={row.type} missing={row.isMissing} />{" "}
 			<span className="meta">{row.ownerNetwork === "github" ? "GitHub" : "X"} @{row.ownerHandle}</span>{" "}
 			<time className="meta" dateTime={row.created}>{formatDate(lang, row.created)}</time>
 		</li>)}</ul> : <p className="empty">{t("drafts.empty")}</p>}
@@ -193,7 +205,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 			<ItemHeading item={{ id, title: item.title, titleLang: item.lang, type: item.type, missing: item.isMissing, href: draftsPath(lang, id) }} />
 			{edit ? <>
 				<p><a href={draftsPath(lang, id)}>{t("tabs.page")}</a></p>
-				<Editor item={item} revision={revision} limits={limits} actionData={actionData} />
+				<Editor item={item} revision={revision} limits={limits} communities={loaderData.communities} actionData={actionData} />
 			</> : <>
 				<form method="post" className="row">
 					<CsrfField />
@@ -217,7 +229,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 					<table className={`facts tone-${item.isMissing ? "missing" : item.type}`}><tbody>
 						{item.url && <tr><th scope="row">{t("form.address")}</th><td><ExternalLink href={item.url} /></td></tr>}
 						{item.license && <tr><th scope="row">{t("facts.license")}</th><td>{item.license}</td></tr>}
-						{item.spaces.length > 0 && <tr><th scope="row">{t("nav.communities")}</th><td>{item.spaces.join(", ")}</td></tr>}
+						{item.spaces.length > 0 && <tr><th scope="row">{t("nav.communities")}</th><td>{loaderData.communities.typed}</td></tr>}
 						<tr><th scope="row">{t("form.language")}</th><td>{languageName(lang, item.lang)}</td></tr>
 					</tbody></table>
 				</div>

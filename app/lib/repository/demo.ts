@@ -216,7 +216,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async listDrafts() {
 			const draft = sample();
 			return draft ? [{ id: sampleId, title: draft.content.title, ownerNetwork: draft.content.ownerNetwork,
-				ownerHandle: draft.content.ownerHandle, created: new Date().toISOString() }] : [];
+				ownerHandle: draft.content.ownerHandle, type: draft.content.type, isMissing: draft.content.isMissing, created: new Date().toISOString() }] : [];
 		},
 		async getDraft(id) {
 			const draft = sample();
