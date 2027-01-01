@@ -28,7 +28,7 @@ export function Audience() {
 	const section = sections.safeParse(route?.id.replace(/^(fr|en|routes)\//, ""));
 	const page = section.success && route?.loaderData && !(section.data === "sign-in" && shell.user)
 		? section.data : undefined;
-	const kind = item ? item.missing ? "missing" : isPeople(item.type) ? "profile"
+	const kind = item ? item.missing ? item.stage === "build" ? "build" : "missing" : isPeople(item.type) ? "profile"
 		: isResource(item.type) ? "resource" : item.type : add?.kind;
 	const count = search?.query ? search.entries.length + search.communities.length : undefined;
 	const results = count === undefined ? undefined : count === 0 ? "none" : count === 1 ? "one" : "many";

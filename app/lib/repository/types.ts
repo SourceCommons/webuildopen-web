@@ -1,4 +1,5 @@
 import type { AgentDraft, DraftContent } from "../http/agent-drafts";
+import { type Move, type Outcome, type Stage, stageOf } from "../domain/stages";
 import type { Invitation, TeamMember, TeamChange } from "../domain/team";
 import type {
 	Space, Item, ItemCard, ItemFields, ItemType, Lang, Link, LinkOrigin, Message, MessageVotes, Profile, ResourceType, Reaction,
@@ -10,12 +11,15 @@ export interface ItemFilter {
 	missing?: boolean;
 	types?: readonly ItemType[];
 	space?: string;
+	/** Where the page stands. What is closed is left out unless this asks for it. */
+	stage?: Stage | "any";
 	/** Only the newest ones, when a page needs a few. */
 	newest?: number;
 }
 
 export function matches(item: Item, filter: ItemFilter): boolean {
 	return (
+		(filter.stage === "any" || (filter.stage ? stageOf(item) === filter.stage : !item.outcome)) &&
 		(filter.missing === undefined || item.isMissing === filter.missing) &&
 		(filter.types === undefined || filter.types.includes(item.type)) &&
 		(filter.space === undefined || item.spaces.includes(filter.space))
@@ -138,6 +142,19 @@ export interface Repository {
 	/** Finds a space from its address in any language. */
 	findSpace(slug: string): Promise<Space | null>;
 	deleteSpace(spaceId: string): Promise<void>;
+	/** The sentence under the name, in both languages. */
+	describeSpace(spaceId: string, summaries: Record<Lang, string>): Promise<void>;
+	/** The accounts that joined, and whether they help to run the community. */
+	membersOf(spaceId: string): Promise<{ id: string; admin: boolean }[]>;
+	nameSpaceAdmin(spaceId: string, member: string, named: boolean): Promise<void>;
+	/** Takes a page out of a community. The page stays online. */
+	leaveOut(spaceId: string, itemId: string): Promise<void>;
+	/** The drawing behind the name of a community. */
+	backdrops: {
+		get(spaceId: string, version: string): Promise<string | null>;
+		/** Left out in the demo, which keeps no file. */
+		save?(spaceId: string, previous: string | null, svg: string | null): Promise<void>;
+	};
 	profiles(ids: string[]): Promise<Map<string, Profile>>;
 	/** The spaces that an account joined, oldest first. */
 	spacesOf(profileId: string): Promise<string[]>;
@@ -185,8 +202,12 @@ export interface Repository {
 	/** Gives a missing piece its address. It then stops being missing. */
 	markBuilt(
 		itemId: string,
-		built: { url: string; type: ResourceType; license: string | null },
+		built: { url: string; type: ResourceType | "project"; license: string | null },
 	): Promise<void>;
+	/** Turns a request into a group build. Whoever opens it looks after it. */
+	openBuild(itemId: string, lang: Lang, goal: string): Promise<void>;
+	/** Closes a page, opens it again, or undoes a group build opened by mistake. */
+	moveStage(itemId: string, move: { to: Move; outcome?: Outcome; url?: string }): Promise<void>;
 	/** Takes care of an item nobody looks after yet. */
 	claim(itemId: string): Promise<void>;
 	/** Joins or leaves a space. */
@@ -197,7 +218,7 @@ export interface Repository {
 	withdrawUse(itemId: string): Promise<void>;
 	/** Returns the id of the new message. */
 	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string }): Promise<string>;
-	/** Deletes a message of the signed-in person, with its translations. */
+	/** Deletes a message of the signed-in person, or any message for a superadmin. */
 	deleteMessage(messageId: string): Promise<void>;
 	editMessage(messageId: string, text: string, lang?: WritingLang): Promise<void>;
 	unreadBySender(): Promise<Record<string, number>>;

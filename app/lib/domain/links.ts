@@ -1,7 +1,7 @@
 import { DomainError } from "./errors";
 import { isPeople, isResource, type Item, type ItemType, type Verb } from "./types";
 
-type Shape = Pick<Item, "id" | "type" | "isMissing">;
+type Shape = Pick<Item, "id" | "type" | "isMissing" | "outcome">;
 
 const WORKS: readonly ItemType[] = ["project", "code", "data", "api", "model"];
 
@@ -14,7 +14,7 @@ export function verbAllowed(from: Shape, verb: Verb, to: Shape): boolean {
 	if (from.id === to.id) return false;
 	switch (verb) {
 		case "needs":
-			return from.type === "project" && !from.isMissing && to.isMissing;
+			return from.type === "project" && !from.isMissing && to.isMissing && !to.outcome;
 		case "follows":
 			return isWork(from) && to.type === "standard" && !to.isMissing;
 		case "maintained_by":

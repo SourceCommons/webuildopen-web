@@ -90,12 +90,6 @@ or may not do, then undoes everything. **Every line must say `ok`.**
   select id from public.profiles where display_name = 'the name shown';
   ```
 
-- **Write the sentence of a community**, first in French, then in English, in 200 characters at most. A new community has none.
-
-  ```sql
-  update public.community_texts set summary = 'the sentence' where community_id = 'its address' and lang = 'fr';
-  ```
-
 - **Correct the name of a community**: `name` in **Table Editor > community_texts**, for capitals, accents, or a space instead of
   a hyphen. When the new name no longer gives the same address, the site shows the address instead.
 - **Read the reports**: **Table Editor > reports**. To hide a message or a page, change its `status` to `hidden`.
@@ -135,6 +129,8 @@ or may not do, then undoes everything. **Every line must say `ok`.**
 - **Images.** One image for each page, shared by both languages, and 5 MB at most on upload. Cloudflare converts it to a WebP of
   less than 300 KB, in several attempts if needed. Its longest side is 1,600 pixels at most, or 320 for a portrait. Supabase only
   keeps the current image, limited to 512 KiB, in `private.item_images`. Deleting the page removes it.
+- **Drawings of communities.** One SVG for each community, of 500 KB at most, in `private.space_backdrops`. The Worker cleans the
+  file in `app/lib/domain/backdrop.ts` before it is saved, and the database refuses what would run or call another address.
 - **Cloudflare Images** also adapts images to share previews, up to a number of photos each month. Beyond that, sending a photo
   is refused and the rest works.
 - **Workers AI** translates for free up to a daily limit. The database stops before it, and texts wait in their original language.
@@ -148,7 +144,8 @@ identity in Supabase Auth. Grant access once by the immutable user ID in the SQL
 insert into public.superadmins (profile_id) values ('<verified user UUID>');
 ```
 
-A superadmin can delete any community from its page. Other people can only delete communities they created
+A superadmin has the rights of the team on every page and every community: editing, moving a stage, closing, naming people
+and deleting. Their name is not added to the page. Other people can only delete communities they created
 whose pages are all their own. Deleting a community leaves the pages online. **Projects without a community**
 in the draft inbox lets a superadmin choose existing communities or create new ones for a published project.
 The list is shared across superadmins. The agent drafts remain private to their recipient.

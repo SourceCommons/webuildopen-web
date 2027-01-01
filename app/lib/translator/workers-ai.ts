@@ -14,7 +14,7 @@ const TIMEOUT = 18_000;
 
 const MAX_LENGTH: Record<string, number> = {
 	title: LIMITS.title, summary: LIMITS.summary, body: LIMITS.body, already: LIMITS.listField,
-	todo: LIMITS.listField, text: LIMITS.message, name: 40,
+	todo: LIMITS.listField, goal: LIMITS.goal, text: LIMITS.message, name: 40,
 };
 
 function maxLength(name: string): number {

@@ -5,12 +5,17 @@ export const LIMITS = {
 	reportReason: 160,
 	body: 4000,
 	listField: 1000,
+	goal: 200,
+	/** The sentence under the name of a community. */
+	sentence: 200,
 	message: 2000,
 	url: 300,
 	license: 60,
 	query: 200,
 	/** A photo as it is sent, before the site makes it small. */
 	photoBytes: 5 * 1024 * 1024,
+	/** The drawing behind the name of a community. */
+	backdropBytes: 500_000,
 } as const;
 
 /** The demo keeps everything in one cookie, so its texts are shorter. */
@@ -32,5 +37,5 @@ export const DEMO_LIMITS = {
 } as const;
 
 export type TextLimits = {
-	[K in "title" | "summary" | "body" | "listField" | "message" | "url" | "license" | "query"]: number;
+	[K in "title" | "summary" | "body" | "listField" | "goal" | "message" | "url" | "license" | "query"]: number;
 };

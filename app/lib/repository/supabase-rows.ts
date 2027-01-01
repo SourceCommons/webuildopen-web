@@ -2,6 +2,7 @@ import { githubLicense, publicHomepage } from "../importer/github";
 import { z } from "zod";
 import { slugify, wholeSentences } from "../domain/text";
 import { LIMITS } from "../domain/limits";
+import { MOVES, OUTCOMES } from "../domain/stages";
 import {
 	REACTIONS, type Item, type ItemCard, type ItemFields, ITEM_TYPES, type Lang, LANGS, type Link, LINK_ORIGINS,
 	type Localized, type Message, type Profile, type Revision, REVISION_KINDS, type Space, type Use, VERBS, WRITING_LANGS, type WritingLang,
@@ -54,15 +55,15 @@ function mend(summary: string) {
 
 const itemText = z.object({
 	lang, provenance, slug: z.string().nullable(), title: z.string(), summary: z.string(),
-	body: z.string(), already: z.string(), todo: z.string(),
-}).transform(({ lang: written, provenance: from, slug, ...fields }) => ({
+	body: z.string(), already: z.string(), todo: z.string(), goal: z.string(),
+}).transform(({ lang: written, provenance: from, slug, goal, ...fields }) => ({
 	lang: written, provenance: from, slug,
 	// Older translations were cut between two words when they were too long.
-	fields: { ...fields, summary: from === "automatic" ? mend(fields.summary) : fields.summary } satisfies ItemFields,
+	fields: { ...fields, summary: from === "automatic" ? mend(fields.summary) : fields.summary, ...(goal && { goal }) } satisfies ItemFields,
 }));
 
 export const CARD_COLUMNS =
-	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users";
+	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url";
 
 export const cardRows = z.array(
 	z.object({
@@ -70,6 +71,7 @@ export const cardRows = z.array(
 		license: z.string().nullable(), created_by: author, created_at: date, texts: z.array(itemText),
 		communities: z.array(z.string()), needed_by: z.number(), used_by: z.number(), users: z.number(),
 		managed: z.boolean(), can_manage: z.boolean(), verified: z.boolean(),
+		stage: z.enum(["build", "live"]).nullable(), outcome: z.enum(OUTCOMES).nullable(), moved_url: z.string().nullable(),
 		visits: z.number(), likes: z.number(), thanks: z.number(), loves: z.number(), wows: z.number(), my_reaction: z.enum(REACTIONS).nullable(),
 		stars: z.number().nullable(), pushed_at: date.nullable(),
 		github_info: z.object({
@@ -80,6 +82,7 @@ export const cardRows = z.array(
 		const slug = (site: Lang) => row.texts.find((text) => text.lang === site)?.slug ?? "";
 		const item: Item = {
 			id: row.id, type: row.type, isMissing: row.is_missing, url: row.url, license: row.license,
+			...(row.stage && { stage: row.stage }), ...(row.outcome && { outcome: row.outcome }), ...(row.moved_url && { movedUrl: row.moved_url }),
 			spaces: row.communities, createdBy: row.created_by, createdAt: row.created_at,
 			text: localized(row.texts), slugs: { fr: slug("fr"), en: slug("en") },
 		};
@@ -130,8 +133,8 @@ export const REVISION_COLUMNS =
 	"id, item_id, author, created_at, kind, lang, before, after, verb, other_item, origin, url";
 
 const fields = z.object({
-	title: z.string(), summary: z.string(), body: z.string(), already: z.string(), todo: z.string(),
-}).partial().nullable();
+	title: z.string(), summary: z.string(), body: z.string(), already: z.string(), todo: z.string(), goal: z.string(),
+}).partial();
 
 export const changeRows = z.array(z.object({ item_id: z.string(), created_at: date }));
 
@@ -139,33 +142,40 @@ export const revisionRows = z.array(
 	z.object({
 		reason: z.enum(["reply", "mention"]).nullish(), message_id: z.string().nullish(),
 		id: z.number(), item_id: z.string(), author, created_at: date, kind: z.enum(REVISION_KINDS),
-		lang: lang.nullable(), before: fields, after: fields, verb: z.enum(VERBS).nullable(),
+		lang: lang.nullable(), before: fields.nullable(), verb: z.enum(VERBS).nullable(),
+		after: fields.extend({ stage: z.enum(["build", ...MOVES]).optional(), outcome: z.enum(OUTCOMES).optional() }).nullable(),
 		other_item: z.string().nullable(), origin: z.enum(LINK_ORIGINS).nullable(), url: z.string().nullable(),
-	}).transform((row): Revision => ({
-		...(row.reason && { reason: row.reason }),
-		...(row.message_id && { messageId: row.message_id }),
-		id: String(row.id), itemId: row.item_id, by: row.author, at: row.created_at, kind: row.kind,
-		...(row.lang && { lang: row.lang }),
-		...(row.before && { before: row.before }),
-		...(row.after && { after: row.after }),
-		...(row.verb && { verb: row.verb }),
-		...(row.other_item && { otherId: row.other_item }),
-		...(row.origin && { origin: row.origin }),
-		url: row.url,
-	})),
+	}).transform(({ after: change, ...row }): Revision => {
+		const { stage: move, outcome, ...after } = change ?? {};
+		return {
+			...(row.reason && { reason: row.reason }),
+			...(row.message_id && { messageId: row.message_id }),
+			id: String(row.id), itemId: row.item_id, by: row.author, at: row.created_at, kind: row.kind,
+			...(row.lang && { lang: row.lang }),
+			...(row.before && { before: row.before }),
+			...(Object.keys(after).length > 0 && { after }),
+			...(move && { move }),
+			...(outcome && { outcome }),
+			...(row.verb && { verb: row.verb }),
+			...(row.other_item && { otherId: row.other_item }),
+			...(row.origin && { origin: row.origin }),
+			url: row.url,
+		};
+	}),
 );
 
 export const spaceRows = z.array(
 	z.object({
-		id: z.string(), uses: z.number(), members: z.number(), can_delete: z.boolean().optional(),
+		id: z.string(), uses: z.number(), members: z.number(), efforts: z.number(), backdrop: z.string().nullable(),
+		can_delete: z.boolean().optional(), can_manage: z.boolean().optional(), can_name: z.boolean().optional(),
 		texts: z.array(z.object({ lang: z.enum(LANGS), slug: z.string(), name: z.string(), summary: z.string().nullable() })),
-	}).transform(({ id, uses, members, texts, can_delete }): Space => {
+	}).transform(({ id, uses, members, efforts, backdrop, texts, can_delete, can_manage, can_name }): Space => {
 		const text = (site: Lang) => texts.find((one) => one.lang === site);
 		// A community is known by the name its first page gave it, in every language, like its
 		// address. "citybuilders" stays "citybuilders", even next to a French text.
 		const own = texts.find(({ name }) => slugify(name) === id)?.name ?? id;
 		return {
-			id, uses, members, canDelete: can_delete,
+			id, uses, members, efforts, backdrop, canDelete: can_delete, canManage: can_manage, canName: can_name,
 			slugs: { fr: text("fr")?.slug ?? id, en: text("en")?.slug ?? id },
 			names: { fr: own, en: own }, aliases: texts.map(({ name }) => name),
 			summaries: { fr: text("fr")?.summary ?? undefined, en: text("en")?.summary ?? undefined },

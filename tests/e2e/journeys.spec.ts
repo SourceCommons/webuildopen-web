@@ -127,7 +127,7 @@ test.describe("without JavaScript", () => {
 		await page.getByRole("button", { name: "Publish" }).click();
 		await expect(page).toHaveURL(/\/en\/pocket-herbarium$/);
 
-		await page.getByLabel(/Link another page/).fill("parish");
+		await page.getByLabel(/Link another page/).fill("parish boundaries");
 		await page.getByRole("button", { name: "Find" }).click();
 		await page.getByRole("button", { name: "Add the link", exact: true }).click();
 		await expect(page.getByRole("listitem").filter({ hasText: "Pocket herbarium uses Parish boundaries" })).toBeVisible();
@@ -147,11 +147,11 @@ test.describe("without JavaScript", () => {
 
 test("a built piece turns blue everywhere, and each project confirms for itself", async ({ page }) => {
 	await signIn(page, "fr", "Émile", "/fr/registres-anciens-transcrits");
-	await page.locator(".tabs").getByText("Gérer").click();
-	await page.getByText("Marquer la demande comme résolue").click();
-	await page.getByLabel("Adresse de la solution").fill("https://example.org/registres");
+	await page.locator(".tabs").getByText("Historique").click();
+	await page.locator("summary", { hasText: "Mettre en service" }).click();
+	await page.getByLabel("Adresse du résultat").fill("https://example.org/registres");
 	await page.getByLabel("Type").selectOption("data");
-	await page.getByRole("button", { name: "Marquer comme résolue" }).click();
+	await page.getByRole("button", { name: "Mettre en service" }).click();
 
 	await expect(page).toHaveURL(/\/fr\/registres-anciens-transcrits$/);
 	await expect(page.getByRole("heading", { level: 1 })).not.toContainText("demande");
@@ -906,8 +906,8 @@ test("a project suggestion complements a reply without closing the request", asy
 	await expect(page.locator("h1")).toContainText("demande");
 	await page.locator(".tabs").getByText("Modifier").click();
 	await expect(page.locator("#link-query, #team, #built-url")).toHaveCount(0);
-	await page.locator(".manage-link a").click();
-	await expect(page.getByText("Marquer la demande comme résolue")).toBeVisible();
+	await page.locator(".tabs").getByText("Historique").click();
+	await expect(page.locator("summary", { hasText: "Mettre en service" })).toBeVisible();
 });
 
 test("adding a solution returns to the request for an explicit reply", async ({ page }) => {

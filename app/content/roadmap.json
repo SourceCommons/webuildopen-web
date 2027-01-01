@@ -2,6 +2,17 @@
 	{
 		"state": "online",
 		"fr": {
+			"title": "Des chantiers pour construire ensemble",
+			"text": "Quand deux projets ont le même besoin, leur demande peut devenir un chantier, avec un but commun. La page passe ensuite en service, puis elle est close. Son onglet « Historique » montre le chemin parcouru et ce qui reste."
+		},
+		"en": {
+			"title": "Group builds to build together",
+			"text": "When two projects have the same need, their request can become a group build with a shared goal. The page then goes live, and is closed in the end. Its “History” tab shows the way so far and what is left."
+		}
+	},
+	{
+		"state": "online",
+		"fr": {
 			"title": "Des mentions avec @",
 			"text": "Dans une fiche, un commentaire ou un avis, tapez @ pour choisir une personne ou une page. Sa fiche indique où on la cite et dans quelles discussions on en parle."
 		},
@@ -25,11 +36,11 @@
 		"state": "online",
 		"fr": {
 			"title": "Des communautés par sujet",
-			"text": "Chaque communauté réunit ses projets, ses demandes et ses ressources sur une page. Un flux RSS permet de suivre ce qui s’y ajoute. Vous pouvez supprimer une communauté que vous avez créée si toutes ses pages sont de vous. Les pages restent en ligne."
+			"text": "Chaque communauté réunit ses projets, ses demandes et ses ressources sur une page. Un flux RSS permet de suivre ce qui s’y ajoute. Les responsables d’une communauté écrivent sa phrase et choisissent le dessin derrière son nom. Vous pouvez supprimer une communauté que vous avez créée si toutes ses pages sont de vous. Les pages restent en ligne."
 		},
 		"en": {
 			"title": "Communities by topic",
-			"text": "Every community brings its projects, requests and resources together on one page. An RSS feed lets you follow what gets added. You can delete a community you created if every page in it is yours. The pages stay online."
+			"text": "Every community brings its projects, requests and resources together on one page. An RSS feed lets you follow what gets added. The maintainers of a community write its sentence and choose the drawing behind its name. You can delete a community you created if every page in it is yours. The pages stay online."
 		}
 	},
 	{

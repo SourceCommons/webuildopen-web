@@ -10,6 +10,9 @@ one sentence: "Let’s build it in common", « Construisons en commun ».
 
 - **Build together to specialise better.** Each product focuses on what it does best. It contributes to the ones that
   have already found their speciality, and makes them stronger.
+- **Four kinds of pages, one for each thing people come to say.** A request: "I need this". A group build: "we are building it
+  together". A project: "I am building it". A resource: "help yourself". A group build needs several projects to succeed and ends
+  one day. A community gathers the people of one field and lasts.
 - **Communities set the site apart.** They bring the critical mass that makes people want to post their projects and
   their questions. A choice that helps a community live comes before the others.
 - **Trust is built in steps**: basic measures, then reviews verified by the domain of an email address, then reviews by
@@ -33,8 +36,9 @@ button, a menu, a search or a form works as it does everywhere else.
 ## Design
 
 - **A very minimal wiki**: clear hierarchy, a few colours, nothing decorative.
-- **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions and sharing.
-- **The black logo** is the favicon and stands next to "we build open / community" in the header. Its blue version marks
+- **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions, sharing and the
+  stages of a request. The drawing behind the name of a community is the only picture that fills the width.
+- **The black logo** is the favicon and stands next to "we build open / community" in the header. A small blue W marks
   verified accounts that can be reached.
 - **A link keeps its colour after a visit**, in the menu too. Links to external websites open a new tab.
   Navigation within the site stays in the current tab.
@@ -42,7 +46,7 @@ button, a menu, a search or a form works as it does everywhere else.
   the list is sorted by views.
   Each account can choose "Like", "Thanks", "Love" or "Wow", change its reaction or remove it.
   On an open request, a single "UP" arrow gives or takes back support. Reactions received before still count.
-  The UP and its count match the request’s red link until the request is fulfilled.
+  The UP and its count match the colour of the request or of the group build until it goes live.
   A smaller upright "UP" under each discussion comment works the same way. Both languages share the vote.
   Sort top-level comments by votes, oldest first on ties. Replies stay in publication order one level below their parent.
   Keep the replies together if the parent is removed.
@@ -67,7 +71,8 @@ button, a menu, a search or a form works as it does everywhere else.
   the details, smaller and grey.
 - **One colour for each type**, with the word always written: colour never says anything alone. A person is recognised by
   their picture. Mention lists also label people so they can be told apart from pages with the same name.
-- **Requests are recognised by the red `#b94646`.** Their links have a dotted underline.
+- **Requests are recognised by the red `#b94646`, group builds by the brown `#7d4300`.** Their links have a dotted underline.
+  A closed page is grey and its tag says how it ended.
 - **One blue button on each page**, for the main action. In the add form, "Publish" takes the full width on a phone.
   Communities are chosen with checkboxes.
 - **The same menu everywhere**, on one line and in the same order, on a phone too.
@@ -95,6 +100,13 @@ button, a menu, a search or a form works as it does everywhere else.
   management tools stay reserved to the people allowed to use them.
 - **The description comes first** in the preview and on the published page. The overview follows in normal body type.
   When present, “In the same community” is always the last section, after the discussion.
+- **A request goes through four stages, at the same address**: request, group build, live, closed. A simple request can go live
+  without a group build. Closing says why: solved, moved elsewhere, or stopped. A closed page leaves the lists and the
+  communities, stays in the search, and can reopen. A project published as such has no stages.
+- **The stages are in the History tab**, with their dates. Other changes unfold under the stage they belong to, and what can
+  still come is grey, with the three ways to end. What a person can do stands next to the stage it leads to. The page itself
+  only names its stage, and "About" explains the four once.
+- **A group build needs two projects and a goal**, "Done when". The goal says how everyone will know it has succeeded.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
   the length.
 - **Requests ask the same writing questions when published and edited.** The overview, what already exists and
@@ -129,7 +141,7 @@ button, a menu, a search or a form works as it does everywhere else.
   A duplicate warning needs the same address or a continuous match of more than 80% of the longer name
   in any language, ignoring case, accents and common separators.
 - **When editing, the name field stands in for the title.** The "Manage" link at the bottom opens the same tab as the one
-  after "History". Depending on rights, it gathers the team, resolving a request and deleting the page with a confirmation.
+  after "History". Depending on rights, it gathers the team and deleting the page with a confirmation.
 - **One button saves a page**, and only what the person changed is saved, so that an old text never comes back.
 - **People can go back**: delete their message, their page or a link added by mistake.
 - **A project says its speciality and where to contribute.** Its page leads to the open issues of its GitHub repository,
@@ -152,7 +164,10 @@ button, a menu, a search or a form works as it does everywhere else.
   ownership to a verified member or name an owner by their X or GitHub handle. The former owner stays a maintainer, with
   their name hidden. If the person declines or if the transfer is cancelled, the former owner gets their role and their
   visibility back. Contributions give no right to manage. Moderators keep their rights. Anyone signed in can edit a page
-  that has no owner. Only a superadmin may claim it, including by resolving an unowned request.
+  that has no owner. Only a superadmin may claim it.
+- **The team moves a page from one stage to the next.** Without a team, the person who published the request does. A linked project
+  can also open the group build. Whoever opens it owns the page, and the author of the request stays a hidden maintainer.
+- **A superadmin can edit, create and delete everything**, without joining the teams. Their changes are signed in the history.
 - **An agent draft needs an owner on GitHub or X.** Approval credits that account publicly and keeps the reviewer
   as a hidden maintainer. The same acceptance rules apply as for a manual ownership transfer.
 - **By default, a page shows its owner and its contributors.** The visibility of each member is set separately. The blue
@@ -161,7 +176,7 @@ button, a menu, a search or a form works as it does everywhere else.
   of the network and the handle with its @ sign. The named owner appears at once, without a badge or rights. They get their
   rights once the linked account is verified and they accept. The link then leads to their We Build Open profile. To make
   a social account that is still unknown a maintainer, the role is confirmed after it is accepted.
-- **A request or a standard that someone else’s page relies on stays**: only moderators can delete it.
+- **A request or a standard that someone else’s page relies on stays**: only moderators can delete it. Its team can close it.
 - **The email address and the full name given by Google are never published.** The photo of a Google account is not read.
 - **Everyone can link GitHub and X to their account.** They choose which link to publish on their profile. Linking alone
   gives no right on a project.
@@ -182,7 +197,12 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Communities
 
-- **The community directory shows names, descriptions and popular links.** Leave out the line of totals.
+- **The community directory shows names, descriptions and popular links.** Leave out the line of totals. A community exists from
+  its first request or group build. Before that, it is listed under "Topics".
+- **The creator looks after the community with the members they name.** They write its sentence, choose its drawing and take out
+  pages that do not belong there, which stay online. Only the creator and superadmins name the others. Anyone can step down.
+- **The drawing behind the name is an SVG of 500 KB at most**, shown in the blue of the site whatever its colours. It fills
+  the width, fades to white behind the words and at the top, and ends above the first section. The file is cleaned before it is saved.
 - **The creator can delete a community if every page in it is theirs.** A superadmin can delete any community.
   Pages stay online and keep their other communities. Superadmins can assign projects without a community from the draft inbox.
 - **A community fits on a single page.** Section titles are larger than links. Publishing buttons stand next to the titles.
@@ -295,6 +315,10 @@ One line for each term that could be said differently, with the French-language 
 | Avis, donner son avis | Review | « avis d’utilisateurs vérifiés », [Capterra](https://www.capterra.fr/blog/7569/comment-capterra-recueille-avis) |
 | Rejoindre et quitter une communauté, membre | Join, leave, member | [X help](https://help.x.com/fr/using-x/communities) |
 | Mesure d’audience | Analytics | [CNIL](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/que-dit-la-loi) |
+| Chantier | Group build | « chantier participatif », [ADEME](https://experimentationsurbaines.ademe.fr/wp-content/uploads/2023/01/FO_Concertation_ChantierParticipatif.pdf). In English, model makers build one theme together in a [group build](https://cs.finescale.com/fsm/modeling_subjects/f/6/t/35406.aspx?page=1) |
+| En service | Live | « mise en service », [Québec](https://www.quebec.ca/gouvernement/services-organisations-publiques/services-transformation-numerique/accompagnement-des-organismes-publics/demarche-conception-services-numeriques) |
+| Clos, résolu | Closed, solved | [Zendesk](https://support.zendesk.com/hc/fr/articles/8263915942938-%C3%80-propos-du-cycle-de-vie-et-des-statuts-des-tickets) |
+| Réussi quand | Done when | starts a sentence that anyone can finish |
 | Demande | Request | [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Demandes_de_traduction), [data.gouv.fr](https://www.data.gouv.fr/suivi-de-publication/engagements-et-demandes) |
 | Rechercher | Search | button of [data.gouv.fr](https://www.data.gouv.fr/) |
 | Modifications récentes, Historique, Discussion, Modifier | Recent changes, History, Discussion, Edit | [MediaWiki help](https://www.mediawiki.org/wiki/Help:User_page/fr), [Wiktionnaire](https://fr.wiktionary.org/wiki/Aide:Jargon) |

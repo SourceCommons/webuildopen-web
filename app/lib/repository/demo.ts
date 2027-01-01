@@ -1,4 +1,6 @@
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
+import { RELIEF } from "~/content/demo/relief";
+import { PROJECTS_TO_BUILD, stageOf } from "../domain/stages";
 import type { Invitation } from "../domain/team";
 import { DomainError } from "../domain/errors";
 import { DEMO_LIMITS } from "../domain/limits";
@@ -31,7 +33,7 @@ const card = (graph: Graph, item: Item): ItemCard => {
 		mine: graph.state.user ? choices[graph.state.user] ?? null : null };
 	for (const choice of Object.values(choices)) if (choice) stats[choice]++;
 	return { ...item, stats, managed: hasMaintainer(graph, item.id), verified: item.type === "person" && graph.profiles.has(item.id),
-		canManage: graph.links.some(link => link.verb === "maintained_by" && link.from === item.id && link.to === graph.state.user),
+		canManage: graph.state.user === "emile" || graph.links.some(link => link.verb === "maintained_by" && link.from === item.id && link.to === graph.state.user),
 		neededBy: countProjects(graph, "needs", item.id),
 		usedBy: countProjects(graph, "uses", item.id),
 		users: graph.state.uses?.filter((use) => use.item === item.id).length ?? 0,
@@ -160,12 +162,20 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		);
 	};
 
+	/** In the demo, Émile is the superadmin: every page is open to them, without joining the teams. */
+	const manages = (graph: Graph, itemId: string): boolean => session.demo.user === "emile" || maintains(graph, itemId);
+
+	/** Who moves a request or a group build along: its team, or its author while it has no team. */
+	const leads = (graph: Graph, item: Item): boolean =>
+		manages(graph, item.id) || (item.createdBy === session.demo.user && !hasMaintainer(graph, item.id));
+
 	/** What others did around the pages of the signed-in person, or where they wrote. */
 	const newsOf = (graph: Graph) => {
 		const { user } = session.demo;
 		if (!user) return [];
 		const isMine = (id?: string) => Boolean(id) && (maintains(graph, id ?? "") || graph.items.get(id ?? "")?.createdBy === user);
 		const wrote = new Set(graph.messages.filter((message) => message.by === user).map((message) => message.itemId));
+		const needed = new Set(graph.links.filter((link) => link.verb === "needs" && isMine(link.from)).map((link) => link.to));
 		const joined = (session.demo.members ?? []).filter((member) => member.by === user);
 		const isNewThere = (one: Revision) => joined.some((member) =>
 			graph.items.get(one.itemId)?.spaces.includes(member.space) && Date.parse(one.at) > member.at * 1000);
@@ -197,7 +207,8 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				return [{ ...one, reason: "mention" }];
 			}
 			const follows = one.kind === "created" ? isNewThere(one) : isMine(one.itemId) || isMine(one.otherId) ||
-				((one.kind === "message_added" || one.kind === "built") && wrote.has(one.itemId));
+				((one.kind === "message_added" || one.kind === "built" || one.kind === "stage_changed") && wrote.has(one.itemId)) ||
+				((one.kind === "built" || one.kind === "stage_changed") && needed.has(one.itemId));
 			return follows ? [one] : [];
 		}).toReversed();
 	};
@@ -294,13 +305,13 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 		async team(page) {
 			const graph = await load();
-			return membersOf(graph, page).filter(m => maintains(graph, page) || (m.visible && m.network !== "email"))
+			return membersOf(graph, page).filter(m => manages(graph, page) || (m.visible && m.network !== "email"))
 				.map(({ identifier, previous: _previous, prior: _prior, ...m }) => ({ ...m, handle: identifier && m.network !== "email" ? "@" + identifier : null }));
 		},
 
 		async changeTeam(page, change) {
 			const graph = await load();
-			if (!maintains(graph, page)) throw new DomainError("error.edit.not_yours");
+			if (!manages(graph, page)) throw new DomainError("error.edit.not_yours");
 			const members = membersOf(graph, page).map(m => ({ ...m }));
 			const { operation } = change;
 			if (change.member === null) {
@@ -569,6 +580,43 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			});
 		},
 
+		async describeSpace(spaceId, summaries) {
+			const graph = await load();
+			if (!graph.spaces.some(space => space.id === spaceId && space.canManage)) throw new DomainError("error.space.manage");
+			await save({ ...session.demo, described: { ...session.demo.described, [spaceId]: summaries } });
+		},
+
+		async membersOf(spaceId) {
+			const { members = [], admins } = session.demo;
+			return members.filter((member) => member.space === spaceId)
+				.map(({ by }) => ({ id: by, admin: admins?.[spaceId]?.includes(by) ?? false }));
+		},
+
+		async nameSpaceAdmin(spaceId, member, named) {
+			const { user } = requireUser(await load());
+			const { members, admins, spaces } = session.demo;
+			const isOwn = user === "emile" || spaces?.some((space) => space.id === spaceId && space.by === user);
+			if (!isOwn && (member !== user || named)) throw new DomainError("error.space.manage");
+			const joined = members?.find((one) => one.space === spaceId && one.by === member)?.by;
+			if (!joined) throw new DomainError("error.space.member");
+			const others = admins?.[spaceId]?.filter((one) => one !== member) ?? [];
+			await save({ ...session.demo, admins: { ...admins, [spaceId]: named ? [...others, joined] : others } });
+		},
+
+		async leaveOut(spaceId, itemId) {
+			const graph = await load();
+			if (!graph.spaces.some(space => space.id === spaceId && space.canManage)) throw new DomainError("error.space.manage");
+			const { spaces } = requireItem(graph, itemId);
+			if (!spaces.includes(spaceId)) throw new DomainError("error.item.unknown");
+			await save({ ...session.demo, tagged: { ...session.demo.tagged, [itemId]: spaces.filter((id) => id !== spaceId) } });
+		},
+
+		backdrops: {
+			async get(spaceId, version) {
+				return spaceId === "maps" && version === "demo" ? RELIEF : null;
+			},
+		},
+
 		async join(spaceId, joined) {
 			const { user } = requireUser(await load());
 			const others = (session.demo.members ?? []).filter((member) => member.space !== spaceId || member.by !== user);
@@ -673,7 +721,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				state = addLinks(graph, state, [{ from: id, verb: "maintained_by", to: pageId }]);
 			}
 			if (forProject) {
-				if (!maintains(graph, forProject)) throw new DomainError("error.link.not_yours");
+				if (!manages(graph, forProject)) throw new DomainError("error.link.not_yours");
 				state = addLinks(graph, state, [{ from: forProject, verb: "needs", to: id }]);
 			}
 			const next = await save(state);
@@ -684,7 +732,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user, pageId } = requireUser(graph);
 			const item = requireItem(graph, itemId);
-			if (!mayEdit(item, graph.links, { itemId: pageId })) throw new DomainError("error.edit.not_yours");
+			if (!mayEdit(card(graph, item), graph.links, { itemId: pageId })) throw new DomainError("error.edit.not_yours");
 			const changed = changedFields(item, lang, withCurrent(item, lang, fields));
 			const state = session.demo;
 			checkEditCount(state);
@@ -699,7 +747,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
-			if (!maintains(graph, itemId)) throw new DomainError("error.edit.not_yours");
+			if (!manages(graph, itemId)) throw new DomainError("error.edit.not_yours");
 			if (type && type !== item.type) {
 				if (!isUsable(item)) throw new DomainError("error.type");
 				if (type !== "project" && !url) throw new DomainError("error.edit.resource_url");
@@ -748,10 +796,10 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user, pageId } = requireUser(graph);
 			const item = requireItem(graph, itemId);
-			if (!mayDelete(item, graph.links, { id: user, itemId: pageId })) throw new DomainError("error.edit.not_yours");
+			if (!mayDelete(card(graph, item), graph.links, { id: user, itemId: pageId, superadmin: user === "emile" })) throw new DomainError("error.edit.not_yours");
 			const isCountedOn = (item.isMissing || item.type === "standard") &&
 				graph.links.some((link) => link.to === itemId && !maintains(graph, link.from));
-			if (isCountedOn) throw new DomainError("error.delete.needed");
+			if (isCountedOn && user !== "emile") throw new DomainError("error.delete.needed");
 			await save({ ...session.demo, removed: [...(session.demo.removed ?? []), itemId] });
 		},
 
@@ -759,7 +807,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
-			const mayChoose = maintains(graph, itemId) || (item.createdBy === user && !hasMaintainer(graph, itemId));
+			const mayChoose = manages(graph, itemId) || (item.createdBy === user && !hasMaintainer(graph, itemId));
 			if (!mayChoose) throw new DomainError("error.edit.not_yours");
 			checkEditCount(session.demo);
 			const { state, ids } = withSpaces(graph, session.demo, names);
@@ -770,12 +818,13 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user, pageId } = requireUser(graph);
 			const state = session.demo;
+			if (verb === "needs" && requireItem(graph, to).outcome) throw new DomainError("error.stage.closed");
 			checkLink(requireItem(graph, from), verb, requireItem(graph, to), {
 				exists: graph.links.some(
 					(link) => link.from === from && link.verb === verb && link.to === to,
 				),
-				maintainsFrom: maintains(graph, from),
-				mayEditFrom: mayEdit(requireItem(graph, from), graph.links, { itemId: pageId }),
+				maintainsFrom: manages(graph, from),
+				mayEditFrom: mayEdit(card(graph, requireItem(graph, from)), graph.links, { itemId: pageId }),
 			});
 			if (verb === "maintained_by") {
 				if (hasMaintainer(graph, from)) throw new DomainError("error.link.has_maintainer");
@@ -789,14 +838,14 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const link = graph.links.find((one) => one.id === linkId && one.verb === verb && one.verb !== "maintained_by");
-			if (!link || (link.by !== user && !maintains(graph, link.from))) throw new DomainError("error.link.gone");
+			if (!link || (link.by !== user && !manages(graph, link.from))) throw new DomainError("error.link.gone");
 			await save({ ...session.demo, undone: [...(session.demo.undone ?? []), linkId] });
 		},
 
 		async confirmUse(projectId, itemId) {
 			const graph = await load();
 			const { user } = requireUser(graph);
-			if (!maintains(graph, projectId)) throw new DomainError("error.link.not_yours");
+			if (!manages(graph, projectId)) throw new DomainError("error.link.not_yours");
 			if (requireItem(graph, itemId).isMissing) throw new DomainError("error.confirm.missing");
 			const needed = graph.links.some(
 				(link) => link.verb === "needs" && link.from === projectId && link.to === itemId,
@@ -813,8 +862,9 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user, pageId } = requireUser(graph);
 			if (!requireItem(graph, itemId).isMissing) throw new DomainError("error.built.already");
+			if (requireItem(graph, itemId).outcome) throw new DomainError("error.stage.closed");
 			const owned = hasMaintainer(graph, itemId);
-			if (owned ? !maintains(graph, itemId) : session.demo.user !== "emile") throw new DomainError("error.built.not_yours");
+			if (!manages(graph, itemId)) throw new DomainError("error.built.not_yours");
 			let state = session.demo;
 			state = {
 				...state,
@@ -829,6 +879,44 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				state = addLinks(graph, state, [{ from: itemId, verb: "maintained_by", to: pageId }]);
 			}
 			await save(state);
+		},
+
+		async openBuild(itemId, lang, goal) {
+			const graph = await load();
+			const { user, pageId } = requireUser(graph);
+			const item = requireItem(graph, itemId);
+			if (stageOf(item) === "closed") throw new DomainError("error.stage.closed");
+			if (stageOf(item) !== "request") throw new DomainError("error.stage.changed");
+			const projects = new Set(graph.links.filter((link) => link.verb === "needs" && link.to === itemId).map((link) => link.from));
+			const owned = hasMaintainer(graph, itemId);
+			if (!leads(graph, item) && (owned || ![...projects].some((id) => maintains(graph, id)))) throw new DomainError("error.stage.not_yours");
+			if (user !== "emile" && projects.size < PROJECTS_TO_BUILD) throw new DomainError("error.stage.projects");
+			let state = session.demo;
+			checkLinkCount(state);
+			if (!owned) {
+				state = addLinks(graph, state, [{ from: itemId, verb: "maintained_by", to: pageId }]);
+				// The person who wrote the request keeps a say, without showing on the page.
+				const author = graph.profiles.get(item.createdBy)?.itemId;
+				if (author && item.createdBy !== user) state = { ...state, teams: { ...state.teams, [itemId]: [
+					{ id: crypto.randomUUID(), profile: pageId, role: "owner", visible: true, network: null, identifier: null },
+					{ id: crypto.randomUUID(), profile: author, role: "maintainer", visible: false, network: null, identifier: null },
+				] } };
+			}
+			await save({ ...state, stages: [...(state.stages ?? []), { item: itemId, to: "build", lang, goal, by: user, at: now() }] });
+		},
+
+		async moveStage(itemId, { to, outcome, url }) {
+			const graph = await load();
+			const { user } = requireUser(graph);
+			const item = requireItem(graph, itemId);
+			if (!leads(graph, item)) throw new DomainError("error.stage.not_yours");
+			const here = stageOf(item);
+			if (to === "request" ? here !== "build" : to === "open" ? here !== "closed" : here === null || here === "closed") {
+				throw new DomainError("error.stage.changed");
+			}
+			await save({ ...session.demo, stages: [...(session.demo.stages ?? []), {
+				item: itemId, to, ...(outcome && { outcome }), ...(url && { url }), by: user, at: now(),
+			}] });
 		},
 
 		async claim(itemId) {
@@ -926,7 +1014,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async deleteMessage(messageId) {
 			const graph = await load();
 			const { user } = requireUser(graph);
-			if (!graph.messages.some((message) => message.id === messageId && message.by === user)) {
+			if (!graph.messages.some((message) => message.id === messageId && (message.by === user || user === "emile"))) {
 				throw new DomainError("error.message.unknown");
 			}
 			const state = session.demo;

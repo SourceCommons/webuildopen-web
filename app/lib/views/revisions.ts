@@ -14,11 +14,13 @@ export interface RevisionView {
 	other: ItemRef | null;
 	verb: MessageKey | null;
 	lang: WritingLang | null;
+	move?: Revision["move"];
+	outcome?: Revision["outcome"];
 	changes: { field: keyof ItemFields; before: string; after: string }[];
 	url: string | null;
 }
 
-const FIELDS: (keyof ItemFields)[] = ["title", "summary", "body", "already", "todo"];
+const FIELDS: (keyof ItemFields)[] = ["title", "summary", "body", "already", "todo", "goal"];
 
 /** Turns revisions into what the history and the recent changes show. */
 export async function revisionViews(
@@ -43,7 +45,7 @@ export async function revisionViews(
 			author: { verified: !!page?.verified, name: profile?.name ?? t(lang, "author.gone"), href: page ? itemPath(lang, page.slugs[lang]) : null },
 			item: ref, other: other ? itemRef(lang, other) : null,
 			verb: revision.verb ? (`verb.${revision.verb}.out` as const) : null,
-			lang: revision.lang ?? null,
+			lang: revision.lang ?? null, move: revision.move, outcome: revision.outcome,
 			changes: FIELDS.flatMap((field) => {
 				const before = revision.before?.[field] ?? "";
 				const after = revision.after?.[field] ?? "";

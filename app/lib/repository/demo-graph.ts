@@ -1,5 +1,6 @@
-import { SPACES, ITEMS, LINKS, MESSAGES, PROFILES } from "~/content/demo/data";
+import { BUILDS, SPACES, ITEMS, LINKS, MESSAGES, PROFILES } from "~/content/demo/data";
 import { freeSlug } from "../domain/slugs";
+import { stageOf } from "../domain/stages";
 import {
 	type Item, type ItemFields, type Lang, LANGS, type Link, type Message, type Profile, type Revision, type Space,
 } from "../domain/types";
@@ -57,6 +58,13 @@ export function linkRevision(link: Link): Revision {
 	};
 }
 
+/** The demo counts in seconds: two gestures in the same one stay in the order of the journey. */
+function rank({ kind, move }: Revision): number {
+	if (kind === "built") return 2;
+	if (kind !== "stage_changed") return 0;
+	return move === "build" ? 1 : 3;
+}
+
 /** Replays a visitor's additions, in order, over the demonstration data. */
 export async function buildGraph(state: DemoState, translator: Translator): Promise<Graph> {
 	const items = new Map((await seedItems(translator)).map((item) => [item.id, item]));
@@ -97,6 +105,11 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 		});
 	}
 
+	for (const { item, by, at } of BUILDS) {
+		const goal = items.get(item)?.text;
+		revisions.push({ id: `c-${item}`, itemId: item, by, at, kind: "stage_changed", move: "build", lang: goal?.lang, after: { goal: goal?.original.goal } });
+	}
+
 	state.links.forEach((link, index) => {
 		links.push({ ...link, id: `v${index + 1}`, at: toIso(link.at) });
 	});
@@ -106,11 +119,34 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 		const item = items.get(built.item);
 		if (!item) return;
 		items.set(item.id, {
-			...item, isMissing: false, url: built.url, type: built.type, license: built.license ?? null,
+			...item, isMissing: false, stage: "live", url: built.url, type: built.type, license: built.license ?? null,
 		});
 		revisions.push({
 			id: `b${index + 1}`, itemId: item.id, by: built.by, at: toIso(built.at), kind: "built",
 			url: built.url,
+		});
+	});
+
+	state.stages?.forEach((step, index) => {
+		const item = items.get(step.item);
+		if (!item) return;
+		const { stage: _stage, outcome: _outcome, movedUrl: _movedUrl, ...plain } = item;
+		const stage = item.isMissing ? step.to === "build" ? "build" : step.to === "request" ? undefined : item.stage : item.stage;
+		const isOriginal = step.lang === item.text.lang || (step.lang !== "fr" && step.lang !== "en");
+		const translated = item.text.translations[step.lang as Lang];
+		items.set(item.id, {
+			...plain, ...(stage && { stage }),
+			...(step.to === "closed" && { outcome: step.outcome, ...(step.url && { movedUrl: step.url }) }),
+			...(step.goal && { text: isOriginal || !translated
+				? { ...item.text, original: { ...item.text.original, goal: step.goal } }
+				: { ...item.text, translations: { ...item.text.translations, [step.lang as Lang]: {
+					fields: { ...translated.fields, goal: step.goal }, provenance: "reviewed",
+				} } } }),
+		});
+		revisions.push({
+			id: `g${index + 1}`, itemId: item.id, by: step.by, at: toIso(step.at), kind: "stage_changed", move: step.to,
+			...(step.outcome && { outcome: step.outcome }), ...(step.url && { url: step.url }),
+			...(step.goal && { lang: step.lang, after: { goal: step.goal } }),
 		});
 	});
 
@@ -213,7 +249,7 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 			});
 		}
 	}
-	revisions.sort((a, b) => a.at.localeCompare(b.at));
+	revisions.sort((a, b) => a.at.localeCompare(b.at) || rank(a) - rank(b));
 	messages.sort((a, b) => a.at.localeCompare(b.at));
 	for (const [id, spaces] of Object.entries(state.tagged ?? {})) {
 		const item = items.get(id);
@@ -224,13 +260,16 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 	const stays = (...ids: (string | undefined)[]) => !ids.some((id) => id && removed.has(id));
 	for (const id of removed) items.delete(id);
 	const uses = (id: string) => [...items.values()].filter((item) => item.spaces.includes(id)).length;
-	const added = (state.spaces ?? []).map(({ id, name }) => ({ id, slugs: { fr: id, en: id }, names: { fr: name, en: name } }));
+	const efforts = (id: string) => [...items.values()].filter((item) => item.spaces.includes(id) && stageOf(item) !== null).length;
+	const added: typeof SPACES = (state.spaces ?? []).map(({ id, name }) => ({ id, slugs: { fr: id, en: id }, names: { fr: name, en: name } }));
 	const canDelete = (id: string) => state.user === "emile" || Boolean(state.user &&
 		state.spaces?.some(space => space.id === id && space.by === state.user) &&
 		![...items.values()].some(item => item.spaces.includes(id) && item.createdBy !== state.user));
+	const canName = (id: string) => Boolean(state.user) && (state.user === "emile" || !!state.spaces?.some(space => space.id === id && space.by === state.user));
+	const canManage = (id: string) => canName(id) || Boolean(state.user && ((state.admins?.[id]?.includes(state.user) && state.members?.some(member => member.space === id && member.by === state.user))));
 	const spaces = [...SPACES.filter(space => !removedSpaces.has(space.id)), ...added].map((space) => ({
-		canDelete: canDelete(space.id),
-		...space, uses: uses(space.id), members: state.members?.filter((member) => member.space === space.id).length ?? 0,
+		canDelete: canDelete(space.id), canManage: canManage(space.id), canName: canName(space.id), efforts: efforts(space.id),
+		...space, ...(state.described?.[space.id] && { summaries: state.described[space.id] }), uses: uses(space.id), members: state.members?.filter((member) => member.space === space.id).length ?? 0,
 	})).toSorted((a, b) => b.uses - a.uses);
 	const profiles = new Map(PROFILES.map((profile) => [
 		profile.id, { ...profile, drawing: state.drawings?.[profile.id as DemoAccount] ?? null },

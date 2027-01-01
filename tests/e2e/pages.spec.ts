@@ -6,13 +6,13 @@ import { signIn } from "./helpers";
 
 const OPEN_PAGES = [
 	"/fr", "/en", "/fr/registres-anciens-transcrits", "/en/tree-reader", "/fr/vieux-papiers", "/fr/gedcom",
-	"/fr/ruth", "/fr/demandes", "/fr/personnes", "/fr/communautes", "/en/communities", "/maps", "/cartes", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
+	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/communautes", "/en/communities", "/maps", "/cartes", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
 	"/fr/modifications", "/fr/lecteur-d-arbres/historique", "/fr/connexion", "/en/about", "/fr/feuille-de-route", "/en/roadmap", "/fr/confidentialite", "/en/terms",
 	"/fr/projets?sort=views", "/fr/nulle-part", "/fr/ajouter", "/en/add?kind=missing",
 ];
 const SIGNED_PAGES = [
 	"/fr/ajouter", "/en/add?kind=missing", "/fr/registres-anciens-transcrits?link=racines", "/fr/vieux-papiers/modifier",
-	"/fr/ruth/modifier", "/fr/vieux-papiers/gerer", "/fr/nouveautes", "/fr/nouveautes/messages", "/fr/connexion",
+	"/fr/ruth/modifier", "/fr/vieux-papiers/gerer", "/fr/anciens-noms-de-lieux-dates/historique", "/fr/nouveautes", "/fr/nouveautes/messages", "/fr/connexion",
 ];
 
 async function check(page: Page, path: string) {
@@ -76,7 +76,7 @@ test("a list of projects says what each one is looking for", async ({ page }) =>
 	for (const path of ["/fr/projets", "/genealogy"]) {
 		await page.goto(path);
 		const project = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Racines", exact: true }) }).last();
-		await expect(project, path).toContainText("cherche Registres anciens transcrits et Anciens noms de lieux datés");
+		await expect(project, path).toContainText("cherche Registres anciens transcrits, Anciens noms de lieux datés et Carte commune des paroisses");
 	}
 	await page.goto("/fr/projets?help=1");
 	await expect(page).toHaveTitle(/^Projets qui cherchent de l’aide/);
@@ -98,7 +98,7 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 	for (const path of OPEN_PAGES) {
 		const response = await request.get(path);
 		const html = await response.text();
-		const allowed = ["drafts", ...(path.includes("/ajouter") || path.includes("/add?") || path.endsWith("/registres-anciens-transcrits") ? ["editor"] : [])];
+		const allowed = ["drafts", ...(path.includes("/ajouter") || path.includes("/add?") || /\/(registres-anciens-transcrits|carte-commune-des-paroisses)$/.test(path) ? ["editor"] : [])];
 		const copy = `<script src="/copy.js" integrity="${COPY_INTEGRITY}" defer=""></script>`;
 		expect(html, path).toContain(copy);
 		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, ""));
@@ -502,7 +502,7 @@ test("home and privacy use the same introductions on the page and in previews", 
 				"@type": "WebSite", name: "We Build Open",
 				publisher: { "@type": "Organization", logo: new URL("/icon-512.png", page.url()).href },
 			});
-			await expect(page.locator("section[data-nosnippet] .entries")).toHaveCount(3);
+			await expect(page.locator("section[data-nosnippet] .entries")).toHaveCount(4);
 			await expect(page.locator("section.example")).toHaveAttribute("data-nosnippet", "");
 			expect(await front.evaluateAll((lines) => lines.every((line) => !line.closest("[data-nosnippet]")))).toBe(true);
 			await expect(page.locator(".welcome").getByRole("searchbox")).toBeVisible();

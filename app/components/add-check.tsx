@@ -59,7 +59,7 @@ export function AddCheck({
 										<input type="radio" name="choice" value={ref.id} required defaultChecked={values.choice === ref.id} />
 										<span>
 											{t("add.check.same")} <b lang={ref.titleLang ?? undefined}>{ref.title}</b>
-											<Tags type={ref.type} missing={ref.missing} />
+											<Tags {...ref} />
 										</span>
 									</label>
 									<Markdown value={line} lang={summaryLang ?? undefined} />

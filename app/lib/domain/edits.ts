@@ -16,9 +16,10 @@ export function mayEdit(item: Pick<Item, "managed" | "canManage" | "id" | "type"
 
 /** Who may delete a page: who looks after it, or who added it while nobody does. */
 export function mayDelete(
-	item: Pick<Item, "managed" | "canManage" | "id" | "type" | "createdBy">, links: Link[], user: Pick<Profile, "id" | "itemId"> | null,
+	item: Pick<Item, "managed" | "canManage" | "id" | "type" | "createdBy">, links: Link[], user: Pick<Profile, "id" | "itemId" | "superadmin"> | null,
 ): boolean {
 	if (!user || item.type === "person") return false;
+	if (user.superadmin) return true;
 	if (item.managed) return !!user && !!item.canManage;
 	const maintainers = links.filter((link) => link.verb === "maintained_by" && link.from === item.id);
 	return maintainers.length === 0 ? item.createdBy === user.id : maintainers.some((link) => link.to === user.itemId);
@@ -32,7 +33,7 @@ export function changedFields(item: Item, lang: Lang, fields: ItemFields): Parti
 	const { original, translations } = item.text;
 	const current = item.text.lang === lang ? original : translations[lang]?.fields;
 	const names = Object.keys(fields) as (keyof ItemFields)[];
-	const differsFrom = (other: ItemFields) => names.filter((name) => fields[name] !== other[name]);
+	const differsFrom = (other: ItemFields) => names.filter((name) => (fields[name] ?? "") !== (other[name] ?? ""));
 
 	const changed = current ? differsFrom(current) : names.filter((name) => fields[name] !== "");
 	const isCopy = item.text.lang !== lang && !current && differsFrom(original).length === 0;

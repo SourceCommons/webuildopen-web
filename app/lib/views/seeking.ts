@@ -10,7 +10,7 @@ export async function openRequests(repository: Repository, lang: Lang, items: It
 	const found = await repository.getItems(links.map((link) => link.to));
 	const open = links.flatMap((link) => {
 		const request = found.get(link.to);
-		return request?.isMissing ? [{ project: link.from, ref: itemRef(lang, request) }] : [];
+		return request?.isMissing && !request.outcome ? [{ project: link.from, ref: itemRef(lang, request) }] : [];
 	});
 	return Object.fromEntries([...Map.groupBy(open, (one) => one.project)].map(([project, all]) => [project, all.map((one) => one.ref)]));
 }

@@ -1,11 +1,11 @@
 import { ItemList } from "~/components/items";
 import { SearchForm } from "~/components/search-form";
 import { CommunityNames, useTexts } from "~/components/shell";
-import { RESOURCE_TYPES } from "~/lib/domain/types";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
 import { bothLangs, feedPath, homePath, pagePath, siteTextPath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
+import { LISTS } from "~/lib/views/lists";
 import { pageInfo } from "~/lib/views/page";
 import { communityRef, listEntry } from "~/lib/views/present";
 import type { Route } from "./+types/home";
@@ -13,16 +13,17 @@ import type { Route } from "./+types/home";
 /** How many lines of each list the front page shows. */
 const SHOWN = 5;
 const COMMUNITIES = 12;
-const LISTS = ["missing", "projects", "resources"] as const;
+const SHOWN_LISTS = ["missing", "builds", "projects", "resources"] as const;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, origin } = getServices(context);
 	const name = t(lang, "site.name");
-	const [missing, projects, resources, communities] = await Promise.all([
-		repository.listItems({ missing: true }),
-		repository.listItems({ missing: false, types: ["project"] }),
-		repository.listItems({ missing: false, types: RESOURCE_TYPES }),
+	const [missing, builds, projects, resources, communities] = await Promise.all([
+		repository.listItems(LISTS.missing),
+		repository.listItems(LISTS.builds),
+		repository.listItems(LISTS.projects),
+		repository.listItems(LISTS.resources),
 		repository.spaces(),
 	]);
 	return {
@@ -37,6 +38,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			},
 		}),
 		missing: missing.map((item) => listEntry(lang, item)),
+		builds: builds.map((item) => listEntry(lang, item)),
 		projects: projects.map((item) => listEntry(lang, item)),
 		resources: resources.map((item) => listEntry(lang, item)),
 		communities: communities.slice(0, COMMUNITIES).map((space) => communityRef(lang, space)),
@@ -71,9 +73,9 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				</section>
 			)}
 			{/* A list with nothing yet is left out: the buttons above already invite to fill it. */}
-			{LISTS.filter((key) => loaderData[key].length > 0).map((key) => (
+			{SHOWN_LISTS.filter((key) => loaderData[key].length > 0).map((key) => (
 				<section data-nosnippet="" className={key === "missing" ? "main-section" : undefined} key={key}>
-					<h2>{t(`nav.${key}`)}</h2>
+					<h2>{t(`nav.${key}`)} <span className="meta">{t(`tagline.${key}`)}</span></h2>
 					<ItemList listed entries={loaderData[key].slice(0, SHOWN)} />
 					{loaderData[key].length > SHOWN && <p><a href={pagePath(lang, key)}>{t(`home.all.${key}`)}</a></p>}
 				</section>

@@ -53,9 +53,10 @@ describe("demonstration data", () => {
 	it("is exactly what was asked for, the most needed first, then the newest", async () => {
 		const titles = async (filter: Parameters<Repository["listItems"]>[0]) =>
 			(await repository.listItems(filter)).map((item) => item.text.translations.fr?.fields.title ?? item.text.original.title);
-		expect(await titles({ missing: true })).toEqual([
+		expect(await titles({ stage: "request" })).toEqual([
 			"Anciens noms de lieux datés", "Registres anciens transcrits", "Raccord entre tuiles de relief",
 		]);
+		expect(await titles({ stage: "build" })).toEqual(["Carte commune des paroisses"]);
 		expect(await titles({ types: ["project"] })).toEqual(["Petit Relief", "Vieux papiers", "Racines"]);
 		expect(await titles({ missing: false, types: ["code", "data", "api", "model"] })).toEqual([
 			"Contours des paroisses", "Lecteur d’arbres", "Lecteur d’actes",
@@ -240,9 +241,8 @@ describe("taking something back", () => {
 		const mine = async () => (await repository.linksOf(["vieux-papiers"])).filter((link) => link.from === "vieux-papiers");
 		const needed = (await mine()).find((link) => link.verb === "needs")?.id ?? "";
 		const keeper = (await mine()).find((link) => link.verb === "maintained_by")?.id ?? "";
-		await signInAs("emile");
-		await expect(repository.removeLink(needed, "needs")).rejects.toThrow("error.link.gone");
-		await signInAs("ruth");
+		const notMine = (await repository.linksOf(["racines"])).find((link) => link.from === "racines" && link.verb === "needs")?.id ?? "";
+		await expect(repository.removeLink(notMine, "needs")).rejects.toThrow("error.link.gone");
 		// Confirmed as used since the page was opened: it stays.
 		await expect(repository.removeLink(needed, "uses")).rejects.toThrow("error.link.gone");
 		await repository.removeLink(needed, "needs");
@@ -251,11 +251,11 @@ describe("taking something back", () => {
 	});
 
 	it("deletes one's own message only", async () => {
+		await signInAs("emile");
+		const theirs = await repository.addMessage("relief-tile-join", { lang: "fr", text: "Bonne idée." });
 		await signInAs("ruth");
 		const id = await repository.addMessage("relief-tile-join", { lang: "fr", text: "Trop vite." });
-		await signInAs("emile");
-		await expect(repository.deleteMessage(id)).rejects.toThrow("error.message.unknown");
-		await signInAs("ruth");
+		await expect(repository.deleteMessage(theirs)).rejects.toThrow("error.message.unknown");
 		await repository.deleteMessage(id);
 		expect((await repository.messagesOf("relief-tile-join")).some((message) => message.id === id)).toBe(false);
 	});

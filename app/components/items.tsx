@@ -1,33 +1,40 @@
 import { Fragment, type ReactNode } from "react";
 import { parseMention } from "~/lib/domain/mentions";
+import type { Outcome, Stage } from "~/lib/domain/stages";
 import type { ItemType } from "~/lib/domain/types";
 import { displayUrl } from "~/lib/domain/urls";
-import { evidenceText, type ItemRef, type ListEntry } from "~/lib/views/present";
+import { evidenceText, type ItemRef, linkClass, type ListEntry, toneOf } from "~/lib/views/present";
 import type { Segment } from "~/lib/views/rich-text";
 import { Markdown } from "./markdown";
 import { Feedback } from "./feedback";
 import { useLang, useTexts, WebLink } from "./shell";
 
 /**
- * Small tags after a name: "missing" first, then the only type. The colour says
- * the type; it is filled when the thing exists, and only outlined when it is
- * still missing. The word always says it too. A person needs none.
+ * Small tags after a name: where a request stands first, then the only type. The
+ * colour says the type; it is filled when the thing exists, and only outlined when
+ * it is still missing. The word always says it too. A person needs none.
  */
-export function Tags({ type, missing, listed }: {
+export function Tags({ type, missing, stage, outcome, listed }: {
 	type: ItemType;
 	missing: boolean;
+	stage?: Stage;
+	outcome?: Outcome;
 	/** In a list of requests, projects or standards, whose title already says so. */
 	listed?: boolean;
 }) {
 	const { t } = useTexts();
-	if (type === "person" || (listed && !missing && (type === "project" || type === "standard"))) return null;
+	const tone = toneOf({ type, missing, stage });
+	// A list of closed pages mixes the endings: each line says its own.
+	const standing = tone === "closed" ? t(outcome ? `outcome.${outcome}` : "tag.closed")
+		: !listed && (tone === "missing" || tone === "build") ? t(`tag.${tone}`) : null;
+	if (type === "person" || (listed && !standing && !missing && (type === "project" || type === "standard"))) return null;
 	return (
 		<>
 			{" "}
 			<span className="tags">
-				{missing && !listed && (
+				{standing && (
 					<>
-						<span className="tag tag-missing tone-missing">{t("tag.missing")}</span>{" "}
+						<span className={`tag tag-${tone} tone-${tone}`}>{standing}</span>{" "}
 					</>
 				)}
 				<span className={`tag tone-${type}${missing ? " tag-open" : ""}`}>{t(`tag.${type}`)}</span>
@@ -41,7 +48,7 @@ export function Verified() {
 	return <span className="verified" role="img" aria-label={t("verified")} title={t("verified")} />;
 }
 
-/** Blue when the thing exists, red and dotted when it is missing. */
+/** Blue when the thing exists, red and dotted for a request, brown for a group build, grey once closed. */
 export function ItemLink({
 	item, label, tags, listed, newTab,
 }: {
@@ -56,14 +63,14 @@ export function ItemLink({
 		<>
 			<a
 				href={item.href}
-				className={item.missing ? "missing" : undefined}
+				className={linkClass(item)}
 				lang={label ? undefined : (item.titleLang ?? undefined)}
 				target={newTab ? "_blank" : undefined}
 			>
 				{label ?? item.title}
 			</a>
 			{item.verified && <Verified />}
-			{tags && <Tags type={item.type} missing={item.missing} listed={listed} />}
+			{tags && <Tags {...item} listed={listed} />}
 		</>
 	);
 }

@@ -1,3 +1,5 @@
+import type { Move, Outcome } from "./stages";
+
 /** Languages the interface is written in. People may write in any language. */
 export const LANGS = ["fr", "en"] as const;
 export type Lang = (typeof LANGS)[number];
@@ -44,6 +46,8 @@ export interface ItemFields {
 	already: string;
 	/** Where to contribute, as Markdown or a plain list. */
 	todo: string;
+	/** How a group build knows it is done. Left out everywhere else. */
+	goal?: string;
 }
 
 export interface Item {
@@ -54,6 +58,12 @@ export interface Item {
 	id: string;
 	type: ItemType;
 	isMissing: boolean;
+	/** Set once a request became a group build or went live. Closing keeps it, for a later return. */
+	stage?: "build" | "live";
+	/** Set when the page is closed. */
+	outcome?: Outcome;
+	/** Where the work goes on, when it moved. Always https. */
+	movedUrl?: string;
 	/** Repository, dataset or official page. Always https. */
 	url: string | null;
 	/** Null means unknown, never "open". */
@@ -112,6 +122,14 @@ export interface Message {
 /** A word shared by several pages, with a page of its own. */
 export interface Space {
 	canDelete?: boolean;
+	/** The person who started it, the members they named and the superadmins. */
+	canManage?: boolean;
+	/** The person who started it and the superadmins choose who helps. */
+	canName?: boolean;
+	/** The version of the drawing behind its name, when there is one. */
+	backdrop?: string | null;
+	/** How many requests and group builds it holds, or held. Without any, it is a plain topic. */
+	efforts: number;
 	id: string;
 	slugs: Record<Lang, string>;
 	names: Record<Lang, string>;
@@ -153,7 +171,7 @@ export interface Profile {
 
 export const REVISION_KINDS = [
 	"created", "text_edited", "type_edited", "image_edited", "address_edited", "linked", "use_confirmed", "built", "message_added",
-	"use_declared", "review_added",
+	"use_declared", "review_added", "stage_changed",
 ] as const;
 export type RevisionKind = (typeof REVISION_KINDS)[number];
 
@@ -174,8 +192,11 @@ export interface Revision {
 	verb?: Verb;
 	otherId?: string;
 	origin?: LinkOrigin;
-	/** Set when a missing piece was built, or an address changed. */
+	/** Set when a missing piece was built, an address changed or the work moved. */
 	url?: string | null;
+	/** Set for a change of stage. */
+	move?: "build" | Move;
+	outcome?: Outcome;
 }
 
 export function isResource(type: ItemType): type is ResourceType {

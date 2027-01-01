@@ -1,12 +1,10 @@
 import { data, redirect } from "react-router";
-import { z } from "zod";
 import { ErrorText } from "~/components/forms";
-import { BuiltForm } from "~/components/item-actions";
 import { ItemTabs } from "~/components/item-tabs";
 import { CsrfField, useTexts } from "~/components/shell";
 import { TeamEditor } from "~/components/team";
 import { teamChange } from "~/lib/domain/team";
-import { address, attempt, checkRate, type FormErrors, line, parseForm, readForm, resourceType, typedValues } from "~/lib/http/forms";
+import { attempt, checkRate, type FormErrors, readForm } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
 import { homePath, itemPath, pagePath } from "~/lib/i18n/paths";
@@ -18,7 +16,7 @@ import type { Route } from "./+types/manage";
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
-	const { repository, user, limits } = getServices(context);
+	const { repository, user } = getServices(context);
 	const item = await requireItem(repository, lang, params.slug, "manage");
 	const here = itemPath(lang, item.slugs[lang], "manage");
 	if (!user) throw redirect(pagePath(lang, "signIn", { next: here }));
@@ -35,7 +33,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			title: t(lang, "tabs.manage") + " · " + name, description: name, noindex: true,
 			alternates: itemAlternates(item, "manage"), crumbs: itemCrumbs(lang, item, "tabs.manage"),
 		}),
-		name, rights, limits,
+		name, rights,
 		tabs: itemTabs(lang, item, count, links, user),
 		members: team.map(member => {
 			const person = member.profile && people.get(member.profile);
@@ -47,15 +45,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 export async function action({ request, params, context }: Route.ActionArgs) {
 	const lang = requestLang(request);
 	const services = getServices(context);
-	const { repository, user, session, limits } = services;
+	const { repository, user, session } = services;
 	if (!user) throw data(null, { status: 403 });
 	const form = await readForm(request, services);
 	const item = await requireItem(repository, lang, params.slug, "manage", 307);
 	const rights = management(item, await repository.linksOf([item.id]), user);
 	const intent = String(form.get("intent"));
-	const refuse = (errors: FormErrors) => data({
-		intent, errors, values: intent === "built" ? typedValues(form) : {},
-	}, { status: 400 });
+	const refuse = (errors: FormErrors) => data({ intent, errors }, { status: 400 });
 
 	if (intent === "team" && rights.team) {
 		const result = await attempt(async () => {
@@ -64,18 +60,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		});
 		if (result.error) return refuse({ form: result.error });
 		return redirect(itemPath(lang, item.slugs[lang], "manage") + "#team", 303);
-	}
-	if (intent === "built" && rights.resolve) {
-		const parsed = parseForm(z.object({
-			url: address(limits, "error.url"), type: resourceType, license: line(limits.license),
-		}), form);
-		if (parsed.errors) return refuse(parsed.errors);
-		const { url, type, license } = parsed.value;
-		if (!url) return refuse({ url: { key: "error.url" } });
-		const result = await attempt(() => repository.markBuilt(item.id, { url, type, license: license || null }));
-		if (result.error) return refuse({ url: result.error });
-		session.setFlash("built");
-		return redirect(itemPath(lang, item.slugs[lang]), 303);
 	}
 	if (intent === "delete" && rights.remove) {
 		if (form.get("sure") !== "yes") return refuse({ delete: { key: "error.delete.unsure" } });
@@ -89,12 +73,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function Manage({ loaderData, actionData }: Route.ComponentProps) {
 	const { t } = useTexts();
-	const { tabs, name, rights, members, limits } = loaderData;
+	const { tabs, name, rights, members } = loaderData;
 	return <>
 		<ItemTabs tabs={tabs} current="manage" />
 		<div className="manage-page">
 			<h1>{name}</h1>
-			{rights.resolve && <BuiltForm failed={actionData?.intent === "built" ? actionData : undefined} limits={limits} />}
 			{rights.team && <TeamEditor members={members} open error={actionData?.errors.form} />}
 			{rights.remove && <details className="delete-page" open={actionData?.intent === "delete"}>
 				<summary>{t("edit.delete_title")}</summary>

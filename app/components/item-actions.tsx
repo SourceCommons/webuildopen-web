@@ -1,11 +1,9 @@
 import { type ReactNode, useId } from "react";
-import { RESOURCE_TYPES } from "~/lib/domain/types";
 import type { FormError } from "~/lib/http/forms";
 import { pagePath } from "~/lib/i18n/paths";
 import type { ItemRef } from "~/lib/views/present";
-import type { ItemActionResult } from "~/routes/item";
 import { EditorScript, ProjectField } from "./suggestions";
-import { ErrorText, Field } from "./forms";
+import { ErrorText } from "./forms";
 import { CsrfField, useTexts } from "./shell";
 
 /** One project goes in a hidden field, several in a list to pick from. */
@@ -42,7 +40,7 @@ function ProjectForm({
 
 /** "Add a project to this request": the gesture the whole site is built around. */
 export function AlsoNeeded({
-	viewer, here, helpHref, count, error, removal, request, proposal,
+	viewer, here, helpHref, buildHref, count, error, removal, request, proposal,
 }: {
 	viewer: { openNeed: boolean; projects: number; canNeed: ItemRef[]; alreadyNeeds: { ref: ItemRef; link: string }[] } | null;
 	here: string;
@@ -50,6 +48,8 @@ export function AlsoNeeded({
 	proposal: { query: string; projects: { id: string; title: string; href: string }[] };
 	/** Where to write what one can bring. */
 	helpHref: string;
+	/** Where to open a group build, for the people who can. */
+	buildHref?: string;
 	count: number;
 	error?: FormError;
 	/** Why a project could not be taken back. */
@@ -112,6 +112,7 @@ export function AlsoNeeded({
 					</details>
 				)}
 				<span className="total">{count ? plural("need.joined", count) : t("count.needed.none")}</span>
+				{buildHref && <a href={buildHref}>{t("stage.open")}</a>}
 			</div>
 			<EditorScript />
 		</div>
@@ -134,43 +135,5 @@ export function ConfirmUse({
 				intent="confirm" projects={projects} label={t("need.which")} button={t("confirm.button")} error={error}
 			/>
 		</div>
-	);
-}
-
-/** Gives a missing piece its address, which makes it exist. */
-export function BuiltForm({
-	failed, limits,
-}: {
-	failed?: ItemActionResult;
-	limits: { url: number; license: number };
-}) {
-	const { t } = useTexts();
-	return (
-		<details className="more" open={Boolean(failed)}>
-			<summary>{t("built.open")}</summary>
-			<form method="post" className="stack">
-				<CsrfField />
-				<input type="hidden" name="intent" value="built" />
-				<Field
-					id="built-url" name="url" type="url" label={t("built.url")}
-					error={failed?.errors.url} defaultValue={failed?.values.url} maxLength={limits.url} required
-				/>
-				<div className="field">
-					<label htmlFor="built-type">{t("built.type")}</label>
-					<select id="built-type" name="type" defaultValue={failed?.values.type}>
-						{RESOURCE_TYPES.map((type) => (
-							<option key={type} value={type}>
-								{t(`type.${type}`)}
-							</option>
-						))}
-					</select>
-				</div>
-				<Field
-					id="built-license" name="license" label={t("form.license")} hint={t("form.license_hint")}
-					error={failed?.errors.license} defaultValue={failed?.values.license} maxLength={limits.license}
-				/>
-				<button>{t("built.button")}</button>
-			</form>
-		</details>
 	);
 }

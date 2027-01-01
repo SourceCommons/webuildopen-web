@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { spaceRows } from "~/lib/repository/supabase-rows";
 import { findSpace, isNameOf, parseSpaces } from "~/lib/domain/spaces";
 
-const maps = { id: "cartes", slugs: { fr: "cartes", en: "cartes" }, names: { fr: "Cartes", en: "Maps" }, uses: 2, members: 0 };
+const maps = { id: "cartes", slugs: { fr: "cartes", en: "cartes" }, names: { fr: "Cartes", en: "Maps" }, uses: 2, members: 0, efforts: 1 };
 
 describe("spaces", () => {
 	it("are read from names between commas, each of them once", () => {
@@ -23,7 +23,7 @@ describe("spaces", () => {
 
 	it("keep the name they were given, whatever a translation says", () => {
 		const text = (lang: string, name: string) => ({ lang, slug: "citybuilders", name, summary: lang === "fr" ? "Construire des villes." : null });
-		const [space] = spaceRows.parse([{ id: "citybuilders", uses: 1, members: 0, texts: [text("en", "CityBuilders"), text("fr", "urbanisme")] }]);
+		const [space] = spaceRows.parse([{ id: "citybuilders", uses: 1, members: 0, efforts: 0, backdrop: null, texts: [text("en", "CityBuilders"), text("fr", "urbanisme")] }]);
 		expect(space?.names).toEqual({ fr: "CityBuilders", en: "CityBuilders" });
 		expect(space?.summaries).toEqual({ fr: "Construire des villes." });
 		expect(findSpace(space ? [space] : [], "Urbanisme")).toBe(space);

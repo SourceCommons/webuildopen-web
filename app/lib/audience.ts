@@ -4,7 +4,7 @@ import { LANGS, RESOURCE_TYPES } from "./domain/types";
 
 /** Only these public sections and actions can cross the Worker boundary. */
 export const sections = z.enum([
-	"home", "spaces", "space", "list-missing", "list-projects", "list-resources", "list-standards", "list-people",
+	"home", "spaces", "space", "list-missing", "list-builds", "list-projects", "list-resources", "list-standards", "list-people",
 	"item", "history", "search", "add", "edit", "changes", "about", "roadmap", "privacy", "terms", "sign-in",
 ]);
 
@@ -23,7 +23,7 @@ export const measurement = z.strictObject({
 	page: sections,
 	lang: z.enum(LANGS),
 	signed_in: z.boolean(),
-	kind: z.enum(["missing", "project", "resource", "standard", "profile"]).optional(),
+	kind: z.enum(["missing", "build", "project", "resource", "standard", "profile"]).optional(),
 	resource_type: z.enum(RESOURCE_TYPES).optional(),
 	results: z.enum(["none", "one", "many"]).optional(),
 	channel: z.enum(["direct", "search", "social", "github", "referral", "internal"]).optional(),

@@ -1,5 +1,6 @@
 import { Rich, useTexts } from "~/components/shell";
 import { ItemLink, Tags } from "~/components/items";
+import { JourneyGuide } from "~/components/journey";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
 import { bothLangs, CONTACT, homePath, pagePath } from "~/lib/i18n/paths";
@@ -63,6 +64,11 @@ export default function About() {
 				</ul>
 			</section>
 			<section>
+				<h2 id="journey">{t("about.journey_title")}</h2>
+				<JourneyGuide />
+				<Paragraphs text={t("about.journey_who")} />
+			</section>
+			<section>
 				<h2>{t("about.tools_title")}</h2>
 				<Paragraphs text={t("about.tools")} />
 			</section>
@@ -91,6 +97,9 @@ export default function About() {
 					<li>
 						<Rich k="about.how_missing" link={example(true)} tag={<Tags type="data" missing />} />
 					</li>
+					<li><Rich k="about.how_build" link={<ItemLink item={{
+						id: "build", href: pagePath(lang, "builds"), title: t("about.example_missing"), titleLang: null, type: "code", missing: true, stage: "build",
+					}} />} tag={<Tags type="code" missing stage="build" />} /></li>
 					<li>{t("about.how_built")}</li>
 					<li>{t("about.how_langs")}</li>
 					<li>{t("about.keep")}</li>

@@ -213,7 +213,7 @@ function TopBar() {
 	);
 }
 
-const MENU = ["missing", "projects", "resources", "communities"] as const;
+const MENU = ["missing", "builds", "projects", "resources", "communities"] as const;
 
 /** One line on every page. The list that holds the current page stands out too. */
 function Menu() {

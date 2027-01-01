@@ -96,11 +96,13 @@ test("editing starts with the name and ends with a link to management", async ({
 	await expect(page.locator(".delete-page")).not.toHaveAttribute("open", "");
 	await page.locator(".tabs").getByText("Historique").click();
 	await expect(page.locator(".tabs")).toContainText("Gérer");
-	await page.goto("/fr/vieux-papiers/gerer");
-	await expect(page).toHaveURL(/vieux-papiers$/);
+	await page.context().clearCookies();
+	await signIn(page, "fr", "Ruth", "/fr/racines");
+	await page.goto("/fr/racines/gerer");
+	await expect(page).toHaveURL(/racines$/);
 	await expect(page.locator(".tabs")).not.toContainText("Gérer");
 	const csrf = await page.locator("input[name=csrf]").first().inputValue();
-	const denied = await page.request.post("/fr/vieux-papiers/gerer", {
+	const denied = await page.request.post("/fr/racines/gerer", {
 		headers: { Origin: new URL(page.url()).origin },
 		form: { csrf, intent: "delete", sure: "yes" },
 	});
