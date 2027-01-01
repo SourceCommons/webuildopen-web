@@ -5,10 +5,11 @@ import { LinkForm } from "~/components/link-form";
 import { ImageField } from "~/components/item-image";
 import { ItemTabs } from "~/components/item-tabs";
 import { PhotoForm, ProfileForm } from "~/components/profile-form";
-import { CsrfField, fromLanguage, useTexts } from "~/components/shell";
+import { CsrfField, fromLanguage, useTexts, WebLink } from "~/components/shell";
 import { DRAWINGS, drawingLabel, drawingPath, drawingSeries, photoPath, picturePath } from "~/lib/domain/drawings";
 import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/edits";
 import { DomainError } from "~/lib/domain/errors";
+import { differingLicense } from "~/lib/domain/licenses";
 import { guessLang, slugify } from "~/lib/domain/text";
 import { acceptsImage, isPeople, isUsable, RESOURCE_TYPES, type ItemCard, type ItemFields } from "~/lib/domain/types";
 import {
@@ -87,6 +88,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			: null,
 		missing: item.isMissing, type: item.type,
 		address: about,
+		// What GitHub says of the licence, to compare with the one typed.
+		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
 		spaces,
 		shown: marks({ ...fields, ...about, ...(spaces ? { spaces: slugs(spaces.typed.split(",")) } : {}) }),
 		limits,
@@ -241,7 +244,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 	const { lang, t } = useTexts();
-	const { page, tabs, fields, state, from, textLang, profile, missing, address: current, spaces, shown, limits } = loaderData;
+	const { page, tabs, fields, state, from, textLang, profile, missing, address: current, github: source, spaces, shown, limits } = loaderData;
 	const failed = actionData?.intent === "text" ? actionData : undefined;
 	const isProject = loaderData.type === "project";
 	const field = (name: keyof ItemFields, max: number, rows?: number) => (
@@ -253,6 +256,15 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 		/>
 	);
 	const note = { from: fromLanguage(lang, from), lang: languageName(lang, lang) };
+	// The page keeps its own licence. GitHub's is only pointed at when the two clearly differ.
+	const licenseHint = (typed: string) => {
+		// After a refused save with a new address, GitHub's licence is the old repository's.
+		const sameAddress = (failed?.values.url ?? current?.url) === current?.url;
+		const github = source && sameAddress && differingLicense(typed, source.license);
+		if (!github || !source) return t("form.license_hint");
+		const [before, after = ""] = t("edit.license_github", { license: github }).split("{link}");
+		return <>{before}<WebLink href={source.url}>{t("edit.license_repository")}</WebLink>{after}</>;
+	};
 	if (profile) {
 		// The form of the photo holds none of the words.
 		const typed = actionData?.intent === "photo" ? undefined : actionData;
@@ -336,7 +348,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 							maxLength={limits.url} error={failed?.errors.url} defaultValue={failed?.values.url ?? current.url}
 						/>
 						<Field
-							id="license" name="license" label={t("form.license")} hint={t("form.license_hint")}
+							id="license" name="license" label={t("form.license")} hint={licenseHint(failed?.values.license ?? current.license)}
 							maxLength={limits.license} error={failed?.errors.license}
 							defaultValue={failed?.values.license ?? current.license}
 						/>

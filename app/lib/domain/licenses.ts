@@ -32,3 +32,21 @@ export function openSourceLicense(license: string | null | undefined): string | 
 	const full = version && /^\d$/.test(version) ? `${version}.0` : version;
 	return full && VERSIONS[known]?.includes(full) ? `${known} ${full}` : null;
 }
+
+const allowsLater = (text: string | null | undefined) => /later|\+\s*$/i.test(text ?? "");
+
+/**
+ * The licence GitHub gives for a repository when it clearly differs from the one typed
+ * on the page. Null when either is not a known open source licence, when one only lacks
+ * the version of the other, or when "or later" on one covers the version of the other.
+ */
+export function differingLicense(typed: string | null | undefined, github: string | null | undefined): string | null {
+	const mine = openSourceLicense(typed);
+	const theirs = openSourceLicense(github);
+	if (!mine || !theirs || mine === theirs || mine.startsWith(`${theirs} `) || theirs.startsWith(`${mine} `)) return null;
+	const [name, version] = mine.split(" ");
+	const [otherName, otherVersion] = theirs.split(" ");
+	const covers = name === otherName && version && otherVersion && (
+		(allowsLater(typed) && Number(version) <= Number(otherVersion)) || (allowsLater(github) && Number(otherVersion) <= Number(version)));
+	return covers ? null : (github ?? null);
+}
