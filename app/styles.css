@@ -752,6 +752,7 @@ legend {
 .wide {
 	max-width: 640px;
 }
+.fill-ins + .editor { margin-top: 16px; }
 .editor {
 	gap: 22px;
 	margin-top: 34px;
@@ -847,6 +848,13 @@ legend {
 .fill-in[open] {
 	padding-bottom: 20px;
 }
+.editor > .request-extra {
+	width: 100%;
+	border-block: 1px solid var(--line);
+}
+.editor > .request-extra > summary { margin-top: 0; }
+.request-extra .stack { margin: 8px 0 20px; gap: 22px; }
+.resource-type select { max-width: 100%; }
 .communities {
 	display: grid;
 	gap: 10px;
@@ -1976,6 +1984,7 @@ h1 .verified { width: .65em; height: .65em; vertical-align: baseline; }
 .suggested > div { cursor: pointer; padding: 10px 12px; min-height: 44px; overflow-wrap: anywhere; }
 .suggested > div:is(:hover,[aria-selected=true]) { color: var(--link); background: #eaf1ff; }
 .repository-field, .repository-field .suggestions, .image-source { min-width: 0; }
+.repository-field:has(#url:not(:placeholder-shown)) #url-hint,
 #import-status:empty, .image-field [role=status]:empty { display: none; }
 .image-preview { padding: 0; border: 0; background: transparent; max-width: 100%; cursor: zoom-in; }
 .image-preview:has([hidden]) { display: none; }

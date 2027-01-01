@@ -39,10 +39,10 @@ interface AddFormProps {
 function AddressField({ kind, values, imported, known, repositories, limits, errors, hasDraft }: AddFormProps) {
 	const { lang, t } = useTexts();
 	const recent = repositories[0];
-	const focus = { autoFocus: errors.url !== undefined };
+	const focus = { autoFocus: !!errors.url || (kind === "resource" && !values.url && !Object.keys(errors).length) };
 	return (
 		<div className="field repository-field" data-endpoint={`/${lang}/actions/import`}
-			data-unknown={t("add.import.unknown")} data-example={t("add.import.example")}
+			data-filled={t("add.import.filled")} data-unknown={t("add.import.unknown")} data-example={t("add.import.example")}
 			data-owner={t("facts.github_owner")} data-org={t("facts.github_org")} data-loading={t("add.import.loading")}>
 			<input type="hidden" name="importedFields" value={values.importedFields ?? (hasDraft ? "legacy" : "")} />
 			<label htmlFor="url">{t(kind === "project" ? "add.project.url" : "form.address")}</label>
@@ -50,7 +50,7 @@ function AddressField({ kind, values, imported, known, repositories, limits, err
 				<input id="url" name="url" inputMode="url" autoCapitalize="none" spellCheck={false}
 					autoComplete="off" maxLength={limits.url} required={kind !== "project"} defaultValue={values.url}
 					{...focus} aria-invalid={errors.url ? true : undefined}
-					aria-describedby={errors.url ? "url-error" : "import-status"} placeholder=" "
+					aria-describedby={errors.url ? "url-error" : "url-hint import-status"} placeholder=" "
 					list={recent ? "repositories" : undefined} />
 				{recent && (
 					<>
@@ -66,9 +66,10 @@ function AddressField({ kind, values, imported, known, repositories, limits, err
 			</div>
 			<noscript><button name="intent" value="prefill" formNoValidate>{t("add.import.button")}</button></noscript>
 			<ErrorText error={errors.url} id="url-error" />
+			<p id="url-hint" className="hint">{t("add.import.hint")}</p>
 			<p id="import-status" className="meta" role="status">
 				{known.length > 0 ? <Rich k="add.import.known" items={<ItemSeries items={known} tags />} />
-					: imported && imported !== "read" && t(`add.import.${imported}`)}
+					: imported && t(imported === "read" ? "add.import.filled" : `add.import.${imported}`)}
 			</p>
 		</div>
 	);
@@ -81,7 +82,19 @@ export function AddForm(props: AddFormProps) {
 	const takesRepository = kind === "project" || kind === "resource";
 	const isRequest = kind === "missing";
 	const user = useShell()?.user;
-	const focusTitle = !values.title && !Object.keys(errors).length;
+	const focusTitle = !values.title && (kind !== "resource" || !!values.url) && !Object.keys(errors).length;
+	const typeField = (
+		<div className="field resource-type">
+			<label htmlFor="type">{t("built.type")}</label>
+			<select id="type" name="type" defaultValue={values.type || ""} required
+				aria-invalid={errors.type ? true : undefined} aria-describedby={errors.type ? "type-error" : undefined}
+				{...{ autoFocus: !!errors.type }}>
+				<option value="">{t("add.type_choose")}</option>
+				{RESOURCE_TYPES.map(type => <option key={type} value={type}>{t(`add.example.${type}`)}</option>)}
+			</select>
+			<ErrorText error={errors.type} id="type-error" />
+		</div>
+	);
 	return (
 		<>
 			<h1>{t(`add.link.${kind}`)}</h1>
@@ -121,28 +134,15 @@ export function AddForm(props: AddFormProps) {
 				<input type="hidden" name="kind" value={kind} />
 				{kind === "project" && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
 				{isRequest ? (
-					<RequestFields values={values} errors={errors} limits={limits} focusTitle={focusTitle} />
+					<RequestFields values={values} errors={errors} limits={limits} focusTitle={focusTitle} typeField={typeField} />
 				) : <>
 					<Field id="title" name="title" rows={1} {...{ autoFocus: focusTitle }} maxLength={limits.title}
 						required error={errors.title} defaultValue={values.title} label={t("add.title.default")} />
 					<Field id="summary" name="summary" maxLength={limits.summary} required error={errors.summary}
 						rows={3} label={t("add.summary.default")} defaultValue={values.summary} />
 				</>}
+				{kind === "resource" && typeField}
 				{props.canIllustrate && <ImageField guest={!user} draftKey={values.imageKey ?? ""} error={errors.image} reselect={props.reselect && !values.imageKey} />}
-				{(kind === "resource" || isRequest) && (
-					<div className="field">
-						<label htmlFor="type">{t("built.type")}</label>
-						<select id="type" name="type" defaultValue={values.type || undefined} required>
-							{!values.type && <option value="">{t("add.type_choose")}</option>}
-							{RESOURCE_TYPES.map((type) => (
-								<option key={type} value={type}>
-									{t(`type.${type}`)}
-								</option>
-							))}
-						</select>
-						<ErrorText error={errors.type} />
-					</div>
-				)}
 				{kind === "standard" && (
 					<Field id="url" name="url" type="url" maxLength={limits.url} error={errors.url}
 						defaultValue={values.url} label={t("add.standard.url")} required />

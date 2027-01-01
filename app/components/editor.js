@@ -183,6 +183,7 @@
 			if (signal.aborted) return;
 			if (!page) throw new Error();
 			const filled = new Set(automatic());
+			let changed = false;
 			for (const key of keys) {
 				const control = form.elements.namedItem(key);
 				if (!control || !page[key] || (key === "type" && page.type === "project")) continue;
@@ -191,6 +192,7 @@
 					continue;
 				}
 				control.value = page[key];
+				changed = true;
 				if (key === "summary") control.dispatchEvent(new Event("input"));
 				filled.add(key);
 				if (key === "license") control.closest("details").open = true;
@@ -211,7 +213,7 @@
 				owner.prepend(icon);
 				status.append((page.organization ? field.dataset.org : field.dataset.owner) + " ", owner);
 			}
-			const extra = [page.language, ...(page.topics || []), page.isExample ? field.dataset.example : !page.summary ? field.dataset.unknown : ""];
+			const extra = [page.language, ...(page.topics || []), page.isExample ? field.dataset.example : !page.summary ? field.dataset.unknown : changed ? field.dataset.filled : ""];
 			for (const text of extra.filter(Boolean)) status.append((status.textContent ? " · " : "") + text);
 		} catch {
 			if (!signal.aborted) status.textContent = field.dataset.unknown;

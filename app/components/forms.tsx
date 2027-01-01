@@ -77,12 +77,14 @@ export function Field({ mentions, id, label, hint, error, rows, type = "text", .
 }
 
 /** The questions and limits stay the same when a request is reopened. */
-export function RequestFields({ values, limits, errors, lang, focusTitle }: {
+export function RequestFields({ values, limits, errors, lang, focusTitle, typeField }: {
 	values: Partial<Record<"title" | "summary" | "body" | "already" | "todo", string>>;
 	limits: TextLimits;
 	errors: FormErrors;
 	lang?: string;
 	focusTitle?: boolean;
+	/** The type is chosen when creating a request, before any optional questions. */
+	typeField?: ReactNode;
 }) {
 	const { t } = useTexts();
 	const questions = [
@@ -92,7 +94,7 @@ export function RequestFields({ values, limits, errors, lang, focusTitle }: {
 		["already", "field.already", 2, limits.listField],
 		["todo", "field.todo", 2, limits.listField],
 	] as const;
-	return questions.map(([name, label, rows, maxLength, hint]) => {
+	const fields = questions.map(([name, label, rows, maxLength, hint]) => {
 		const required = name === "title" || name === "summary";
 		return (
 			<Field key={name} id={name} name={name} label={required ? t(label) : t("form.optional", { label: t(label) })}
@@ -101,6 +103,16 @@ export function RequestFields({ values, limits, errors, lang, focusTitle }: {
 				defaultValue={values[name]} error={errors[name]} />
 		);
 	});
+	if (!typeField) return fields;
+	const open = questions.slice(2).some(([name]) => values[name] || errors[name]);
+	return <>
+		{fields.slice(0, 2)}
+		{typeField}
+		<details className="more request-extra" open={open}>
+			<summary>{t("add.request_details")}</summary>
+			<div className="stack wide">{fields.slice(2)}</div>
+		</details>
+	</>;
 }
 
 const same = (a: string) => (b: string) => slugify(a) === slugify(b);
@@ -115,15 +127,14 @@ export function CommunityField({ label, known, ids, value = "", error }: {
 	error?: FormError;
 }) {
 	const { t } = useTexts();
-	const names = value.split(",").map((name) => name.trim()).filter(Boolean);
+	const names = value.split(/[,;\n]/).map((name) => name.trim()).filter(Boolean);
 	const others = names.filter((name) => !known.some(same(name)));
-	const input = { id: "spaces", name: "spaces", maxLength: 240, defaultValue: others.join(", "), autoFocus: error !== undefined || undefined };
+	const input = { id: "spaces", name: "spaces", maxLength: 240, defaultValue: others.join(", ") };
 	if (known.length === 0) return <Field {...input} label={label} hint={t("add.spaces_hint")} error={error} />;
 	return (
-		<fieldset className="communities" aria-describedby={error ? "communities-hint communities-error" : "communities-hint"}>
+		<fieldset className="communities" aria-describedby="communities-hint">
 			<legend>{label}</legend>
 			<p className="hint" id="communities-hint">{t("add.spaces_limit", { max: SPACES_PER_ITEM })}</p>
-			<ErrorText error={error} id="communities-error" />
 			<div className="picks">
 				{known.map((name) => (
 					<label key={name}>
@@ -132,7 +143,7 @@ export function CommunityField({ label, known, ids, value = "", error }: {
 					</label>
 				))}
 			</div>
-			<Field {...input} label={t("add.spaces_other")} hint={t("add.spaces_commas")} />
+			<Field {...input} label={t("add.spaces_other")} hint={t("add.spaces_commas")} error={error} />
 		</fieldset>
 	);
 }

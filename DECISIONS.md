@@ -98,7 +98,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
   the length.
 - **Requests ask the same writing questions when published and edited.** The overview, what already exists and
-  what is left to do are optional. The intended use stays visible alongside the overview.
+  what is left to do are optional. When publishing, group them under the required type. Open the group when
+  it contains writing or an error. The intended use stays visible alongside the overview.
 - **Messages, reviews, descriptions, introductions, specialities and tasks accept simple Markdown.** The toolbar
   inserts bold, italics, strikethrough, underline (`++text++`), links, code and quotes. Existing messages use
   the same formatting on display. People edit their own originals. Typed headings become bold text of normal size.
@@ -133,7 +134,7 @@ button, a menu, a search or a form works as it does everywhere else.
   then to the other pages of the same community, so that people strengthen what exists before they redo it.
 - **A list of projects says what each one is looking for.** The filter "those looking for help" only appears when it
   changes the list.
-- **A search with no exact result shows the closest pages**, then offers to publish a request.
+- **A search with no exact result shows the closest pages**, then offers to edit the query or publish a request.
 - **"Share" opens when a page is published**, except when the person goes back to a request to link the project to it or to
   suggest it as an answer.
 - **A request puts the answer first.** "Comment" opens the reply. "Suggest a project" searches for an existing project or

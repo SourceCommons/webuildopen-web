@@ -56,9 +56,12 @@ test("request questions and Markdown survive language, sign-in, publication and 
 	const questions = () => page.locator(".editor .field:has(textarea) > label").allTextContents();
 	const before = await questions();
 	expect(before).toHaveLength(5);
+	await expect(page.locator("#body")).toBeHidden();
+	await page.getByText("Préciser la demande (facultatif)").click();
 	for (const [name, value] of Object.entries(fields)) await page.locator("#" + name).fill(value);
 	await page.locator("#type").selectOption("data");
 	await page.goto("/en/add?kind=missing");
+	await expect(page.locator("#body")).toBeVisible();
 	await expect(page.locator("#body")).toHaveValue(fields.body);
 	await expect(page.getByRole("button", { name: "Underline" })).toHaveCount(4);
 	await page.goto("/fr/ajouter?kind=missing");

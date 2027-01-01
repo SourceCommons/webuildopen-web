@@ -10,7 +10,9 @@ export function SearchForm({ large = false }: { large?: boolean }) {
 		<search>
 			<form className={large ? "search large" : "search"} action={pagePath(lang, "search")}>
 				<input
+					id="site-search"
 					type="search"
+					enterKeyHint="search"
 					name="q"
 					maxLength={LIMITS.query}
 					aria-label={t("search.label")}
