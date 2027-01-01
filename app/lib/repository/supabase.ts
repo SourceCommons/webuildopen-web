@@ -529,9 +529,11 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("claim", { item: itemId }), "error.link.has_maintainer");
 		},
 
-		async addMessage(itemId, { lang, text }) {
+		async addMessage(itemId, { lang, text, parentId }) {
 			requireUser();
-			const answer = await client.rpc("add_message", { item: itemId, lang, body: text });
+			if (parentId && !UUID.test(parentId)) throw new DomainError("error.message.unknown");
+			const args = { item: itemId, lang, body: text };
+			const answer = parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
 			return String(check(answer, "error.item.unknown"));
 		},
 

@@ -817,16 +817,18 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			);
 		},
 
-		async addMessage(itemId, { lang, text }) {
+		async addMessage(itemId, { lang, text, parentId }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			if (isPeople(requireItem(graph, itemId).type)) throw new DomainError("error.message.unknown");
 			const state = session.demo;
+			if (parentId && (!graph.messages.some(m => m.id === parentId && m.itemId === itemId && !m.parentId)
+				|| state.uses?.some(use => use.message === parentId))) throw new DomainError("error.message.unknown");
 			if (state.messages.length >= DEMO_LIMITS.messages) {
 				throw new DomainError("error.demo.messages", { max: DEMO_LIMITS.messages });
 			}
 			await save({
-				...state, messages: [...state.messages, { item: itemId, lang, text, by: user, at: now() }],
+				...state, messages: [...state.messages, { item: itemId, parentId, lang, text, by: user, at: now() }],
 			});
 			return `n${state.messages.length + 1}`;
 		},

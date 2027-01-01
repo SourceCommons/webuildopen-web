@@ -961,6 +961,13 @@ summary {
 	text-decoration: underline 1px;
 	text-underline-offset: 3px;
 }
+.original > summary {
+	color: #70767e;
+	min-height: 32px;
+}
+.original > summary .link-like { color: inherit; }
+.original > summary:is(:hover, :focus-visible) { color: var(--link); }
+.original + .message-foot { margin-top: 0; }
 .original > div {
 	max-width: var(--measure);
 	margin: 10px 0 14px;
@@ -1231,6 +1238,23 @@ summary {
 	justify-content: flex-start;
 	padding-inline: 10px 4px;
 }
+.message-foot .reply-link {
+	display: inline-flex;
+	align-items: center;
+	min-height: var(--touch);
+	font-size: 13px;
+}
+.thread-branch {
+	margin: 6px 0 0 clamp(6px, 2vw, 16px);
+	padding-left: clamp(13px, 3vw, 24px);
+	border-left: 2px solid var(--line);
+}
+.thread-branch .replies { margin: 0; }
+.thread-branch .replies > li + li { margin-top: 12px; padding-top: 12px; }
+.thread-branch .message-head img { width: 26px; height: 26px; }
+.thread-branch .stack { grid-template-columns: minmax(0, 1fr); }
+.thread-branch textarea { scroll-margin-top: 165px; }
+.thread-branch .row { gap: 16px; }
 .message-foot:empty {
 	display: none;
 }
@@ -1331,6 +1355,14 @@ summary {
 	text-decoration: none;
 	border: 0;
 }
+/* Use the request link colour for both the drawing and the total. */
+.request-up {
+	width: 29px;
+	height: 24px;
+	background: currentColor;
+	mask: url("/reactions/up.svg") center / contain no-repeat;
+}
+[aria-pressed="true"] .request-up { mask-image: url("/reactions/up-on.svg"); }
 .feedback b { font-weight: 650; }
 .feedback b:empty { display: none; }
 /* One's own reaction is filled. Nothing frames it, before or after the click. */
@@ -1338,6 +1370,7 @@ summary {
 @media (prefers-reduced-motion: reduce) {
 	.actions-row :is(summary, [data-choice]):hover img { opacity: .65; }
 }
+.feedback [data-choice].tone-missing { color: var(--tone); }
 .feedback [data-pending] { background: var(--wash); }
 .feedback [role="status"]:not(:empty) { flex-basis: 100%; color: var(--error); }
 .feedback [role="status"]:empty { display: none; }

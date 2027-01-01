@@ -60,7 +60,7 @@ export const demoStateSchema = z.object({
 	addresses: z.array(
 		z.object({ item: z.string(), type: z.enum(["project", ...RESOURCE_TYPES]).optional(), url: z.string().optional(), license: z.string().optional(), ...signed }),
 	),
-	messages: z.array(z.object({ item: z.string(), lang, text: z.string(), ...signed })),
+	messages: z.array(z.object({ item: z.string(), parentId: z.string().optional(), lang, text: z.string(), ...signed })),
 	reworded: z.record(z.string(), z.union([z.string(), z.object({ text: z.string(), lang: lang.optional() })])).optional(),
 	direct: z.array(z.object({
 		id: z.string(), recipient: z.string(), lang, text: z.string(), edited: z.boolean(), read: z.boolean().optional(), ...signed,

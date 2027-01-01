@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { LIMITS } from "~/lib/domain/limits";
 import type { MessageVotes, Provenance, WritingLang } from "~/lib/domain/types";
 import type { FormError } from "~/lib/http/forms";
@@ -13,6 +14,7 @@ import { VerifiedDomain } from "./reviews";
 import { CsrfField, useShell, useTexts } from "./shell";
 
 export interface MessageView {
+	parentId?: string;
 	id: string;
 	at: string;
 	author: string;
@@ -56,14 +58,15 @@ export function EditMessage({ id, text, from, limit, failed }: {
 	);
 }
 
-export function MessageItem({ message, canReport, limit, revision, isReview }: {
+export function MessageItem({ message, canReport, limit, revision, isReview, order, replyHref, children }: {
+	order?: number; replyHref?: string; children?: ReactNode;
 	message: MessageView; canReport: boolean; limit: number; revision?: ItemActionResult;
 	/** Deleting a review also takes the use back. */
 	isReview?: boolean;
 }) {
 	const { lang, t } = useTexts();
 	return (
-		<li id={`message-${message.id}`}>
+		<li id={`message-${message.id}`} data-order={order} data-votes={message.votes?.total}>
 			<div className="message-head">
 				{message.picture && <img src={message.picture} alt="" width="32" height="32" loading="lazy" />}
 				<b>{message.authorHref ? <a href={message.authorHref}>{message.author}</a> : message.author}{message.verified && <Verified />}</b>{" "}
@@ -75,17 +78,18 @@ export function MessageItem({ message, canReport, limit, revision, isReview }: {
 			<div lang={message.lang === lang ? undefined : message.lang}>
 				<Markdown value={message.text} names={message.names} />
 			</div>
+			{message.state === "translated" && message.original && (
+				<Original from={message.from} provenance={message.provenance}>
+					<Markdown value={message.original} names={message.names} />
+				</Original>
+			)}
 			<div className="meta message-foot">
 				{!isReview && message.votes && <CommentUp message={message.id} votes={message.votes} />}
+				{replyHref && <a className="reply-link" href={replyHref}>{t("discussion.reply")}</a>}
 				{message.state === "pending" && (
 					<span>
 						{t("translation.written", { lang: languageName(lang, message.from) })}, {t("translation.pending")}
 					</span>
-				)}
-				{message.state === "translated" && message.original && (
-					<Original from={message.from} provenance={message.provenance}>
-						<Markdown value={message.original} names={message.names} />
-					</Original>
 				)}
 				{message.reported && <span>{t("report.done")}</span>}
 				{message.editableText !== null && (
@@ -120,12 +124,72 @@ export function MessageItem({ message, canReport, limit, revision, isReview }: {
 					</details>
 				)}
 			</div>
+			{children}
 		</li>
 	);
 }
 
+interface Thread {
+	root?: MessageView;
+	order: number;
+	replies: MessageView[];
+}
+
+// Both repositories give us messages in publication order. Replies never enter the vote sort.
+function threadsOf(messages: MessageView[]) {
+	const threads = new Map<string, Thread>();
+	for (const [order, message] of messages.entries()) {
+		const id = message.parentId ?? message.id;
+		const thread: Thread = threads.get(id) ?? { order, replies: [] };
+		if (message.parentId) thread.replies.push(message);
+		else {
+			thread.root = message;
+			thread.order = order;
+		}
+		threads.set(id, thread);
+	}
+	return [...threads].toSorted(([, a], [, b]) =>
+		(b.root?.votes?.total ?? 0) - (a.root?.votes?.total ?? 0) || a.order - b.order);
+}
+
+function ReplyForm({ here, parent, limit, failed, solution }: {
+	here: string; parent?: MessageView; limit: number; failed?: ItemActionResult; solution?: string | null;
+}) {
+	const { lang, t } = useTexts();
+	const id = parent ? `reply-${parent.id}` : "reply";
+	const text = failed?.values.text ?? "";
+	const initial = solution && !text.split("\n").includes(solution) ? [text, solution].filter(Boolean).join("\n\n") : text;
+	return (
+		<form method="post" action={`${here}#${id}`} id={id} data-solution={solution || undefined} data-discard={t("add.discard")} data-write={id} className="stack">
+			<CsrfField />
+			<input type="hidden" name="intent" value="reply" />
+			{parent && <input type="hidden" name="parent" value={parent.id} />}
+			<Field
+				id={id + "-text"} mentions name="text" label={parent ? t("discussion.reply_to", { name: parent.author }) : t("discussion.label")}
+				hint={t("discussion.hint")} rows={parent ? 3 : 4} maxLength={limit} required
+				error={failed?.errors.text} defaultValue={initial}
+			/>
+			<details className="more" open={Boolean(failed?.values.lang && failed.values.lang !== "auto" && failed.values.lang !== lang)}>
+				<summary>{t("form.language")}</summary>
+				<LanguageField id={id + "-lang"} value={failed?.values.lang} />
+			</details>
+			<ErrorText error={failed?.errors.form} />
+			{parent ? (
+				<div className="row">
+					<button>{t("discussion.send_reply")}</button>
+					{failed?.values.draft && <input type="hidden" name="draft" value={failed.values.draft} />}
+					<button name="discard" value="yes" formNoValidate className="as-link">{t("discussion.cancel")}</button>
+				</div>
+			) : <>
+				<button>{t("discussion.button")}</button>
+				<DiscardDraft id={failed?.values.draft} />
+			</>}
+		</form>
+	);
+}
+
 export function Discussion({
-	messages, here, limit, failed, reportError, readOnly, revision, solution,
+	messages, here, limit, failed, reportError, readOnly, revision, solution, replyTo,
 }: {
 	messages: MessageView[];
 	here: string;
@@ -134,42 +198,57 @@ export function Discussion({
 	reportError?: FormError;
 	readOnly: boolean;
 	solution: string | null;
+	replyTo: string | null;
 	revision?: ItemActionResult;
 }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const signedIn = Boolean(useShell()?.user);
-	const text = failed?.values.text ?? "";
-	const initial = solution && !text.split("\n").includes(solution) ? [text, solution].filter(Boolean).join("\n\n") : text;
+	const target = failed?.values.parent || replyTo;
+	const threads = threadsOf(messages);
+	const common = { canReport: signedIn, limit, revision };
 	return (
 		<section aria-labelledby="discussion">
 			<h2 id="discussion">{t(readOnly ? "discussion.legacy" : "discussion.title")}</h2>
 			<ErrorText error={reportError} />
-			{messages.length > 0 ? (
-				<ol className="messages">
-					{messages.map((message) => (
-						<MessageItem key={message.id} message={message} canReport={signedIn} limit={limit} revision={revision} />
-					))}
+			{threads.length ? (
+				<ol className="messages threads">
+					{threads.map(([id, { root, replies, order }]) => {
+						const writing = !readOnly && target === id && root;
+						const branch = (replies.length > 0 || writing) && (
+							<div className="thread-branch">
+								{replies.length > 0 && (
+									<ol className="messages replies">
+										{replies.map(message => <MessageItem key={message.id} message={message} {...common} />)}
+									</ol>
+								)}
+								{writing && <ReplyForm here={here} parent={root} limit={limit} failed={failed?.values.parent === id ? failed : undefined} />}
+							</div>
+						);
+						return root ? (
+							<MessageItem key={id} message={root} order={order} {...common}
+								replyHref={readOnly ? undefined : `${here}?replyTo=${id}#reply-${id}-text`}>
+								{branch}
+							</MessageItem>
+						) : (
+							<li key={id} data-order={order} data-votes="0">
+								<p className="meta">{t("discussion.unavailable")}</p>
+								{branch}
+							</li>
+						);
+					})}
 				</ol>
-			) : (
-				<p>{t("discussion.empty")}</p>
-			)}
-			{!readOnly && (
-				<form method="post" action={`${here}#reply`} id="reply" data-solution={solution || undefined} data-discard={t("add.discard")} data-write="reply" className="stack">
+			) : <p>{t("discussion.empty")}</p>}
+			{!readOnly && target && !threads.some(([id, thread]) => id === target && thread.root) && (
+				<form method="post" className="stack" id={`reply-${target}`}>
 					<CsrfField />
 					<input type="hidden" name="intent" value="reply" />
-					<Field
-						id="reply-text" mentions name="text" label={t("discussion.label")} hint={t("discussion.hint")}
-						rows={4} maxLength={limit} required error={failed?.errors.text} defaultValue={initial}
-					/>
-					<details className="more" open={Boolean(failed?.values.lang && failed.values.lang !== "auto" && failed.values.lang !== lang)}>
-						<summary>{t("form.language")}</summary>
-						<LanguageField id="reply-lang" value={failed?.values.lang} />
-					</details>
-					<ErrorText error={failed?.errors.form} />
-					<button>{t("discussion.button")}</button>
+					<input type="hidden" name="parent" value={target} />
+					<p role="alert">{t("discussion.lost_parent")}</p>
+					{failed?.values.text && <p>{failed.values.text}</p>}
 					<DiscardDraft id={failed?.values.draft} />
 				</form>
 			)}
+			{!readOnly && <ReplyForm here={here} limit={limit} failed={failed?.values.parent ? undefined : failed} solution={solution} />}
 		</section>
 	);
 }

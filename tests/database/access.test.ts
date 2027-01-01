@@ -336,9 +336,10 @@ describe("limits", () => {
 	});
 
 	it("slows down someone who sends too much in a minute", async () => {
-		for (let count = 0; count < 9; count++) await base.as(emile.id, "select add_message($1, 'fr', 'Encore')", [piece]);
-		await base.as(emile.id, "select add_message($1, 'fr', 'Dernier')", [piece]);
-		await refused("error.too_fast", emile.id, "select add_message($1, 'fr', 'Trop')", [piece]);
+		const sender = await base.signUp("Sender");
+		for (let count = 0; count < 9; count++) await base.as(sender.id, "select add_message($1, 'fr', 'Encore')", [piece]);
+		await base.as(sender.id, "select add_message($1, 'fr', 'Dernier')", [piece]);
+		await refused("error.too_fast", sender.id, "select add_message($1, 'fr', 'Trop')", [piece]);
 		await base.as(ruth.id, "select add_message($1, 'fr', 'Moi aussi')", [piece]);
 	});
 });
@@ -386,7 +387,7 @@ describe("the script to run on the real project", () => {
 		const before = await count();
 		const results = await base.db.exec(script);
 		const checks = results.flatMap((result) => result.rows as { what?: string; result?: string }[]).filter((row) => row.what);
-		expect(checks).toHaveLength(62);
+		expect(checks).toHaveLength(66);
 		expect(checks.filter((row) => row.result !== "ok")).toEqual([]);
 		expect(await count()).toEqual(before);
 	});

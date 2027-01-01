@@ -116,7 +116,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const views = conversation.map(({ message, passage: shown }) => {
 		const author = authorOf(message.by);
 		return {
-			id: message.id, at: message.at, edited: message.edited, author: author.name, picture: author.picture,
+			id: message.id, parentId: message.parentId, at: message.at, edited: message.edited, author: author.name, picture: author.picture,
 			verified: author.verified, authorHref: author.href, domain: uses.find((use) => use.messageId === message.id)?.domain ?? null,
 			lang: shown.lang, state: shown.state, from: shown.from, provenance: shown.provenance,
 			text: shown.fields.text, original: shown.original?.text ?? null,
@@ -277,6 +277,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				}
 			: null,
 		messages: discussion,
+		replyTo: paramsForReply.get("replyTo"),
 		draft,
 		blockedReview: draft?.intent === "use" && (isOnTeam || myUse?.messageId)
 			? t(lang, isOnTeam ? "error.use.own" : "error.use.reviewed") : null,
@@ -323,25 +324,28 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	// No guest action writes to the register. Return to the same page and form for confirmation.
 	const contribution = session.contribution(item.id);
 	const draftId = text("draft");
+	const parent = intent === "reply" ? text("parent") : "";
+	if (parent && !/^[a-zA-Z0-9-]{1,64}$/.test(parent)) throw data(null, { status: 400 });
+	const writing = (parent ? "reply-" + parent : intent) + ":" + item.id;
 	if (intent === "reply" || intent === "use") {
 		const reply = intent === "reply";
 		if (reply ? isPeople(item.type) : !isUsable(item)) throw data(null, { status: 403 });
-		const anchor = reply ? "#reply" : "#use";
-		if (draftId && (contribution?.draft !== draftId || contribution.intent !== intent)) {
+		const anchor = parent ? "#reply-" + parent : reply ? "#reply" : "#use";
+		if (draftId && (contribution?.draft !== draftId || contribution.intent !== intent || (contribution.parent ?? "") !== parent)) {
 			form.delete("draft");
 			return refuse({ form: { key: "add.expired" } });
 		}
-		if (draftId && form.has("discard")) {
-			session.clearContribution();
-			session.finishWriting(intent + ":" + item.id);
-			return redirect(here + anchor, 303);
+		if ((draftId || parent) && form.has("discard")) {
+			if (draftId) session.clearContribution();
+			session.finishWriting(writing);
+			return redirect(here + (parent ? "#message-" + parent : anchor), 303);
 		}
 		if (!user) {
 			const parsed = parseForm(z.object({
 				lang: languageChoice, text: paragraphs(limits.message, reply ? "error.message.empty" : undefined),
 			}), form);
 			if (parsed.errors) return refuse(parsed.errors);
-			const id = await session.saveDraft({ item: item.id, intent, ...parsed.value });
+			const id = await session.saveDraft({ item: item.id, intent, ...(parent && { parent }), ...parsed.value });
 			if (!id) return refuse({ form: { key: "error.draft" } });
 			const next = here + "?draft=" + id + anchor;
 			return redirect(pagePath(lang, "signIn", { next }), 303);
@@ -369,11 +373,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			if (parsed.errors) return refuse(parsed.errors);
 			const result = await attempt(async () => {
 				await checkRate(services, "message");
-				return repository.addMessage(item.id, { text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
+				return repository.addMessage(item.id, { parentId: parent || undefined, text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
 			});
 			if (!result.error) {
 				if (draftId) session.clearContribution();
-				session.finishWriting(intent + ":" + item.id);
+				session.finishWriting(writing);
 			}
 			return result.error ? refuse({ text: result.error }) : done("replied", `#message-${result.value}`);
 		}
@@ -608,6 +612,8 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const helpHref = "#reply";
 	const canOpen = !item.missing && !isPeople(item.type) && facts.url;
 	const canUse = !loaderData.reviews?.mine?.declared && loaderData.reviews?.mine;
+	const translation = (text.summary || text.body || text.already.lines || text.todo.lines || item.titleLang) &&
+		text.state !== "original" && <div className="page-tools"><TranslationNote text={text} /></div>;
 	const details = (text.already.lines.length > 0 || (item.missing && text.todo.lines.length > 0)) && <div className="pair">
 		{text.already.lines.length > 0 && (
 			<section>
@@ -624,7 +630,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	</div>;
 	const discussion = tabs.messageCount !== null && <Discussion
 		solution={actionData ? null : loaderData.solution} readOnly={isPeople(item.type)} revision={failed("revise")}
-		messages={messages} here={tabs.page} limit={limits.message} failed={failed("reply")}
+		messages={messages} replyTo={loaderData.replyTo} here={tabs.page} limit={limits.message} failed={failed("reply")}
 		reportError={(failed("report") ?? failed("unsay"))?.errors.form}
 	/>;
 	return (
@@ -638,6 +644,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					<ErrorText error={failed("claim")?.errors.form} />
 					{loaderData.imageVersion && <ItemImage id={item.id} version={loaderData.imageVersion} title={item.title} />}
 					<PageDescription text={text} names={text.names} lang={textLang} lead={item.title} seen={seen} />
+					{!text.already.lines && !text.todo.lines && translation}
 					{completeProfile && (
 						<p>
 							<a className="button primary" href={completeProfile}>
@@ -664,10 +671,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					{viewer && viewer.toConfirm.length > 0 && (
 						<ConfirmUse item={item} projects={viewer.toConfirm} error={failed("confirm")?.errors.project} />
 					)}
-					<div className="page-tools">
-						{(text.summary || text.body || item.titleLang) && <TranslationNote text={text} />}
-					</div>
-					{item.missing && <div className="item-more request-details">{details}{discussion}</div>}
+					{item.missing && <div className="item-more request-details">{details}{details && translation}{discussion}</div>}
 				</div>
 				{(hasFacts || loaderData.mentions.length > 0) && <div className="item-side">
 					{hasFacts && <Facts item={item} facts={facts} viewer={viewer} />}
@@ -685,11 +689,15 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 				</div>}
 				<div className="item-more">
 					{!item.missing && details}
+					{!item.missing && details && !text.todo.lines && translation}
 					{(asksHelp || issues || (!item.missing && text.todo.lines.length > 0) || canSpecialise) && (
 						<section>
 							<h2 id="contribute">{t("item.contribute")}</h2>
 							{!item.missing && text.todo.lines.length > 0 && (
-								<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
+								<>
+									<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
+									{translation}
+								</>
 							)}
 							<p className="row">
 								{canSpecialise && <a className="button" href={`${tabs.edit}#already`}>{t("item.add_strength")}</a>}

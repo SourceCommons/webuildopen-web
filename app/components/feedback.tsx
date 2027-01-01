@@ -24,20 +24,21 @@ function ReactionForm({ id, next, label, target, value, children }: {
 	);
 }
 
-function Choice({ choice, selected, total, name, next, width, height = width }: {
-	choice: Reaction | "up"; selected: boolean; total: number; name: string; next: string; width: number; height?: number;
+function Choice({ choice, selected, total, name, next, width, height = width, request }: {
+	choice: Reaction | "up"; selected: boolean; total: number; name: string; next: string; width: number; height?: number; request?: boolean;
 }) {
 	const { lang, t } = useTexts();
 	const key = choice === "up" ? "like" : choice;
 	const content = <>
-		<img src={drawing(choice, selected)} width={width} height={height} alt={name} />
+		{request ? <span className="request-up" role="img" aria-label={name} />
+			: <img src={drawing(choice, selected)} width={width} height={height} alt={name} />}
 		<b>{total || ""}</b>
 	</>;
 	return useShell()?.user ? (
-		<button name="choice" value={selected ? "remove" : key}
+		<button className={request ? "tone-missing" : undefined} name="choice" value={selected ? "remove" : key}
 			data-choice={key} aria-pressed={selected} title={choice === "up" ? name : undefined}>{content}</button>
 	) : (
-		<a data-choice={key} title={t("reaction.sign_in", { name })}
+		<a className={request ? "tone-missing" : undefined} data-choice={key} title={t("reaction.sign_in", { name })}
 			href={pagePath(lang, "signIn", { next })}>{content}</a>
 	);
 }
@@ -71,7 +72,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	const controls = (
 		<>
 			{item.missing ? (
-				<Choice choice="up" selected={!!stats.mine} total={total} width={29} height={24} name={t("reaction.up")} next={next} />
+				<Choice choice="up" request selected={!!stats.mine} total={total} width={29} height={24} name={t("reaction.up")} next={next} />
 			) : (
 				<details className="reactions">
 					<summary>

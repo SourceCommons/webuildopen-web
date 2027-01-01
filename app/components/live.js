@@ -118,6 +118,25 @@ if (mail && document.body.hasAttribute("data-live")) {
 // Same names as in feedback.tsx: a reaction is filled once it is one's own.
 const drawing = (name, mine) => "/reactions/" + name + (mine ? "-on" : "") + ".svg";
 
+// Only move the voted root. Its replies, open forms and drafts travel with it.
+function rankThread(form, total) {
+	const row = form.closest("li");
+	if (!row?.parentElement.matches(".threads")) return;
+	const list = row.parentElement;
+	row.dataset.votes = total;
+	const next = [...list.children].find(other => other !== row && (
+		Number(other.dataset.votes) < total ||
+		(Number(other.dataset.votes) === total && Number(other.dataset.order) > Number(row.dataset.order))
+	)) ?? null;
+	if (row.nextElementSibling === next) return;
+	const focused = row.contains(document.activeElement) && document.activeElement;
+	const top = form.getBoundingClientRect().top;
+	if (list.moveBefore) list.moveBefore(row, next);
+	else list.insertBefore(row, next);
+	if (focused) focused.focus({ preventScroll: true });
+	window.scrollBy(0, form.getBoundingClientRect().top - top);
+}
+
 // A guest chose an icon. Return focus to that choice without sending a vote
 // as an account they had not yet selected.
 for (const form of document.querySelectorAll("form.feedback")) {
@@ -163,8 +182,10 @@ for (const form of document.querySelectorAll("form.feedback")) {
 				control.setAttribute("aria-pressed", String(selected));
 				control.value = selected ? "remove" : key;
 				control.querySelector("b").textContent = (counter ? stats[key] : total) || "";
-				control.querySelector("img").src = drawing(counter ? key : "up", selected);
+				const icon = control.querySelector("img");
+				if (icon) icon.src = drawing(counter ? key : "up", selected);
 			}
+			if (form.elements.namedItem("message")) rankThread(form, total);
 			if (counter) {
 				counter.textContent = total || "";
 				counter.previousElementSibling.src = drawing(stats.mine ?? "like", !!stats.mine);

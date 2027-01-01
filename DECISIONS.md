@@ -42,14 +42,18 @@ button, a menu, a search or a form works as it does everywhere else.
   the list is sorted by views.
   Each account can choose "Like", "Thanks", "Love" or "Wow", change its reaction or remove it.
   On an open request, a single "UP" arrow gives or takes back support. Reactions received before still count.
+  The UP and its count match the request’s red link until the request is fulfilled.
   A smaller upright "UP" under each discussion comment works the same way. Both languages share the vote.
+  Sort top-level comments by votes, oldest first on ties. Replies stay in publication order one level below their parent.
+  Keep the replies together if the parent is removed.
   On other pages, the thumb shows the total. The choices unfold to the right on hover or when the thumb is pressed.
   After signing in, the choice made on the page or in a list comes back to the front to be confirmed.
   Each reaction shows only its drawing and its count, and a zero is not written. Screen readers still get its name.
   The four drawings, in blue lines, have a click area of at least 44 pixels on each side.
   The drawing of one’s own reaction is filled, with no frame, no background and no underline.
   An IP address counts once every 60 seconds on a page, across both languages.
-- **A language icon goes with "View original"** on pages and in discussions. It lines up with the other message actions.
+- **A language icon goes with "View original"** on pages and in discussions. Show it in grey after the last
+  translated text, above the comment actions. It turns blue on hover or keyboard focus.
 - **A project or a resource can have an image above its description.** The preview is centred, in 16:9. People choose a
   file or paste an image. A click enlarges the image in place and Escape closes it. It follows the same rights as the page.
 - **Profile photos and drawings are round.** The choice starts with four available drawings, then goes on by groups of

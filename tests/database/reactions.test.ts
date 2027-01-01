@@ -94,3 +94,31 @@ it("counts one vote per account on a visible comment and hides voter identities"
 	await base.db.query("delete from messages where id=$1", [target]);
 	expect((await base.db.query("select * from private.message_upvotes")).rows).toEqual([]);
 }, 60000);
+
+it("only accepts direct replies to visible comments on this page and preserves the thread on deletion", async () => {
+	const base = await openDatabase();
+	const a = await base.signUp("Alice");
+	const b = await base.signUp("Bob");
+	const publish = async (name: string) => (await base.as<{ id: string }>(a.id, "select publish($1::jsonb) as id",
+		[JSON.stringify({ item: newItem(name), maintain: true })]))[0]!.id;
+	const page = await publish("Trails");
+	const other = await publish("Atlas");
+	const root = (await base.as<{ id: string }>(a.id, "select add_message($1, 'en', 'A question') as id", [page]))[0]!.id;
+	const reply = (user: string | null, parent: string, item = page) => base.as<{ id: string }>(user,
+		"select add_reply($1,$2,'en','A reply') as id", [item, parent]);
+	await expect(reply(null, root)).rejects.toThrow(/permission denied/);
+	await expect(reply(b.id, root, other)).rejects.toThrow(/error.message.unknown/);
+	const child = (await reply(b.id, root))[0]!.id;
+	await expect(reply(a.id, child)).rejects.toThrow(/error.message.unknown/);
+	await expect(base.as(b.id, "insert into messages(item_id,parent_id) values($1,$2)", [page, child])).rejects.toThrow(/error.message.unknown/);
+	await expect(base.as(b.id, "update messages set parent_id=null where id=$1", [child])).rejects.toThrow(/permission denied/);
+	await base.as(b.id, "select declare_use($1,'en','Review', null)", [page]);
+	const review = (await base.db.query<{ id: string }>("select message_id as id from private.uses where item_id=$1", [page])).rows[0]!.id;
+	await expect(reply(a.id, review)).rejects.toThrow(/error.message.unknown/);
+	await base.db.query("update messages set status='hidden' where id=$1", [root]);
+	await expect(reply(b.id, root)).rejects.toThrow(/error.message.unknown/);
+	await base.db.query("delete from messages where id=$1", [root]);
+	expect(await base.as(null, "select parent_id from messages where id=$1", [child])).toEqual([{ parent_id: root }]);
+	await expect(reply(b.id, root)).rejects.toThrow(/error.message.unknown/);
+	await expect(base.as(b.id, "insert into messages(id,item_id) values($1,$2)", [root, page])).rejects.toThrow(/error.message.unknown/);
+}, 60000);
