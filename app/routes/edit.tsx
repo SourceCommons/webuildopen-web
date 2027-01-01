@@ -258,10 +258,12 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 	const note = { from: fromLanguage(lang, from), lang: languageName(lang, lang) };
 	// The page keeps its own licence. GitHub's is only pointed at when the two clearly differ.
 	const licenseHint = (typed: string) => {
-		const github = source && differingLicense(typed, source.license);
+		// After a refused save with a new address, GitHub's licence is the old repository's.
+		const sameAddress = (failed?.values.url ?? current?.url) === current?.url;
+		const github = source && sameAddress && differingLicense(typed, source.license);
 		if (!github || !source) return t("form.license_hint");
 		const [before, after = ""] = t("edit.license_github", { license: github }).split("{link}");
-		return <>{before}<WebLink href={source.url} trusted>{t("edit.license_repository")}</WebLink>{after}</>;
+		return <>{before}<WebLink href={source.url}>{t("edit.license_repository")}</WebLink>{after}</>;
 	};
 	if (profile) {
 		// The form of the photo holds none of the words.
