@@ -128,7 +128,7 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 							<p><b>{t("field.goal")}</b> <span lang={goalLang}>{goal}</span></p>
 						)}
 						{url && <p><ExternalLink href={url} /></p>}
-						{state === "next" && <p>{t(`journey.${stage}`)}</p>}
+						{state === "next" && stage !== "request" && <p>{t(`journey.${stage}`)}</p>}
 						{state === "next" && stage === "closed" && <Endings />}
 						{state === "next" && <Reach stage={stage} {...gestures} />}
 						{others.length > 0 && (
@@ -149,7 +149,7 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 	);
 }
 
-/** The same four stages, explained once for everyone. */
+/** The same four stages, told once with an example. */
 export function JourneyGuide() {
 	const { t } = useTexts();
 	return (
@@ -159,8 +159,7 @@ export function JourneyGuide() {
 					<StageIcon name={stage} size={24} />
 					<div>
 						<h3>{t(`stage.${stage}`)}</h3>
-						<p>{t(`journey.${stage}`)}</p>
-						{stage === "closed" && <Endings />}
+						<p>{t(stage === "closed" ? "journey.closed" : `about.journey.${stage}`)}</p>
 					</div>
 				</li>
 			))}

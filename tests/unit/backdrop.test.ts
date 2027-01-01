@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { RELIEF } from "~/content/demo/relief";
 import { cleanBackdrop } from "~/lib/domain/backdrop";
@@ -54,6 +56,13 @@ L1 1"/></a><use xlink:href="#p" x="3"/></svg>`;
 		expect(() => clean(drawing(`<g id="a"><use href="#b"/></g><g id="b"><use href="#a"/></g>${DOT}`))).toThrow("error.backdrop");
 		const bomb = Array.from({ length: 12 }, (_, index) => `<g id="l${index + 1}">${`<use href="#l${index}"/>`.repeat(10)}</g>`).join("");
 		expect(() => clean(drawing(`<g id="l0">${DOT}</g>${bomb}`))).toThrow("error.backdrop");
+	});
+
+	it("accepts the drawings that the database gives as they are", () => {
+		const file = readFileSync(join(import.meta.dirname, "../../supabase/migrations/20270101120300_first_drawings.sql"), "utf8");
+		const drawings = [...file.matchAll(/\$svg\$(.+?)\$svg\$/g)].map(([, svg = ""]) => svg);
+		expect(drawings).toHaveLength(3);
+		for (const svg of drawings) expect(clean(svg) === svg).toBe(true);
 	});
 
 	it("stays under the limit", () => {

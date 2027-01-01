@@ -1637,10 +1637,26 @@ h1 + .names {
 	padding: 0;
 	list-style: none;
 }
-.gestures h3 {
+.gestures h3,
+.lead + .gestures a {
 	font-size: clamp(24px, 3vw, 32px);
 	letter-spacing: -0.03em;
 }
+.lead + .gestures { gap: 14px 48px; margin-top: 32px; }
+.lead + .gestures a { font-weight: 750; line-height: 1.25; }
+/* Short questions, two by two when there is room. */
+.answers {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+	gap: 0 64px;
+}
+.journey + .answers { gap: 28px 64px; }
+.answers h3 { font-size: 20px; }
+.answers h3 + p { margin-top: 6px; }
+.legend { margin-bottom: 0; }
+.legend > div { display: grid; grid-template-columns: minmax(150px, 2fr) 3fr; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.legend dt { font-weight: 600; }
+.legend dd { margin: 0; }
 .roadmap h2 { font-size: clamp(30px, 4vw, 40px); }
 .roadmap .gestures h3 { font-size: 21px; letter-spacing: -.01em; }
 .roadmap .gestures { margin-top: 22px; }
