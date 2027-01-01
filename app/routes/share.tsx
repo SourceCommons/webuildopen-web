@@ -2,7 +2,7 @@ import { markdownText } from "~/lib/views/markdown";
 import { acceptsImage, isLang } from "~/lib/domain/types";
 import { t } from "~/lib/i18n/messages";
 import { getServices, type Services } from "~/lib/services.server";
-import { localize } from "~/lib/views/present";
+import { itemRef, localize, toneOf } from "~/lib/views/present";
 import type { Route } from "./+types/share";
 
 /** Only the current, readable version of the page's own image can appear on its card. */
@@ -37,7 +37,7 @@ export async function loader({ params: { lang, id }, context, request }: Route.L
 		const { title, summary, body } = localize(lang, item.text).fields;
 		const version = query.get("image");
 		return shareCard({
-			lang, kind: item.isMissing ? "missing" : item.type, title, description: markdownText(summary || body),
+			lang, kind: toneOf(itemRef(lang, item)), title, description: markdownText(summary || body),
 			picture: version && acceptsImage(item) ? await screenshot(services, id, version) : undefined,
 		});
 	}

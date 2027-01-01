@@ -87,7 +87,17 @@ a.missing,
 	--tone: #b94646;
 	--tint: #fff3f3;
 }
-h1 .tone-missing {
+.tone-build,
+a.build {
+	--tone: #7d4300;
+	--tint: #fdeccf;
+}
+.tone-closed,
+a.closed {
+	--tone: #4d545a;
+	--tint: #e9ecee;
+}
+h1 :is(.tone-missing, .tone-build, .tone-closed) {
 	color: var(--tone);
 }
 .tone-project {
@@ -221,9 +231,11 @@ a.community-name {
 a.community-name:hover {
 	text-decoration: underline 2px;
 }
-a.missing,
-a.missing:visited {
+:is(a.missing, a.build, a.closed),
+:is(a.missing, a.build, a.closed):visited {
 	color: var(--tone);
+}
+:is(a.missing, a.build) {
 	text-decoration-style: dotted;
 	text-decoration-thickness: 2px;
 }
@@ -296,6 +308,7 @@ a.missing:visited {
 	border: 1px dashed var(--tone);
 	font-weight: 700;
 }
+.tag:is(.tag-build, .tag-closed) { font-weight: 700; }
 h1 .tag {
 	padding: 3px 10px;
 	font-size: 15px;
@@ -356,7 +369,7 @@ h1 .tag {
 	white-space: nowrap;
 }
 .site-name img { background: transparent; width: 1.12em; height: 1.12em; margin-right: .26em; }
-.verified { display: inline-block; background: url("/verified.svg?v=9") center / contain no-repeat; width: 1em; height: 1em; vertical-align: -.14em; margin-left: .2em; }
+.verified { display: inline-block; background: url("/verified.svg?v=10") center / contain no-repeat; width: .8em; height: .8em; vertical-align: -.05em; margin-left: .2em; }
 .site-name:hover {
 	text-decoration: underline 2px;
 }
@@ -1138,7 +1151,7 @@ summary {
 	color: var(--link);
 }
 :is(.sharing, .reactions) > summary::-webkit-details-marker { display: none; }
-.sharing > summary.tone-missing { color: var(--tone); }
+.sharing > summary:is(.tone-missing, .tone-build, .tone-closed) { color: var(--tone); }
 .share-icon {
 	width: 20px;
 	height: 20px;
@@ -1391,7 +1404,7 @@ summary {
 @media (prefers-reduced-motion: reduce) {
 	.actions-row :is(summary, [data-choice]):hover img { opacity: .65; }
 }
-.feedback [data-choice].tone-missing { color: var(--tone); }
+.feedback [data-choice]:is(.tone-missing, .tone-build, .tone-closed) { color: var(--tone); }
 .feedback [data-pending] { background: var(--wash); }
 .feedback [role="status"]:not(:empty) { flex-basis: 100%; color: var(--error); }
 .feedback [role="status"]:empty { display: none; }
@@ -1474,6 +1487,106 @@ h1.with-picture {
 	color: var(--link);
 	font: 600 15px/1.5 var(--font);
 }
+/* Where a request stands: one drawing for each stage, on a line that goes down in time. */
+.stage-icon { flex: none; vertical-align: -.22em; }
+.standing, .standing:visited { color: var(--tone); font-weight: 600; text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent); }
+.goal { padding-left: 14px; border-left: 3px solid var(--rule); }
+.tagline { margin-top: 10px; color: var(--soft); font-size: 21px; }
+h2 > .meta { margin-left: 6px; font: 400 17px/1.4 var(--font); letter-spacing: 0; }
+.journey {
+	max-width: 720px;
+	margin-top: 32px;
+	padding: 0;
+	list-style: none;
+}
+.journey > li {
+	position: relative;
+	display: grid;
+	grid-template-columns: 44px minmax(0, 1fr);
+	gap: 0 18px;
+	padding-bottom: 30px;
+}
+.journey > li:not(:last-child)::before {
+	content: "";
+	position: absolute;
+	top: 44px;
+	bottom: 0;
+	left: 21px;
+	border-left: 2px solid var(--link);
+}
+/* What is still to come is grey, and its line is dashed. */
+.journey > li:is(.now, .next):not(:last-child)::before { border-left: 2px dashed var(--rule); }
+.journey > li > .stage-icon {
+	width: 44px;
+	height: 44px;
+	padding: 9px;
+	border: 2px solid var(--link);
+	border-radius: 50%;
+	color: var(--link);
+}
+.journey > .now > .stage-icon { background: var(--link); color: var(--paper); }
+.journey > .next > .stage-icon { border: 2px dashed var(--rule); color: var(--second); }
+.journey :is(h2, h3) { margin: 0; padding: 7px 0 0; border: 0; font-size: 24px; line-height: 1.25; }
+.journey > .next > div > :is(h2, p, .endings) { color: var(--second); }
+.journey > .next h2 { font-weight: 600; }
+.journey p { margin-top: 4px; }
+.journey .more > summary { margin-top: 2px; }
+.journey .more[open] { padding-bottom: 10px; }
+.journey .stack { margin-top: 6px; }
+.journey .days { margin-top: 4px; border-top-width: 1px; font-size: 16px; }
+.journey .days > li { grid-template-columns: 130px minmax(0, 1fr); }
+.ending { margin-left: 10px; color: var(--link); font-size: 18px; font-weight: 600; letter-spacing: 0; }
+.endings { display: grid; gap: 4px; margin-top: 8px; padding: 0; list-style: none; }
+.endings li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 0 10px; align-items: start; }
+.endings .stage-icon { margin-top: .3em; }
+.endings-choice { display: grid; gap: 6px; margin: 0; padding: 0; border: 0; }
+.outcome { display: inline-block; }
+.outcome::first-letter { text-transform: uppercase; }
+.endings-choice legend { margin-bottom: 6px; padding: 0; font-weight: 600; }
+
+/* A community can have a drawing behind its name. It runs from edge to edge, in the blue of the
+   site, under a white veil as tall as the words, and ends right above the first section. */
+body:has(.with-backdrop) { overflow-x: clip; }
+.with-backdrop {
+	position: relative;
+	isolation: isolate;
+	margin-top: -44px;
+	padding: 44px 0 clamp(150px, 24vw, 330px);
+}
+.with-backdrop + section > .section-head { margin-top: 40px; }
+.backdrop {
+	position: absolute;
+	z-index: -1;
+	inset: 0 calc(50% - 50vw);
+	overflow: hidden;
+	isolation: isolate;
+	background: var(--link);
+}
+.backdrop img {
+	display: block;
+	width: 100%;
+	height: 100%;
+	background: var(--paper);
+	object-fit: cover;
+	object-position: 50% 100%;
+	filter: grayscale(1);
+	mix-blend-mode: screen;
+}
+.community-intro { position: relative; }
+.with-backdrop > .community-intro::before {
+	--fade: clamp(80px, 12vw, 150px);
+
+	content: "";
+	position: absolute;
+	z-index: -1;
+	inset: -44px calc(50% - 50vw) calc(-1 * var(--fade));
+	background: linear-gradient(#fff 0, rgb(255 255 255 / .9) 120px, rgb(255 255 255 / .82) calc(100% - var(--fade)), rgb(255 255 255 / 0));
+}
+.community-manager { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 20px; }
+.community-manager > summary { color: var(--link); }
+.community-manager .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 36px 48px; margin-top: 24px; }
+.community-manager .stack { margin-top: 0; }
+
 /* The home page headline and community names share the same scale. */
 h1.sentence {
 	font-size: clamp(44px, 8.4vw, 104px);
@@ -1524,10 +1637,26 @@ h1 + .names {
 	padding: 0;
 	list-style: none;
 }
-.gestures h3 {
+.gestures h3,
+.lead + .gestures a {
 	font-size: clamp(24px, 3vw, 32px);
 	letter-spacing: -0.03em;
 }
+.lead + .gestures { gap: 14px 48px; margin-top: 32px; }
+.lead + .gestures a { font-weight: 750; line-height: 1.25; }
+/* Short questions, two by two when there is room. */
+.answers {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(400px, 100%), 1fr));
+	gap: 0 64px;
+}
+.journey + .answers { gap: 28px 64px; }
+.answers h3 { font-size: 20px; }
+.answers h3 + p { margin-top: 6px; }
+.legend { margin-bottom: 0; }
+.legend > div { display: grid; grid-template-columns: minmax(150px, 2fr) 3fr; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--rule); }
+.legend dt { font-weight: 600; }
+.legend dd { margin: 0; }
 .roadmap h2 { font-size: clamp(30px, 4vw, 40px); }
 .roadmap .gestures h3 { font-size: 21px; letter-spacing: -.01em; }
 .roadmap .gestures { margin-top: 22px; }
@@ -1755,9 +1884,13 @@ h1 + .names {
 		display: inline;
 		font-size: 24px;
 	}
-	.days > li {
+	.days > li,
+	.journey .days > li {
 		grid-template-columns: minmax(0, 1fr);
 	}
+	.journey > li { gap: 0 12px; }
+	.with-backdrop { margin-top: -28px; padding-top: 28px; }
+	.with-backdrop > .community-intro::before { top: -28px; }
 	.changes {
 		table-layout: auto;
 	}
@@ -1917,7 +2050,7 @@ html:has(#audience:not([hidden])) {
 
 .request-actions .action .suggestions { flex: 1 1 150px; max-width: 330px; }
 .request-actions .as-link { font-size: 15px; margin-top: 8px; }
-h1 .verified { width: .65em; height: .65em; vertical-align: baseline; }
+h1 .verified { width: .52em; height: .52em; vertical-align: baseline; }
 
 /* Under the title of a page: who uses it, which leads to the reviews. */
 .proof { margin: 10px 0 0; font-weight: 600; }
@@ -2287,11 +2420,13 @@ main blockquote > :last-child { margin-bottom: 0; }
 	padding-inline: 0;
 	text-decoration: none;
 }
-.mention-list a:hover > :first-child, .mention-list a .missing {
+.mention-list a:hover > :first-child, .mention-list a :is(.missing, .build) {
 	text-decoration: underline;
 	text-underline-offset: 3px;
 }
 .mention-list a .missing { color: #b94646; text-decoration-style: dotted; }
+.mention-list a .build { color: #7d4300; text-decoration-style: dotted; }
+.mention-list a .closed { color: #4d545a; }
 .mention-list summary {
 	display: flex;
 	align-items: center;

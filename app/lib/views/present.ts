@@ -1,7 +1,8 @@
 import {
-	isPeople, isUsable, type Item, type ItemCard, type ItemFields, type Stats, type Lang, type Localized, type Provenance, type Space, type Use, type WritingLang,
+	isPeople, isUsable, type Item, type ItemCard, type ItemFields, type ItemType, type Stats, type Lang, type Localized, type Provenance, type Space, type Use, type WritingLang,
 } from "../domain/types";
 import { byVisits } from "../domain/search";
+import { type Outcome, type Stage, stageOf } from "../domain/stages";
 import { openSourceLicense } from "../domain/licenses";
 import { licenseText, type MessageKey, t, usersText } from "../i18n/messages";
 import { communityPath, itemPath } from "../i18n/paths";
@@ -33,6 +34,25 @@ export function localize<Fields>(lang: Lang, text: Localized<Fields>): Passage<F
 	};
 }
 
+/** Some fields are only filled in one language: the page then shows them as written. */
+export function firstWritten(lang: Lang, text: Localized<ItemFields>, name: "already" | "todo" | "goal"): { text: string; lang?: WritingLang } {
+	const shown = localize(lang, text);
+	const versions: { fields: ItemFields; lang: WritingLang }[] = [
+		{ fields: shown.fields, lang: shown.lang }, { fields: text.original, lang: text.lang },
+		...Object.entries(text.translations).map(([code, { fields }]) => ({ fields, lang: code as WritingLang })),
+	];
+	const found = versions.find(({ fields }) => fields[name]);
+	return { text: found?.fields[name] ?? "", lang: found && found.lang !== lang ? found.lang : undefined };
+}
+
+/** "Group build", or "Closed: solved". Null for a page that never was a request. */
+export function stageText(lang: Lang, item: Pick<Item, "isMissing" | "stage" | "outcome">): string | null {
+	const stage = stageOf(item);
+	if (!stage) return null;
+	if (item.outcome) return t(lang, "plain.fact", { name: t(lang, "stage.closed"), value: t(lang, `outcome.${item.outcome}`) });
+	return t(lang, stage === "request" ? "facts.to_build" : `stage.${stage}`);
+}
+
 /** What each field is called. A project uses two of them for its speciality and its open tasks. */
 export function fieldKey({ type }: Pick<Item, "type">, field: keyof ItemFields): MessageKey {
 	if (type === "project" && field === "already") return "field.strength";
@@ -50,14 +70,31 @@ export interface ItemRef {
 	titleLang: WritingLang | null;
 	type: Item["type"];
 	missing: boolean;
+	/** Where it stands, for a page that is or was a request. */
+	stage?: Stage;
+	outcome?: Outcome;
 }
 
 export function itemRef(lang: Lang, item: Item & { stats?: Stats }): ItemRef {
 	const passage = localize(lang, item.text);
+	const stage = stageOf(item);
 	return {
+		...(stage && { stage }), ...(item.outcome && { outcome: item.outcome }),
 		...(item.verified && { verified: true }), ...(item.stats && { stats: item.stats }), id: item.id, href: itemPath(lang, item.slugs[lang]), title: passage.fields.title,
 		titleLang: passage.lang === lang ? null : passage.lang, type: item.type, missing: item.isMissing,
 	};
+}
+
+/** What a page is called and coloured by: its stage while it matters, then its type. */
+export function toneOf({ type, missing, stage }: Pick<ItemRef, "type" | "missing" | "stage">): ItemType | "missing" | "build" | "closed" {
+	if (stage === "closed" || stage === "build") return stage;
+	return missing ? "missing" : type;
+}
+
+/** The class of a link to a page that does not simply exist. */
+export function linkClass(ref: Pick<ItemRef, "type" | "missing" | "stage">): string | undefined {
+	const tone = toneOf(ref);
+	return tone === "missing" || tone === "build" || tone === "closed" ? tone : undefined;
 }
 
 /** A community, by the name it has for this reader. */
@@ -76,6 +113,8 @@ export function communityRef(lang: Lang, { id, names, slugs, uses }: Space): Com
 export interface CommunityEntry extends CommunityRef {
 	sentence: string | null;
 	top: ItemRef[];
+	/** False for a plain topic, where nothing was asked for yet. */
+	active: boolean;
 }
 
 const TOP = 4;
@@ -83,7 +122,7 @@ const TOP = 4;
 export function communityEntry(lang: Lang, space: Space, items: ItemCard[]): CommunityEntry {
 	const own = items.filter((item) => item.spaces.includes(space.id));
 	return {
-		...communityRef(lang, space), sentence: space.summaries?.[lang] ?? null,
+		...communityRef(lang, space), sentence: space.summaries?.[lang] ?? null, active: space.efforts > 0,
 		top: byVisits(own.filter((item) => !isPeople(item.type))).slice(0, TOP).map((item) => itemRef(lang, item)),
 	};
 }

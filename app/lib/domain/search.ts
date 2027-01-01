@@ -41,7 +41,7 @@ function score(query: string, fields: ItemFields): number {
 	if (wanted.length === 0) return 0;
 	const title = words(fields.title);
 	const summary = words(fields.summary);
-	const rest = words(`${fields.body} ${fields.already} ${fields.todo}`);
+	const rest = words(`${fields.body} ${fields.already} ${fields.todo} ${fields.goal ?? ""}`);
 	let total = 0;
 	for (const word of wanted) {
 		const best = Math.max(

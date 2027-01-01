@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { EMPTY_STATS, isPeople, type MessageVotes, type Reaction, REACTIONS } from "~/lib/domain/types";
 import { pagePath } from "~/lib/i18n/paths";
-import type { ItemRef } from "~/lib/views/present";
+import { type ItemRef, toneOf } from "~/lib/views/present";
 import { Share } from "./share";
 import { CsrfField, useShell, useTexts } from "./shell";
 
@@ -25,7 +25,9 @@ function ReactionForm({ id, next, label, target, value, children }: {
 }
 
 function Choice({ choice, selected, total, name, next, width, height = width, request }: {
-	choice: Reaction | "up"; selected: boolean; total: number; name: string; next: string; width: number; height?: number; request?: boolean;
+	choice: Reaction | "up"; selected: boolean; total: number; name: string; next: string; width: number; height?: number;
+	/** The colour of the request it supports. */
+	request?: string;
 }) {
 	const { lang, t } = useTexts();
 	const key = choice === "up" ? "like" : choice;
@@ -35,10 +37,10 @@ function Choice({ choice, selected, total, name, next, width, height = width, re
 		<b>{total || ""}</b>
 	</>;
 	return useShell()?.user ? (
-		<button className={request ? "tone-missing" : undefined} name="choice" value={selected ? "remove" : key}
+		<button className={request} name="choice" value={selected ? "remove" : key}
 			data-choice={key} aria-pressed={selected} title={choice === "up" ? name : undefined}>{content}</button>
 	) : (
-		<a className={request ? "tone-missing" : undefined} data-choice={key} title={t("reaction.sign_in", { name })}
+		<a className={request} data-choice={key} title={t("reaction.sign_in", { name })}
 			href={pagePath(lang, "signIn", { next })}>{content}</a>
 	);
 }
@@ -72,7 +74,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	const controls = (
 		<>
 			{item.missing ? (
-				<Choice choice="up" request selected={!!stats.mine} total={total} width={29} height={24} name={t("reaction.up")} next={next} />
+				<Choice choice="up" request={`tone-${toneOf(item)}`} selected={!!stats.mine} total={total} width={29} height={24} name={t("reaction.up")} next={next} />
 			) : (
 				<details className="reactions">
 					<summary>
@@ -98,7 +100,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	);
 	return (
 		<div className={detail ? "actions-row full" : "actions-row"}>
-			<Share path={item.href} request={item.missing} text={t(item.missing ? "share.text.missing" : "share.text.item", { title: item.title })}
+			<Share path={item.href} request={item.missing ? `tone-${toneOf(item)}` : undefined} text={t(item.stage === "build" ? "share.text.build" : item.stage === "request" ? "share.text.missing" : "share.text.item", { title: item.title })}
 				badge={detail && manage && !profile ? { image: `/images/badge/${lang}/${item.id}`, title: item.title } : undefined}
 				open={detail && shell?.flash === "published"} />
 			{!profile && <ReactionForm id={id} next={next} label={label} target="item" value={item.id}>{controls}</ReactionForm>}

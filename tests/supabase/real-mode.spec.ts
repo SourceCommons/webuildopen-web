@@ -179,11 +179,11 @@ test("the piece gets translated, renamed, built, then confirmed", async ({ page 
 	const former = await page.request.get("/en/registres-anciens-transcrits-en", { maxRedirects: 0 });
 	expect([former.status(), former.headers().location]).toEqual([301, "/en/transcribed-old-registers"]);
 
-	await page.locator(".tabs").getByText("Manage").click();
-	await page.getByText("Mark the request as resolved").click();
-	await page.getByLabel("Address of the solution").fill("https://example.org/registers");
+	await page.locator(".tabs").getByText("History").click();
+	await page.locator("summary", { hasText: "Go live" }).click();
+	await page.getByLabel("Address of the result").fill("https://example.org/registers");
 	await page.getByLabel("Type").selectOption("data");
-	await page.getByRole("button", { name: "Mark as resolved" }).click();
+	await page.getByRole("button", { name: "Go live" }).click();
 	const facts = page.getByRole("table", { name: "At a glance" });
 	await expect(facts.getByRole("row", { name: /Needed by/ })).toContainText("Racines");
 	await page.goto("/en/transcribed-old-registers/history");

@@ -9,6 +9,7 @@ import { CsrfField, fromLanguage, useTexts, WebLink } from "~/components/shell";
 import { DRAWINGS, drawingLabel, drawingPath, drawingSeries, photoPath, picturePath } from "~/lib/domain/drawings";
 import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/edits";
 import { DomainError } from "~/lib/domain/errors";
+import { wasBuild } from "~/lib/domain/stages";
 import { differingLicense } from "~/lib/domain/licenses";
 import { guessLang, slugify } from "~/lib/domain/text";
 import { acceptsImage, isPeople, isUsable, RESOURCE_TYPES, type ItemCard, type ItemFields } from "~/lib/domain/types";
@@ -52,10 +53,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const { fields, state, from, lang: textLang } = localize(lang, item.text);
 	const title = isMe ? t(lang, "profile.title") : t(lang, "edit.title", { title: itemRef(lang, item).title });
 	// Only the people who look after an item change its address.
-	const about = maintained.some((one) => one.id === item.id) && !item.isMissing
+	const looksAfter = !!item.canManage || maintained.some((one) => one.id === item.id);
+	const about = looksAfter && !item.isMissing
 		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { type: item.type }) }
 		: null;
-	const spaces = !isMe && ((isOpen && item.createdBy === user.id) || maintained.some((one) => one.id === item.id))
+	const spaces = !isMe && ((isOpen && item.createdBy === user.id) || looksAfter)
 		? {
 				typed: (await repository.spaces(item.spaces)).map((one) => one.names[lang]).join(", "),
 				known: (await repository.spaces()).slice(0, 8).map((one) => one.names[lang]),
@@ -86,7 +88,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 					},
 				}
 			: null,
-		missing: item.isMissing, type: item.type,
+		missing: item.isMissing, type: item.type, hasGoal: wasBuild(item) || Boolean(fields.goal),
 		address: about,
 		// What GitHub says of the licence, to compare with the one typed.
 		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
@@ -164,7 +166,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		z.object({
 			title: line(limits.title, "error.title.required"),
 			summary: paragraphs(limits.summary, "error.summary.required"),
-			body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField),
+			body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField), goal: line(limits.goal),
 			spaces: spaceNames, url: address(limits), license: line(limits.license),
 		}),
 		form,
@@ -176,8 +178,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	// shown may have been translated or edited by someone else since.
 	const shown = String(form.get("shown") ?? "").split(" ");
 	const touched = (name: string, text = String(form.get(name) ?? "")) => !shown.includes(`${name}:${mark(text)}`);
-	const names = ["title", "summary", "body", "already", "todo"] as const;
-	const fields: Partial<ItemFields> = Object.fromEntries(names.filter((name) => touched(name)).map((name) => [name, typed[name]]));
+	const names = ["title", "summary", "body", "already", "todo", "goal"] as const;
+	const fields: Partial<ItemFields> = Object.fromEntries(names.filter((name) => form.has(name) && touched(name)).map((name) => [name, typed[name]]));
 	const url = touched("url") ? typed.url : item.url;
 	const license = touched("license") ? typed.license || null : item.license;
 	const selected = form.has("type") && touched("type") ? form.get("type") : undefined;
@@ -247,6 +249,8 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 	const { page, tabs, fields, state, from, textLang, profile, missing, address: current, github: source, spaces, shown, limits } = loaderData;
 	const failed = actionData?.intent === "text" ? actionData : undefined;
 	const isProject = loaderData.type === "project";
+	const goal = loaderData.hasGoal && <Field id="goal" name="goal" label={t("field.goal")} rows={2} maxLength={limits.goal}
+		lang={textLang === lang ? undefined : textLang} error={failed?.errors.goal} defaultValue={failed?.values.goal ?? fields.goal} />;
 	const field = (name: keyof ItemFields, max: number, rows?: number) => (
 		<Field
 			id={name} name={name} label={t(fieldKey(loaderData, name))} rows={rows} maxLength={max}
@@ -316,10 +320,11 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						{failed.errors.rest && <p>{t("edit.partly")}</p>}
 					</div>
 				)}
-				{missing ? (
+				{missing ? <>
 					<RequestFields values={{ ...fields, ...failed?.values }} errors={failed?.errors ?? {}} limits={limits}
 						lang={textLang === lang ? undefined : textLang} />
-				) : <>
+					{goal}
+				</> : <>
 					{field("title", limits.title, 1)}
 					{current?.type && <div className="field">
 						<label htmlFor="type">{t("edit.type")}</label>
@@ -338,6 +343,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 					{loaderData.canIllustrate && <ImageField current={loaderData.image} error={failed?.errors.image} reselect={failed?.reselect} />}
 					{field("summary", limits.summary, 3)}
 					{field("body", limits.body, 6)}
+					{goal}
 					{isProject || fields.already ? field("already", limits.listField, 3) : <input type="hidden" name="already" value="" />}
 					{isProject || fields.todo ? field("todo", limits.listField, 4) : <input type="hidden" name="todo" value="" />}
 				</>}

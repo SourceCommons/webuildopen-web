@@ -21,6 +21,13 @@ describe("the colour of tags", () => {
 		expect(contrast(text, "#ffffff")).toBeGreaterThan(4.5);
 	});
 
+	it.each(["build", "closed"])("keeps the titles of a %s page readable too", (name) => {
+		const { text, tint } = tone(name);
+		if (!text || !tint) throw new Error(`No colour for ${name}`);
+		expect(contrast(text, tint)).toBeGreaterThan(6);
+		expect(contrast(text, "#ffffff")).toBeGreaterThan(6);
+	});
+
 	it.each(ITEM_TYPES)("%s has its own, readable filled or outlined", (name) => {
 		const { text, tint } = tone(name);
 		if (!text || !tint) throw new Error(`No colour for ${name}`);

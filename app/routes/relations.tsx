@@ -5,6 +5,7 @@ import { changeRelation } from "~/lib/http/relations.server";
 import { type MessageKey, t } from "~/lib/i18n/messages";
 import { getServices } from "~/lib/services.server";
 import { linkProposals, removableLinks } from "~/lib/views/links-view";
+import { toneOf } from "~/lib/views/present";
 import type { Route } from "./+types/relations";
 
 const json = (value: unknown) => Response.json(value, { headers: { "Cache-Control": "private, no-store" } });
@@ -40,8 +41,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 	});
 	return json(proposals.map(({ ref, choices }) => ({
 		id: ref.id, title: ref.title, href: ref.href,
-		type: ref.missing ? "missing" : ref.type,
-		tag: ref.type === "person" ? "" : t(lang, ref.missing ? "tag.missing" : `tag.${ref.type}`),
+		type: toneOf(ref),
+		tag: ref.type === "person" ? "" : t(lang, `tag.${toneOf(ref)}`),
 		label: t(lang, "link.verb", { title: ref.title }),
 		choices: choices.map((value) => {
 			const [direction, verb] = value.split(":");

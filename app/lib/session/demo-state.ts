@@ -3,6 +3,7 @@ import { z } from "zod";
 import { DEMO_ACCOUNTS } from "~/content/demo/data";
 import { ROLES, NETWORKS } from "../domain/team";
 import { DRAWINGS } from "../domain/drawings";
+import { MOVES, OUTCOMES } from "../domain/stages";
 import { ITEM_TYPES, REACTIONS, LINK_ORIGINS, RESOURCE_TYPES, VERBS, WRITING_LANGS } from "../domain/types";
 
 /** Who did it and when, in seconds. */
@@ -42,16 +43,21 @@ export const demoStateSchema = z.object({
 	confirmed: z.array(z.object({ from: z.string(), to: z.string(), ...signed })),
 	built: z.array(
 		z.object({
-			item: z.string(), url: z.string(), type: z.enum(RESOURCE_TYPES),
+			item: z.string(), url: z.string(), type: z.enum(["project", ...RESOURCE_TYPES]),
 			license: z.string().optional(), ...signed,
 		}),
 	),
+	/** Group builds opened, pages closed or opened again, in order. */
+	stages: z.array(z.object({
+		item: z.string(), to: z.enum(["build", ...MOVES]), outcome: z.enum(OUTCOMES).optional(), url: z.string().optional(),
+		lang: lang.optional(), goal: z.string().optional(), ...signed,
+	})).optional(),
 	edits: z.array(
 		z.object({
 			item: z.string(), lang,
 			fields: z.object({
 				title: z.string(), summary: z.string(), body: z.string(),
-				already: z.string(), todo: z.string(),
+				already: z.string(), todo: z.string(), goal: z.string(),
 			}).partial(),
 			...signed,
 		}),
@@ -76,6 +82,9 @@ export const demoStateSchema = z.object({
 	/** Spaces that did not exist, and the pages whose spaces changed. */
 	spaces: z.array(z.object({ id: z.string(), name: z.string(), by: signed.by.optional() })).optional(),
 	removedSpaces: z.array(z.string()).optional(),
+	/** The sentence of each space in both languages, and the members who help to run it. */
+	described: z.record(z.string(), z.object({ fr: z.string(), en: z.string() })).optional(),
+	admins: z.record(z.string(), z.array(z.enum(DEMO_ACCOUNTS))).optional(),
 	tagged: z.record(z.string(), z.array(z.string())).optional(),
 	/** Pages deleted by this visitor. */
 	removed: z.array(z.string()).optional(),
@@ -102,6 +111,6 @@ export function isEmptyDemoState(state: DemoState): boolean {
 		!state.user && state.agentDraft === undefined && !state.teams && !state.reactions && !state.messageVotes && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
 		state.addresses.length === 0 &&
 		state.confirmed.length === 0 && state.built.length === 0 && state.messages.length === 0 &&
-		state.reports.length === 0 && !state.drawings && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
+		state.reports.length === 0 && !state.drawings && !state.stages?.length && !state.described && !state.admins && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
 	);
 }

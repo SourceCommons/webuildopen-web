@@ -1,3 +1,4 @@
+import { stageOf } from "~/lib/domain/stages";
 import { isLang, isPeople } from "~/lib/domain/types";
 import { plural, t, usersText } from "~/lib/i18n/messages";
 import { getServices } from "~/lib/services.server";
@@ -14,7 +15,7 @@ export async function loader({ params: { lang, id }, context }: Route.LoaderArgs
 	else if (item.usedBy + item.users) value = t(lang, "list.used", { who: usersText(lang, item.usedBy, item.users) });
 	else if (item.type === "project") {
 		const asked = (await repository.linksOf([id])).filter((link) => link.from === id && link.verb === "needs");
-		const open = [...(await repository.getItems(asked.map((link) => link.to))).values()].filter((one) => one.isMissing).length;
+		const open = [...(await repository.getItems(asked.map((link) => link.to))).values()].filter((one) => stageOf(one) === "request").length;
 		if (open) value = plural(lang, "badge.requests", open);
 	}
 	return new Response(badgeSvg(t(lang, "site.brand"), value), {

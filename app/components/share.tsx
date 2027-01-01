@@ -10,7 +10,8 @@ const webQuery = (values: Record<string, string>) => query(values).replaceAll("%
 /** Where to send a page: its address to copy, then the places people already use. */
 export function Share({ path, text, badge, open, request }: {
 	path: string;
-	request?: boolean;
+	/** The colour of the request it points to. */
+	request?: string;
 	/** What the message says before the address. */
 	text: string;
 	/** For the people who look after the page: a picture for the README of their repository. */
@@ -30,7 +31,7 @@ export function Share({ path, text, badge, open, request }: {
 	];
 	return (
 		<details className="sharing" open={open}>
-			<summary className={request ? "tone-missing" : undefined} title={t("share.open")}>
+			<summary className={request} title={t("share.open")}>
 				<span className="share-icon" role="img" aria-label={t("share.open")} />
 			</summary>
 			<div className="share-options">

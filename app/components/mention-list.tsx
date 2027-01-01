@@ -1,4 +1,4 @@
-import type { ItemRef } from "~/lib/views/present";
+import { type ItemRef, linkClass, toneOf } from "~/lib/views/present";
 import { useTexts } from "./shell";
 
 const PREVIEW = 3;
@@ -9,10 +9,10 @@ export function MentionList({ kind, items }: { kind: "pages" | "discussions"; it
 	if (!items.length) return null;
 	const title = t(`mention.${kind}`);
 	const rows = items.map(item => {
-		const type = item.missing ? "missing" : item.type;
+		const type = toneOf(item);
 		return <li key={item.id}>
 			<a href={item.href}>
-				<span className={item.missing ? "missing" : undefined} lang={item.titleLang ?? undefined}>{item.title}</span>
+				<span className={linkClass(item)} lang={item.titleLang ?? undefined}>{item.title}</span>
 				<span className={`tag tone-${type}`}>{t(`tag.${type}`)}</span>
 			</a>
 		</li>;

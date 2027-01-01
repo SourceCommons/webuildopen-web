@@ -7,7 +7,8 @@ import { communityPath, itemPath, itemTextPath, pagePath, searchTextPath } from 
 import { findItems } from "./find";
 import { type LinkSentence, linkSentences } from "./links-view";
 import { asListMarkdown } from "./rich-text";
-import { fieldKey, localize } from "./present";
+import { fieldKey, localize, stageText } from "./present";
+import { stageOf } from "../domain/stages";
 
 interface Said {
 	author: string;
@@ -82,14 +83,16 @@ const link = (title: string, address: string) => `[${title.replace(/[[\]\\]/g, "
 
 /** An item as Markdown: the same words as its page, for an assistant or a script. */
 export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, origin: string): string {
-	const { fields: { title, summary, body, already, todo }, state, from } = localize(lang, item.text);
+	const { fields: { title, summary, body, already, todo, goal }, state, from } = localize(lang, item.text);
 	const names = (items: Item[]) => items.map((one) => localize(lang, one.text).fields.title).join(", ");
 	const isWork = !isPeople(item.type) && item.type !== "standard";
 	const license = item.license ?? item.github?.license;
 	const said = (messages: Said[]) => messages.map(({ author, at, text, domain }) =>
 		`${[author, domain && t(lang, "review.domain", { domain }), at.slice(0, 10)].filter(Boolean).join(", ")}\n\n${quoted(text)}`);
 	const facts: [MessageKey, string | null][] = [
-		["facts.state", item.isMissing ? t(lang, "facts.to_build") : null],
+		["facts.state", stageText(lang, item)],
+		["field.goal", goal ?? null],
+		["facts.moved_to", item.movedUrl ?? null],
 		["built.type", item.type === "person" ? null : t(lang, `tag.${item.type}`)],
 		["facts.url", item.url],
 		["facts.stars", item.github ? formatNumber(lang, item.github.stars) : null],
@@ -170,7 +173,8 @@ function catalogue(lang: Lang, items: ItemCard[], origin: string): [MessageKey, 
 	};
 	const list = (belongs: (item: ItemCard) => boolean) => items.filter(belongs).slice(0, LISTED).map(line);
 	return [
-		["nav.missing", list((item) => item.isMissing)],
+		["nav.missing", list((item) => stageOf(item) === "request")],
+		["nav.builds", list((item) => stageOf(item) === "build")],
 		["nav.projects", list((item) => !item.isMissing && item.type === "project")],
 		["nav.resources", list((item) => !item.isMissing && (isResource(item.type) || item.type === "standard"))],
 	];

@@ -1,4 +1,4 @@
-import type { ItemRef } from "~/lib/views/present";
+import { type ItemRef, linkClass } from "~/lib/views/present";
 import { useShell, useTexts } from "./shell";
 import type { Segment } from "~/lib/views/rich-text";
 import { Tags, Verified, RichText } from "./items";
@@ -57,10 +57,10 @@ export function ItemHeading({ item, picture, heading }: { item: ItemRef; heading
 	return (
 		<h1 className={picture ? "with-picture" : undefined}>
 			{picture && <img src={picture} alt="" width="96" height="96" />}
-			<span className={item.missing ? "tone-missing" : undefined} lang={item.titleLang ?? undefined}>
+			<span className={linkClass(item) && `tone-${linkClass(item)}`} lang={item.titleLang ?? undefined}>
 				{heading ? <RichText segments={heading} tags={false} /> : item.title}{item.verified && <Verified />}
 			</span>
-			<Tags type={item.type} missing={item.missing} />
+			<Tags {...item} />
 		</h1>
 	);
 }

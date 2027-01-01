@@ -5,6 +5,7 @@ import type { TabsData } from "~/components/item-tabs";
 import { repositoryPath } from "../domain/mentions";
 import { fold } from "../domain/text";
 import { allFields } from "../domain/search";
+import { PROJECTS_TO_BUILD, stageOf } from "../domain/stages";
 import { isPeople, isResource, isUsable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
 import { type Alternates, bothLangs, itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
@@ -42,9 +43,24 @@ export async function discussionCount(repository: Repository, item: Item): Promi
 
 export function management(item: Item, links: Link[], user: Profile | null) {
 	const team = !!user && !!item.canManage && !isPeople(item.type);
-	const resolve = !!user && item.isMissing && (team || (!item.managed && !!user.superadmin));
 	const remove = !isPeople(item.type) && mayDelete(item, links, user);
-	return { team, resolve, remove, allowed: team || resolve || remove };
+	return { team, remove, allowed: team || remove };
+}
+
+/** What this person can do with the stage of a page. The database decides again. */
+export function stageRights(item: ItemCard, links: Link[], user: Profile | null, maintained: { id: string }[]) {
+	const now = stageOf(item);
+	const team = !!user && !!item.canManage;
+	const leads = !!user && (team || (!item.managed && item.createdBy === user.id));
+	const needsIt = !item.managed && links.some((link) =>
+		link.verb === "needs" && link.to === item.id && maintained.some((one) => one.id === link.from));
+	return {
+		open: now === "request" && (leads || needsIt) && (item.neededBy >= PROJECTS_TO_BUILD || !!user?.superadmin),
+		undo: now === "build" && leads,
+		launch: item.isMissing && now !== "closed" && team,
+		close: now !== null && now !== "closed" && leads,
+		reopen: now === "closed" && leads,
+	};
 }
 
 export function itemTabs(lang: Lang, item: Item, messageCount: number, links: Link[], user: Profile | null): TabsData {
@@ -59,7 +75,7 @@ export function itemTabs(lang: Lang, item: Item, messageCount: number, links: Li
 
 /** The list an item belongs to. */
 function listOf(item: Item): PageKey {
-	if (item.isMissing) return "missing";
+	if (item.isMissing) return item.stage ? "builds" : "missing";
 	if (isResource(item.type)) return "resources";
 	if (item.type === "standard") return "standards";
 	return isPeople(item.type) ? "people" : "projects";
@@ -139,7 +155,7 @@ export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, 
 	if (item.isMissing && author) {
 		return {
 			"@context": "https://schema.org", "@type": "DiscussionForumPosting", headline: fields.title, ...about,
-			text: markdownText([...new Set([fields.summary, fields.body, fields.already, fields.todo])].filter(Boolean).join("\n\n")) || fields.title,
+			text: markdownText([...new Set([fields.summary, fields.body, fields.goal ?? "", fields.already, fields.todo])].filter(Boolean).join("\n\n")) || fields.title,
 			author: signature(author), datePublished: item.createdAt, inLanguage: textLang,
 			interactionStatistic: {
 				"@type": "InteractionCounter", interactionType: "https://schema.org/CommentAction", userInteractionCount: messages.length,

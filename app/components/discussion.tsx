@@ -33,6 +33,8 @@ export interface MessageView {
 	votes?: MessageVotes;
 	reported: boolean;
 	isMine: boolean;
+	/** One's own, or any message for a superadmin. */
+	canDelete?: boolean;
 	edited?: boolean;
 	editableText: string | null;
 }
@@ -95,7 +97,7 @@ export function MessageItem({ message, canReport, limit, revision, isReview, ord
 				{message.editableText !== null && (
 					<EditMessage id={message.id} text={message.editableText} from={message.from} limit={limit} failed={revision} />
 				)}
-				{message.isMine && (
+				{(message.isMine || (!isReview && message.canDelete)) && (
 					<details className="report">
 						<summary>
 							<span className="link-like">{t("discussion.delete_open")}</span>

@@ -1,5 +1,9 @@
 /** What the demo translator knows: the demonstration texts, and nothing else. */
 export const TRANSLATIONS: ReadonlyArray<{ fr: string; en: string }> = [
+	{ fr: "Carte commune des paroisses", en: "Shared map of parishes" },
+	{ fr: "Une seule carte en relief, que chaque projet complète avec ses lieux.", en: "One relief map, which each project completes with its own places." },
+	{ fr: "On passe d’une paroisse à sa voisine sans quitter la carte.", en: "You go from one parish to the next without leaving the map." },
+	{ fr: "Relier les reliefs de deux régions\nAfficher les familles de chaque paroisse", en: "Join the relief of two regions\nShow the families of each parish" },
 	{ fr: "Fait de la généalogie en famille.", en: "Does genealogy with the family." },
 	{ fr: "Lit des actes anciens, et écrit en anglais.", en: "Reads old records, and writes in English." },
 	{ fr: "Fabrique des cartes en relief.", en: "Makes relief maps." },

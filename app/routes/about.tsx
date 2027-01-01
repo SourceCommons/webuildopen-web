@@ -1,5 +1,6 @@
-import { Rich, useTexts } from "~/components/shell";
-import { ItemLink, Tags } from "~/components/items";
+import type { ReactNode } from "react";
+import { Rich, useTexts, WebLink } from "~/components/shell";
+import { JourneyGuide } from "~/components/journey";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
 import { bothLangs, CONTACT, homePath, pagePath } from "~/lib/i18n/paths";
@@ -28,6 +29,16 @@ function Paragraphs({ text }: { text: string }) {
 	return text.split("\n").map((paragraph) => <p key={paragraph}>{paragraph}</p>);
 }
 
+function Answer({ name, children }: { name: "tools" | "open" | "osi" | "reviews" | "reviewers" | "legend"; children?: ReactNode }) {
+	const { t } = useTexts();
+	return (
+		<section>
+			<h2>{t(`about.${name}_title`)}</h2>
+			{children ?? (name !== "legend" && name !== "osi" && <Paragraphs text={t(`about.${name}`)} />)}
+		</section>
+	);
+}
+
 export default function About() {
 	const { lang, t } = useTexts();
 	const gestures = [
@@ -36,36 +47,20 @@ export default function About() {
 		{ key: "resource", href: pagePath(lang, "add", { kind: "resource" }) },
 		{ key: "community", href: pagePath(lang, "communities") },
 	] as const;
-	const example = (missing: boolean) => (
-		<ItemLink
-			item={{
-				id: String(missing), href: pagePath(lang, missing ? "missing" : "resources"),
-				title: t(missing ? "about.example_missing" : "about.example_existing"), titleLang: null,
-				type: "data", missing,
-			}}
-		/>
-	);
+	const legend = [
+		{ key: "existing", href: pagePath(lang, "projects"), className: undefined },
+		{ key: "missing", href: pagePath(lang, "missing"), className: "missing" },
+		{ key: "build", href: pagePath(lang, "builds"), className: "build" },
+	] as const;
 	return (
 		<>
 			<h1 className="sentence">{t("about.title")}</h1>
 			<p className="lead">{t("about.why")}</p>
 			<p className="lead">{t("about.what")}</p>
 			<p className="lead">{t("about.special")}</p>
-			<section>
-				<h2>{t("about.do_title")}</h2>
-				<ul className="gestures">
-					{gestures.map(({ key, href }) => (
-						<li key={key}>
-							<h3><a href={href}>{t(`about.do.${key}`)}</a></h3>
-							<p>{t(`about.do.${key}_text`)}</p>
-						</li>
-					))}
-				</ul>
-			</section>
-			<section>
-				<h2>{t("about.tools_title")}</h2>
-				<Paragraphs text={t("about.tools")} />
-			</section>
+			<ul className="gestures">
+				{gestures.map(({ key, href }) => <li key={key}><a href={href}>{t(`about.do.${key}`)}</a></li>)}
+			</ul>
 			<section>
 				<h2>{t("about.start_title")}</h2>
 				<ol className="list">
@@ -75,31 +70,34 @@ export default function About() {
 				</ol>
 			</section>
 			<section>
-				<h2>{t("about.reviews_title")}</h2>
-				<Paragraphs text={t("about.reviews")} />
+				<h2 id="journey">{t("about.journey_title")}</h2>
+				<JourneyGuide />
+				<div className="answers">
+					<div><h3>{t("about.status_title")}</h3><p>{t("about.status")}</p></div>
+					<div><h3>{t("about.closing_title")}</h3><p>{t("about.closing")}</p></div>
+				</div>
 			</section>
-			<section>
-				<h2>{t("about.open_title")}</h2>
-				<Paragraphs text={t("about.open")} />
-			</section>
-			<section>
-				<h2>{t("about.how_title")}</h2>
-				<ul className="list">
-					<li>
-						<Rich k="about.how_existing" link={example(false)} />
-					</li>
-					<li>
-						<Rich k="about.how_missing" link={example(true)} tag={<Tags type="data" missing />} />
-					</li>
-					<li>{t("about.how_built")}</li>
-					<li>{t("about.how_langs")}</li>
-					<li>{t("about.keep")}</li>
-					<li>{t("about.names")}</li>
-				</ul>
-			</section>
+			<div className="answers">
+				<Answer name="tools" />
+				<Answer name="open" />
+				<Answer name="osi"><p><Rich k="about.osi" link={<WebLink href="https://opensource.org/licenses">{t("about.osi_link")}</WebLink>} /></p></Answer>
+				<Answer name="reviews" />
+				<Answer name="reviewers" />
+				<Answer name="legend">
+					<dl className="legend">
+						{legend.map(({ key, href, className }) => (
+							<div key={key}>
+								<dt><a href={href} className={className}>{t(`about.legend.${key}`)}</a></dt>
+								<dd>{t(`about.legend.${key}_text`)}</dd>
+							</div>
+						))}
+						<div><dt>@</dt><dd>{t("about.legend.mention_text")}</dd></div>
+					</dl>
+				</Answer>
+			</div>
 			<section>
 				<h2>{t("about.who_title")}</h2>
-				<p><Rich k="about.who" email={<a href={`mailto:${CONTACT}`}>{CONTACT}</a>} /></p>
+				<p>{t("about.company")}<br />{t("about.number", { number: "1182342874" })}<br /><a href={`mailto:${CONTACT}`}>{CONTACT}</a></p>
 			</section>
 		</>
 	);

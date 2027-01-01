@@ -5,7 +5,7 @@ import { ExternalLink, ItemLink, Verified } from "./items";
 import { Rich, useTexts } from "./shell";
 
 function RevisionText({ revision }: { revision: RevisionView }) {
-	const { lang } = useTexts();
+	const { lang, t } = useTexts();
 	const { kind, author, item, other, verb, url } = revision;
 	const places = {
 		author: author.href ? <><a href={author.href}>{author.name}</a>{author.verified && <Verified />}</> : author.name,
@@ -34,6 +34,10 @@ function RevisionText({ revision }: { revision: RevisionView }) {
 			return <Rich k="revision.address_edited" {...places} />;
 		case "built":
 			return <Rich k="revision.built" {...places} url={url ? <ExternalLink href={url} /> : ""} />;
+		case "stage_changed":
+			return revision.move === "closed"
+				? <Rich k="revision.closed" {...places} outcome={revision.outcome ? t(`outcome.${revision.outcome}`) : ""} />
+				: <Rich k={`revision.${revision.move === "request" || revision.move === "open" ? revision.move : "build"}`} {...places} />;
 		case "linked":
 		case "use_confirmed":
 			if (verb === "verb.maintained_by.out" && other?.href === author.href) return <Rich k="revision.in_charge" {...places} />;

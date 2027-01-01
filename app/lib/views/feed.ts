@@ -1,8 +1,8 @@
 import { markdownText } from "~/lib/views/markdown";
 import type { ItemCard, Lang } from "../domain/types";
-import { type MessageKey, t } from "../i18n/messages";
+import { t } from "../i18n/messages";
 import { itemPath } from "../i18n/paths";
-import { localize } from "./present";
+import { itemRef, localize, toneOf } from "./present";
 
 // XML has no way to write most control characters, even escaped.
 // oxlint-disable-next-line no-control-regex
@@ -22,7 +22,7 @@ export function atomFeed(
 		`<updated>${entries[0]?.createdAt ?? "2026-12-28T00:00:00.000Z"}</updated><author><name>${t(lang, "site.name")}</name></author>`,
 		...entries.map((item) => {
 			const { fields } = localize(lang, item.text);
-			const kind = t(lang, item.isMissing ? "tag.missing" : `tag.${item.type}` as MessageKey);
+			const kind = t(lang, `tag.${toneOf(itemRef(lang, item))}`);
 			return `<entry><title>${escape(`${fields.title} (${kind})`)}</title><id>tag:${new URL(origin).hostname},2026:${escape(item.id)}</id>`
 				+ `<link href="${escape(origin + itemPath(lang, item.slugs[lang]))}"/><updated>${item.createdAt}</updated>`
 				+ `<summary>${escape(markdownText(fields.summary))}</summary></entry>`;

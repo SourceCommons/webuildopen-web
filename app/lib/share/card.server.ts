@@ -14,9 +14,9 @@ const fontBuffers = [bold, medium].map(font => Uint8Array.from(atob(font.split("
 
 const colours = {
 	project: "#689bff", code: "#48df96", data: "#ff89be", api: "#45d9ed", model: "#bc99ff",
-	standard: "#bac5d2", missing: "#b94646", person: "#ff9075", organization: "#aadaff",
+	standard: "#bac5d2", missing: "#b94646", build: "#f2a33a", closed: "#c9ced3", person: "#ff9075", organization: "#aadaff",
 	community: "#e0ef65", site: "#ffcd00",
-} satisfies Record<ItemType | "missing" | "community" | "site", string>;
+} satisfies Record<ItemType | "missing" | "build" | "closed" | "community" | "site", string>;
 
 type Picture = { portrait: string } | { drawing: number } | { screenshot: string };
 interface Card {

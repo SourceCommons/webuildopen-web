@@ -207,8 +207,12 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return new Map((await readCards(ids)).map((card) => [card.id, card]));
 		},
 
-		async listItems({ missing, types, space, newest }) {
+		async listItems({ missing, types, space, stage, newest }) {
 			let query = client.from("item_cards").select(CARD_COLUMNS);
+			if (stage === "closed") query = query.not("outcome", "is", null);
+			else if (stage !== "any") query = query.is("outcome", null);
+			if (stage === "request") query = query.eq("is_missing", true).is("stage", null);
+			else if (stage === "build" || stage === "live") query = query.eq("stage", stage);
 			if (missing !== undefined) query = query.eq("is_missing", missing);
 			if (types) query = query.in("type", [...types]);
 			if (space) query = query.contains("communities", [space]);
@@ -335,7 +339,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 
 		async spaces(ids) {
 			if (ids?.length === 0) return [];
-			let query = client.from("space_cards").select("id, uses, members, texts");
+			let query = client.from("space_cards").select("id, uses, members, efforts, backdrop, texts");
 			if (ids) query = query.in("id", ids);
 			return spaceRows.parse(check(await query.order("uses", { ascending: false }).order("id").limit(200)));
 		},
@@ -366,6 +370,39 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		async deleteSpace(spaceId) {
 			requireUser();
 			check(await client.rpc("delete_space", { space: spaceId }));
+		},
+
+		async describeSpace(space, { fr, en }) {
+			requireUser();
+			check(await client.rpc("describe_space", { space, fr, en }));
+		},
+
+		async membersOf(spaceId) {
+			const rows = check(await client.from("community_members").select("profile_id, is_admin")
+				.eq("community_id", spaceId).order("created_at").order("profile_id").limit(1000)) as { profile_id: string; is_admin: boolean }[];
+			return rows.map((row) => ({ id: row.profile_id, admin: row.is_admin }));
+		},
+
+		async nameSpaceAdmin(space, member, named) {
+			requireUser();
+			if (!UUID.test(member)) throw new DomainError("error.space.member");
+			check(await client.rpc("name_space_admin", { space, member, named }));
+		},
+
+		async leaveOut(space, item) {
+			requireUser();
+			check(await client.rpc("leave_out", { space, item }));
+		},
+
+		backdrops: {
+			async get(space, requested) {
+				if (!UUID.test(requested)) return null;
+				return check(await client.rpc("space_backdrop", { space, requested })) as string | null;
+			},
+			async save(space, previous, picture) {
+				requireUser();
+				check(await client.rpc("set_space_backdrop", { space, previous, picture }));
+			},
 		},
 
 		async join(spaceId, joined) {
@@ -462,9 +499,9 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		async editText(itemId, lang, fields) {
 			requireUser();
 			const item = await requireCard(itemId);
-			const { title, summary, body, already, todo } = withCurrent(item, lang, fields);
-			changedFields(item, lang, { title, summary, body, already, todo });
-			const answer = await client.from("item_texts").update({ title, summary, body, already, todo })
+			const { title, summary, body, already, todo, goal = "" } = withCurrent(item, lang, fields);
+			changedFields(item, lang, { title, summary, body, already, todo, goal });
+			const answer = await client.from("item_texts").update({ title, summary, body, already, todo, goal })
 				.eq("item_id", itemId).eq("lang", lang).select("item_id");
 			// Someone else's page is out of reach: nothing is changed, nothing comes back.
 			if (foundRows.parse(check(answer)).length === 0) throw new DomainError("error.edit.not_yours");
@@ -533,6 +570,16 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		async markBuilt(itemId, { url, type, license }) {
 			requireUser();
 			check(await client.rpc("mark_built", { item: itemId, url, type, license }), "error.built.not_yours");
+		},
+
+		async openBuild(item, lang, goal) {
+			requireUser();
+			check(await client.rpc("open_build", { item, lang, goal }));
+		},
+
+		async moveStage(item, { to, outcome = null, url = null }) {
+			requireUser();
+			check(await client.rpc("move_stage", { item, target: to, outcome, address: url }));
 		},
 
 		async claim(itemId) {
@@ -607,7 +654,8 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 
 		async deleteMessage(messageId) {
 			const me = requireUser();
-			const answer = await client.from("messages").delete().eq("id", messageId).eq("author", me.id).select("id");
+			const query = client.from("messages").delete().eq("id", messageId);
+			const answer = await (me.superadmin ? query : query.eq("author", me.id)).select("id");
 			if ((check(answer) as unknown[]).length === 0) throw new DomainError("error.message.unknown");
 		},
 

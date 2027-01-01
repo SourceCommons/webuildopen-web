@@ -6,12 +6,13 @@ import { ITEM_SEGMENTS, MOVED, SEGMENTS } from "./lib/i18n/paths";
 function pages(lang: Lang): RouteConfigEntry {
 	const page = (path: string, name: string) =>
 		route(path, `routes/${name}.tsx`, { id: `${lang}/${name}` });
-	const list = (key: "missing" | "projects" | "resources" | "standards" | "people") =>
+	const list = (key: "missing" | "builds" | "projects" | "resources" | "standards" | "people") =>
 		route(SEGMENTS[key][lang], "routes/list.tsx", { id: `${lang}/list-${key}` });
 
 	return route(lang, "routes/lang.tsx", { id: lang }, [
 		index("routes/home.tsx", { id: `${lang}/home` }),
 		list("missing"),
+		list("builds"),
 		list("projects"),
 		list("resources"),
 		list("standards"),
@@ -55,6 +56,7 @@ export default [
 	route("images/share/:lang/:id?", "routes/share.tsx"),
 	route("images/badge/:lang/:id", "routes/badge.tsx"),
 	route("images/drafts/:id/:revision", "routes/draft-image.ts"),
+	route("images/communities/:id/:version", "routes/backdrop.ts"),
 	route("images/:id/:version", "routes/item-image.tsx"),
 	route("photos/:id", "routes/photo.tsx"),
 	route("robots.txt", "routes/robots.tsx"),

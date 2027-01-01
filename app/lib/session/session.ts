@@ -17,6 +17,7 @@ const draftSchema = z.object({
 /** Confirmations shown once, on the page that follows a form. */
 export const FLASHES = [
 	"published", "project_ready", "project_added", "joined", "existing", "replied", "reported", "linked", "needed", "confirmed", "built", "claimed",
+	"build_opened", "build_undone", "closed", "reopened", "space_changed", "backdrop_changed",
 	"edited", "deleted", "space_deleted", "project_assigned", "account_deleted", "unlinked", "unsaid", "member", "left", "used", "withdrawn", "not_yours", "reset", "signed_in", "signed_out", "sign_in_failed", "email_sent",
 	"sign_in_expired", "sign_in_cancelled", "sign_out_failed", "account_linked", "link_failed", "link_cancelled",
 ] as const;

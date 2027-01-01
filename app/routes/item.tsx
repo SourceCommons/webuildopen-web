@@ -16,12 +16,14 @@ import { Markdown, PageDescription } from "~/components/markdown";
 import { ReviewForm, Reviews } from "~/components/reviews";
 import { LinkForm } from "~/components/link-form";
 import { Original } from "~/components/original";
+import { StageIcon } from "~/components/stage-icon";
 import { CsrfField, TextToCopy, useShell, useTexts, WebLink } from "~/components/shell";
 import { picturePath } from "~/lib/domain/drawings";
 import { openIssues, repositoryPath } from "~/lib/domain/mentions";
 import { allFields, byInterest, byVisits } from "~/lib/domain/search";
 import { DomainError } from "~/lib/domain/errors";
-import { acceptsImage, isPeople, isResource, isUsable, type ItemType, type WritingLang } from "~/lib/domain/types";
+import { stageOf } from "~/lib/domain/stages";
+import { acceptsImage, isPeople, isResource, isUsable, type ItemType } from "~/lib/domain/types";
 import {
 	attempt, checkRate, type FormErrors, paragraphs, parseForm, readForm,
 	typedValues, languageChoice, textLanguage,
@@ -32,14 +34,14 @@ import { communityPath, itemPath, itemTextPath, messagesPath, pagePath } from "~
 import { getServices } from "~/lib/services.server";
 import type { Flash } from "~/lib/session/session";
 import {
-	isBareProfile, itemAlternates, itemCrumbs, itemJsonLd, itemTabs, lookupNames, requireItem,
+	isBareProfile, itemAlternates, itemCrumbs, itemJsonLd, itemTabs, lookupNames, requireItem, stageRights,
 } from "~/lib/views/item-page";
 import { changeRelation } from "~/lib/http/relations.server";
 import { linkProposals, removableLinks } from "~/lib/views/links-view";
 import { pageInfo } from "~/lib/views/page";
 import { projectMatches } from "~/lib/views/solutions";
 import { assistantMessage, linkedItems, surroundings } from "~/lib/views/plain-text";
-import { itemRef, listEntry, localize, proofText } from "~/lib/views/present";
+import { firstWritten, itemRef, listEntry, localize, proofText, stageText, toneOf } from "~/lib/views/present";
 import { markdownText } from "~/lib/views/markdown";
 import { namesIn, resolve } from "~/lib/views/rich-text";
 import type { Route } from "./+types/item";
@@ -122,7 +124,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			text: shown.fields.text, original: shown.original?.text ?? null,
 			names: references([shown.fields.text, shown.original?.text ?? ""]),
 			votes: votes?.get(message.id),
-			reported: reported.has(message.id), isMine: message.by === user?.id,
+			reported: reported.has(message.id), isMine: message.by === user?.id, canDelete: message.by === user?.id || !!user?.superadmin,
 			editableText: message.by === user?.id ? message.text.original.text : null,
 		};
 	});
@@ -137,25 +139,20 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 
 	const linkQuery = (new URL(request.url).searchParams.get("link") ?? "").trim().slice(0, 200);
 	const { title, summary, body } = passage.fields;
-	// Someone may have filled in these two in one language only: the page then shows them as written.
-	const { original, translations } = item.text;
-	const versions = [
-		{ fields: passage.fields, lang: passage.lang }, { fields: original, lang: item.text.lang },
-		...Object.entries(translations).map(([code, { fields }]) => ({ fields, lang: code as WritingLang })),
-	];
 	const listOf = (name: "already" | "todo") => {
-		const found = versions.find(({ fields }) => fields[name]);
-		return { lines: found?.fields[name] ?? "", lang: found && found.lang !== lang ? found.lang : undefined };
+		const found = firstWritten(lang, item.text, name);
+		return { lines: found.text, lang: found.lang };
 	};
+	const stage = stageOf(item);
 	const description = markdownText(summary || body);
 	// Give social networks a fresh address after an edit, without putting the text into the URL.
-	const content = JSON.stringify([item.isMissing ? "v6" : "v5", item.type, item.isMissing, title, summary || body, owner && picturePath(owner)]);
+	const content = JSON.stringify(["v8", item.type, stage, title, summary || body, owner && picturePath(owner)]);
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
 	const version = [...new Uint8Array(digest, 0, 8)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 	const preview = owner
 		? `/photos/${owner.id}?share=${lang}&v=${version}`
 		: `/images/share/${lang}/${item.id}?v=${version}${imageVersion ? `&image=${imageVersion}` : ""}`;
-	const needs = item.type === "project" ? linked("needs", "to").filter((one) => one.isMissing) : [];
+	const needs = item.type === "project" ? linked("needs", "to").filter((one) => one.isMissing && !one.outcome) : [];
 	const works = isPeople(item.type) ? byVisits(linked("maintained_by", "from")) : [];
 	// The same subject, without what the page already links to.
 	const known = new Set([item.id, ...links.flatMap((link) => [link.from, link.to])]);
@@ -168,8 +165,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		: around.maintainers).map((one) => ({ name: itemRef(lang, one).title, href: itemPath(lang, one.slugs[lang]), organization: one.type === "organization" }));
 	const paramsForReply = new URL(request.url).searchParams;
 	const replyTo = paramsForReply.get("replyTo");
-	const query = item.isMissing ? paramsForReply.get("propose")?.trim().slice(0, limits.query) ?? "" : "";
-	const proposed = item.isMissing && paramsForReply.get("solution");
+	const query = item.isMissing && stage !== "closed" ? paramsForReply.get("propose")?.trim().slice(0, limits.query) ?? "" : "";
+	const proposed = item.isMissing && stage !== "closed" && paramsForReply.get("solution");
 	const project = proposed && /^[\w-]{1,100}$/.test(proposed) ? (await repository.getItems([proposed])).get(proposed) : null;
 	const solution = project?.type === "project" && !project.isMissing
 		? t(lang, "solution.reply", { url: origin + itemPath(lang, project.slugs[lang]) }) : null;
@@ -210,7 +207,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		text: {
 			lang: passage.lang, state: passage.state, from: passage.from, provenance: passage.provenance,
 			names: references(written),
-			summary, body, already: listOf("already"), todo: listOf("todo"),
+			summary, body, already: listOf("already"), todo: listOf("todo"), goal: firstWritten(lang, item.text, "goal"),
 			original: passage.original && {
 				title: passage.original.title,
 				summary: passage.original.summary,
@@ -219,6 +216,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			},
 		},
 		facts: {
+			stage: stage && { name: stage, text: stageText(lang, item) ?? "", href: itemPath(lang, item.slugs[lang], "history") },
+			movedUrl: item.movedUrl,
 			url: item.url, repository: repositoryPath(item.url ?? ""), github: item.github, license: item.license ?? item.github?.license,
 			githubOwner: item.github?.owner ?? (item.url && openIssues(item.url) ? repositoryPath(item.url)?.split("/")[1] : null),
 			neededBy: neededBy.map((one) => itemRef(lang, one)),
@@ -242,17 +241,18 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				verb, others: others.filter(({ id }) => ![...needs, ...works].some((one) => one.id === id && LISTED_VERBS.has(verb))),
 			}))
 			.filter(({ others }) => others.length > 0),
-		assistant: item.isMissing
+		assistant: item.isMissing && stage !== "closed"
 			? {
 					message: assistantMessage(lang, item, around, origin),
 					text: itemTextPath(lang, item.slugs[lang]),
 				}
 			: null,
 		viewer: user && {
-			manage: isMine,
+			manage: isMine || (!!item.canManage && !isPeople(item.type)),
+			openBuild: stageRights(item, links, user, maintained).open,
 			openNeed: paramsForReply.has("need"),
 			projects: myProjects.length,
-			canNeed: item.isMissing
+			canNeed: item.isMissing && stage !== "closed"
 				? myProjects.filter((one) => !neededBy.some((other) => other.id === one.id)).map((one) => itemRef(lang, one))
 				: [],
 			alreadyNeeds: item.isMissing
@@ -262,7 +262,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				: [],
 			toConfirm: item.isMissing ? [] : neededBy.filter(isMyProject).map((one) => itemRef(lang, one)),
 			// What this project needs is asked from its own page.
-			askFor: isMine && item.type === "project" ? pagePath(lang, "add", { kind: "missing", project: item.id }) : null,
+			askFor: (isMine || item.canManage) && item.type === "project" ? pagePath(lang, "add", { kind: "missing", project: item.id }) : null,
 			canClaim: !!user.superadmin && !item.managed && !isPeople(item.type) && item.type !== "standard",
 		},
 		linking: user && !item.isMissing
@@ -486,16 +486,17 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 	const { lang, t } = useTexts();
 	const isWork = item.type === "project" || isResource(item.type);
 	return (
-		<table className={`facts tone-${item.missing ? "missing" : item.type}`}>
+		<table className={`facts tone-${toneOf(item)}`}>
 			<caption className="visually-hidden">{t("facts.caption")}</caption>
 			<tbody>
-				{item.missing && (
+				{facts.stage && (
 					<tr>
 						<th scope="row">{t("facts.state")}</th>
-						<td>
-							{t("facts.to_build")}
-						</td>
+						<td><a className="standing" href={facts.stage.href}><StageIcon name={facts.stage.name} size={18} /> {facts.stage.text}</a></td>
 					</tr>
+				)}
+				{facts.movedUrl && (
+					<tr><th scope="row">{t("facts.moved_to")}</th><td><ExternalLink href={facts.movedUrl} /></td></tr>
 				)}
 				{facts.url && (
 					<tr>
@@ -645,6 +646,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					<ErrorText error={failed("claim")?.errors.form} />
 					{loaderData.imageVersion && <ItemImage id={item.id} version={loaderData.imageVersion} title={item.title} />}
 					<PageDescription text={text} names={text.names} lang={textLang} lead={item.title} seen={seen} />
+					{text.goal.text && <p className="goal"><b>{t("field.goal")}</b> <span lang={text.goal.lang}>{text.goal.text}</span></p>}
 					{!text.already.lines && !text.todo.lines && translation}
 					{completeProfile && (
 						<p>
@@ -668,7 +670,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							{canUse && <ReviewForm here={tabs.page} mine={canUse} kind={isProject ? "project" : "resource"} limit={limits.message} failed={failed("use")} />}
 						</div>
 					)}
-					{item.missing && <AlsoNeeded request={item.id} proposal={loaderData.proposal} viewer={viewer} here={tabs.page} helpHref={helpHref} count={facts.neededCount} error={failed("need")?.errors.project} removal={failed("unlink")?.values.place ? failed("unlink")?.errors.form : undefined} />}
+					{item.missing && item.stage !== "closed" && <AlsoNeeded buildHref={viewer?.openBuild ? tabs.history : undefined} request={item.id} proposal={loaderData.proposal} viewer={viewer} here={tabs.page} helpHref={helpHref} count={facts.neededCount} error={failed("need")?.errors.project} removal={failed("unlink")?.values.place ? failed("unlink")?.errors.form : undefined} />}
 					{viewer && viewer.toConfirm.length > 0 && (
 						<ConfirmUse item={item} projects={viewer.toConfirm} error={failed("confirm")?.errors.project} />
 					)}

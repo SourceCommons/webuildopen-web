@@ -28,9 +28,15 @@ export function contentSecurityPolicy(config: Config): string {
 	].join("; ");
 }
 
+/**
+ * A drawing sent by someone is cleaned first. Opened on its own, it still runs nothing and
+ * calls no other address. The policy of the site would also refuse its own colours.
+ */
+export const DRAWING_POLICY = "default-src 'none'; style-src 'unsafe-inline'; sandbox";
+
 export function applySecurityHeaders(headers: Headers, url: URL, config: Config): void {
 	// Extra restrictions on a particular response, such as sandbox on an upload, also apply.
-	headers.append("Content-Security-Policy", contentSecurityPolicy(config));
+	if (headers.get("Content-Security-Policy") !== DRAWING_POLICY) headers.append("Content-Security-Policy", contentSecurityPolicy(config));
 	headers.set("X-Content-Type-Options", "nosniff");
 	headers.set("X-Frame-Options", "DENY");
 	headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
