@@ -103,7 +103,7 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 		await expect(page.getByRole("link", { name: "Racines (en)" })).toBeVisible({ timeout: 500 });
 	}).toPass();
 	await page.getByRole("link", { name: "Racines (en)" }).click();
-	await expect(page.locator(".item-text .original summary")).toHaveText("View original");
+	await expect(page.locator(".item-text .original summary")).toHaveText("View original", { useInnerText: true });
 	await expect(page.locator(".item-text .original summary")).toHaveAttribute("title", "Automatic translation from French");
 });
 
@@ -147,7 +147,7 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	await expect(async () => {
 		await page.goto("/fr/registres-anciens-transcrits");
 		const original = page.locator(".messages li").filter({ hasText: "I have 80 pages" }).locator(".original summary");
-		await expect(original).toHaveText("Voir l’original", { timeout: 500 });
+		await expect(original).toHaveText("Voir l’original", { useInnerText: true, timeout: 500 });
 		await expect(original).toHaveAttribute("title", "Traduction automatique de l’anglais");
 	}).toPass();
 	// One's own words and links can be taken back.
@@ -216,7 +216,7 @@ test("Émile says who he is, and the site translates it", async ({ page }) => {
 	await expect(page.getByText("Fait de la généalogie.")).toBeVisible();
 	await expect(async () => {
 		await page.goto("/en/emile");
-		await expect(page.locator(".item-text .original summary")).toHaveText("View original", { timeout: 500 });
+		await expect(page.locator(".item-text .original summary")).toHaveText("View original", { useInnerText: true, timeout: 500 });
 		await expect(page.getByRole("heading", { level: 1 })).toContainText("Émile");
 	}).toPass();
 });

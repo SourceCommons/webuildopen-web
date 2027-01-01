@@ -1,12 +1,13 @@
 import { data, redirect } from "react-router";
 import { z } from "zod";
 import { ItemList } from "~/components/items";
-import { CsrfField, TextToCopy, useShell, useTexts } from "~/components/shell";
+import { CsrfField, TextToCopy, TopicLabel, useShell, useTexts } from "~/components/shell";
 import { Share } from "~/components/share";
 import { CommunityManager, type CommunityManagement } from "~/components/community-manager";
 import { cleanBackdrop } from "~/lib/domain/backdrop";
 import { DomainError } from "~/lib/domain/errors";
 import { LIMITS } from "~/lib/domain/limits";
+import { isCommunity } from "~/lib/domain/spaces";
 import { stageOf } from "~/lib/domain/stages";
 import { isResource } from "~/lib/domain/types";
 import { slugify } from "~/lib/domain/text";
@@ -51,6 +52,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const people = space.canName ? await repository.profiles(joined.map(({ id }) => id)) : null;
 	const name = space.names[lang];
 	const sentence = space.summaries?.[lang];
+	const active = isCommunity(space);
 	const sections = [
 		{ key: "missing", kind: "missing", entries: items.filter(item => stageOf(item) === "request") },
 		// A group build starts as a request, so nothing is published from here.
@@ -62,8 +64,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const pages = sections.flatMap(section => section.entries.map(item => listEntry(lang, item).ref));
 	return {
 		page: pageInfo(lang, {
-			title: name, headTitle: t(lang, "space.head", { name }), crumbs: [{ label: t(lang, "nav.communities"), href: pagePath(lang, "communities") }, { label: name }],
-			description: `${sentence ?? t(lang, "space.intro", { name })} ${pages.slice(0, NAMED).map(({ title }) => title).join(", ")}`,
+			title: name, headTitle: t(lang, "space.head", { name }), crumbs: [...(active ? [{ label: t(lang, "nav.communities"), href: pagePath(lang, "communities") }] : []), { label: name }],
+			description: `${sentence ?? t(lang, active ? "space.intro" : "topic.intro", { name })} ${pages.slice(0, NAMED).map(({ title }) => title).join(", ")}`,
 			jsonLd: collection(origin, name, pages),
 			shareImage: { path: `/images/share/${lang}?community=${encodeURIComponent(communitySlug)}&v=8`, alt: name },
 			canonical, languages, communitySlug, text: `${path}.md?lang=${lang}`, feed: feedPath(lang, communitySlug),
@@ -76,7 +78,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			members: people && joined.flatMap(({ id, admin }) => people.get(id)?.name ? [{ id, admin, name: people.get(id)?.name ?? "" }] : []),
 			pages,
 		} satisfies CommunityManagement : null,
-		name, sentence, path, isMember: mine.includes(space.id), canDelete: space.canDelete,
+		id: space.id, active, name, sentence, path, isMember: mine.includes(space.id), canDelete: space.canDelete,
 		requests: await openRequests(repository, lang, items), contribute: items.filter((item) => item.type === "project" && saysWhere(item)).map((item) => item.id),
 		writing: writingMessage(lang, "project", origin, limits, name),
 		sections: sections.filter(section => section.entries.length || section.key === "missing" || section.key === "projects" || section.key === "resources")
@@ -154,7 +156,7 @@ function Membership({ isMember, next }: { isMember: boolean; next: string }) {
 
 export default function Space({ loaderData, actionData }: Route.ComponentProps) {
 	const { lang, t } = useTexts();
-	const { page, name, sentence, path, sections, writing, isMember, requests, contribute, backdrop, management } = loaderData;
+	const { id, active, page, name, sentence, path, sections, writing, isMember, requests, contribute, backdrop, management } = loaderData;
 	const intent = actionData?.intent;
 	const failed = actionData && intent !== "join" && intent !== "leave" && intent !== "delete" ? actionData : undefined;
 	return (
@@ -162,12 +164,13 @@ export default function Space({ loaderData, actionData }: Route.ComponentProps) 
 			<header className={backdrop ? "with-backdrop" : undefined}>
 				{backdrop && <div className="backdrop"><img src={backdrop} alt="" /></div>}
 				<div className="community-intro">
-					<h1 className="sentence"><bdi className="community-name">{name}</bdi></h1>
+					<h1 className="sentence">{active ? <bdi className="community-name">{name}</bdi> : <TopicLabel id={id} name={name} />}</h1>
 					{sentence && <p className="lead">{sentence}</p>}
 					{!failed && <ErrorText error={actionData?.errors.form} />}
-					<Membership isMember={isMember} next={pagePath(lang, "communities") + path} />
+					{/* One joins a community. A topic is not one yet. */}
+					{(active || isMember) && <Membership isMember={isMember} next={pagePath(lang, "communities") + path} />}
 					<div className="actions-row community-actions">
-						<Share path={path} text={t("share.text.community", { title: name })} />
+						<Share path={path} text={active ? t("share.text.community", { title: name }) : t("topic.intro", { name })} />
 						<details className="fill-in community-writing">
 							<summary>{t("writing.title")}</summary>
 							<TextToCopy>{writing}</TextToCopy>

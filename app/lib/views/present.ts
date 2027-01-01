@@ -6,6 +6,7 @@ import { type Outcome, type Stage, stageOf } from "../domain/stages";
 import { openSourceLicense } from "../domain/licenses";
 import { licenseText, type MessageKey, t, usersText } from "../i18n/messages";
 import { communityPath, itemPath } from "../i18n/paths";
+import { isCommunity } from "../domain/spaces";
 
 /** A text as one reader sees it, with what is needed to say where it is from. */
 export interface Passage<Fields> {
@@ -97,24 +98,37 @@ export function linkClass(ref: Pick<ItemRef, "type" | "missing" | "stage">): str
 	return tone === "missing" || tone === "build" || tone === "closed" ? tone : undefined;
 }
 
-/** A community, by the name it has for this reader. */
+/** A community or a topic, by the name it has for this reader. */
 export interface CommunityRef {
 	id: string;
 	name: string;
 	href: string;
 	uses: number;
+	/** False for a topic, shown as a coloured label and left out of the lists. */
+	active: boolean;
 }
 
-export function communityRef(lang: Lang, { id, names, slugs, uses }: Space): CommunityRef {
-	return { id, name: names[lang], href: communityPath(slugs[lang]), uses };
+export function communityRef(lang: Lang, space: Space): CommunityRef {
+	return { id: space.id, name: space.names[lang], href: communityPath(space.slugs[lang]), uses: space.uses, active: isCommunity(space) };
+}
+
+const LABEL_COLOURS = 10;
+
+/** One of the ten colours for each topic. It looks random, stays the same, and never repeats side by side. */
+export function labelColours(ids: string[]): number[] {
+	const taken: number[] = [];
+	for (const id of ids) {
+		let colour = [...id].reduce((sum, letter) => (sum * 31 + (letter.codePointAt(0) ?? 0)) % 9973, 7) % LABEL_COLOURS;
+		while (taken.length < LABEL_COLOURS && taken.includes(colour)) colour = (colour + 1) % LABEL_COLOURS;
+		taken.push(colour);
+	}
+	return taken;
 }
 
 /** The community description and the pages people open most. */
 export interface CommunityEntry extends CommunityRef {
 	sentence: string | null;
 	top: ItemRef[];
-	/** False for a plain topic, where nothing was asked for yet. */
-	active: boolean;
 }
 
 const TOP = 4;
@@ -122,7 +136,7 @@ const TOP = 4;
 export function communityEntry(lang: Lang, space: Space, items: ItemCard[]): CommunityEntry {
 	const own = items.filter((item) => item.spaces.includes(space.id));
 	return {
-		...communityRef(lang, space), sentence: space.summaries?.[lang] ?? null, active: space.efforts > 0,
+		...communityRef(lang, space), sentence: space.summaries?.[lang] ?? null,
 		top: byVisits(own.filter((item) => !isPeople(item.type))).slice(0, TOP).map((item) => itemRef(lang, item)),
 	};
 }

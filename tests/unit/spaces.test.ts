@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { spaceRows } from "~/lib/repository/supabase-rows";
-import { findSpace, isNameOf, parseSpaces } from "~/lib/domain/spaces";
+import { findSpace, isCommunity, isNameOf, parseSpaces } from "~/lib/domain/spaces";
+import { labelColours } from "~/lib/views/present";
 
 const maps = { id: "cartes", slugs: { fr: "cartes", en: "cartes" }, names: { fr: "Cartes", en: "Maps" }, uses: 2, members: 0, efforts: 1 };
 
@@ -14,6 +15,18 @@ describe("spaces", () => {
 		for (const text of ["projets", "Communautés", "communities", "spaces", "espaces", "!!!", "photos"]) expect(() => parseSpaces(text), text).toThrow("error.spaces.name_taken");
 		expect(() => parseSpaces("a".repeat(41))).toThrow("error.spaces.name_long");
 		expect(() => parseSpaces("a,b,c1,d,e,f")).toThrow("error.spaces.many");
+	});
+
+	it("become communities with a first request, and are topics until then", () => {
+		expect(isCommunity(maps)).toBe(true);
+		expect(isCommunity({ ...maps, efforts: 0 })).toBe(false);
+	});
+
+	it("keep the colour of their label, different from the one beside", () => {
+		const ids = ["architecture", "mobilite", "geography", "maps", "paris", "sofia", "toronto", "vancouver", "3d-printing", "hiking"];
+		expect(new Set(labelColours(ids)).size).toBe(10);
+		expect(labelColours(["paris"])).toEqual(labelColours(["paris"]));
+		expect(Math.max(...labelColours([...ids, "lyon", "montreal"]))).toBeLessThan(10);
 	});
 
 	it("are found under any of their names", () => {

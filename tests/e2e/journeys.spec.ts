@@ -92,10 +92,16 @@ test.describe("without JavaScript", () => {
 		await expect(page.getByRole("heading", { level: 1 })).toContainText("Registres anciens transcrits");
 		await expect(page.getByText("J’ai 80 pages déjà relues.")).toBeVisible();
 		const original = page.locator(".original summary").first();
-		await expect(original).toHaveText("Voir l’original");
+		await expect(original).toHaveText("Voir l’original", { useInnerText: true });
 		await expect(original.locator("svg")).toBeVisible();
+		await expect(page.getByText("I have 80 pages already checked.")).toBeHidden();
 		await original.click();
+		// The original takes the place of the translation, and back.
 		await expect(page.getByText("I have 80 pages already checked.")).toBeVisible();
+		await expect(page.getByText("J’ai 80 pages déjà relues.")).toBeHidden();
+		await expect(original).toHaveText("Voir la traduction", { useInnerText: true });
+		await original.click();
+		await expect(page.getByText("J’ai 80 pages déjà relues.")).toBeVisible();
 
 		await page.getByRole("link", { name: "Commenter", exact: true }).click();
 		await page.getByLabel("Votre message").fill("Un premier commentaire.");
@@ -496,7 +502,8 @@ test("the search on the front page leads to a community, or to what comes closes
 test("a community starts with its name", async ({ page }) => {
 	await page.goto("/en/communities");
 	await page.getByLabel("Name of the community").fill("beekeeping");
-	await page.getByRole("button", { name: "Add a first page" }).click();
+	await page.getByRole("button", { name: "Publish a first request" }).click();
+	await expect(page.locator("input[name=kind]").last()).toHaveValue("missing");
 	await expect(page.getByLabel("Other communities")).toHaveValue("beekeeping");
 });
 

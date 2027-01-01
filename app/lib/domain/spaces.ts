@@ -34,6 +34,11 @@ export function parseSpaces(text: string): string[] {
 	return [...names.values()];
 }
 
+/** A first request or group build makes a community. Until then, the name is a topic: a label on the pages that carry it. */
+export function isCommunity({ efforts }: Pick<Space, "efforts">): boolean {
+	return efforts > 0;
+}
+
 /** Whether this is a name the space goes by, and not only a translation of it. */
 export function isNameOf(space: Space, name: string): boolean {
 	return [space.id, ...Object.values(space.slugs), ...Object.values(space.names).map(slugify)].includes(slugify(name));

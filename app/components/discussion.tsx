@@ -9,7 +9,7 @@ import { CommentUp } from "./feedback";
 import { DiscardDraft, ErrorText, Field, LanguageField } from "./forms";
 import { Verified } from "./items";
 import { Markdown } from "./markdown";
-import { Original } from "./original";
+import { OriginalSwitch, Translated } from "./original";
 import { VerifiedDomain } from "./reviews";
 import { CsrfField, useShell, useTexts } from "./shell";
 
@@ -77,13 +77,15 @@ export function MessageItem({ message, canReport, limit, revision, isReview, ord
 					{formatDate(lang, message.at)}{message.edited && ` · ${t("discussion.edited")}`}
 				</time>
 			</div>
-			<div lang={message.lang === lang ? undefined : message.lang}>
-				<Markdown value={message.text} names={message.names} />
-			</div>
-			{message.state === "translated" && message.original && (
-				<Original from={message.from} provenance={message.provenance}>
-					<Markdown value={message.original} names={message.names} />
-				</Original>
+			{message.state === "translated" && message.original ? <>
+				<Translated from={message.from} original={<Markdown value={message.original} names={message.names} />}>
+					<Markdown value={message.text} names={message.names} />
+				</Translated>
+				<OriginalSwitch from={message.from} provenance={message.provenance} />
+			</> : (
+				<div lang={message.lang === lang ? undefined : message.lang}>
+					<Markdown value={message.text} names={message.names} />
+				</div>
 			)}
 			<div className="meta message-foot">
 				{!isReview && message.votes && <CommentUp message={message.id} votes={message.votes} />}

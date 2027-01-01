@@ -2,6 +2,7 @@ import { type ItemCard, isPeople, LANGS } from "~/lib/domain/types";
 import {
 	type Alternates, bothLangs, communityAddresses, homePath, itemPath, type PageKey, pagePath,
 } from "~/lib/i18n/paths";
+import { isCommunity } from "~/lib/domain/spaces";
 import { matches } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
 import { isBareProfile } from "~/lib/views/item-page";
@@ -46,7 +47,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 			if (listed.length > 0) entries.push({ addresses: bothLangs((lang) => pagePath(lang, key)), changed: newest(listed) });
 		}
 		entries.push({ addresses: bothLangs((lang) => pagePath(lang, "communities")), changed: newest(items.filter((item) => item.spaces.length > 0)) });
-		for (const { id, slugs } of spaces) {
+		for (const { id, slugs } of spaces.filter(isCommunity)) {
 			entries.push({ addresses: communityAddresses(slugs.en), changed: newest(items.filter((item) => item.spaces.includes(id))) });
 		}
 		for (const item of items) {

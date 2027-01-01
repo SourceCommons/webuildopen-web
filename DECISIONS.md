@@ -38,6 +38,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A very minimal wiki**: clear hierarchy, a few colours, nothing decorative.
 - **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions, sharing and the
   stages of a request. The drawing behind the name of a community is the only picture that fills the width.
+- **A topic looks like a label to tie on**, with two cut corners and a small hole. It keeps one of ten pastel
+  colours, with its name in a darker shade. Two labels side by side never share a colour. A community is a plain link.
 - **The black logo** is the favicon and stands next to "we build open / community" in the header. A small blue W marks
   verified accounts that can be reached.
 - **A link keeps its colour after a visit**, in the menu too. Links to external websites open a new tab.
@@ -57,7 +59,8 @@ button, a menu, a search or a form works as it does everywhere else.
   The drawing of one’s own reaction is filled, with no frame, no background and no underline.
   An IP address counts once every 60 seconds on a page, across both languages.
 - **A language icon goes with "View original"** on pages and in discussions. Show it in grey after the last
-  translated text, above the comment actions. It turns blue on hover or keyboard focus.
+  translated text, above the comment actions. It turns blue on hover or keyboard focus. The original takes the place of
+  the translation, title included, and "View translation" goes back. One switch turns a whole page, and each message has its own.
 - **A project or a resource can have an image above its description.** The preview is centred, in 16:9. People choose a
   file or paste an image. A click enlarges the image in place and Escape closes it. It follows the same rights as the page.
 - **Profile photos and drawings are round.** The choice starts with four available drawings, then goes on by groups of
@@ -198,7 +201,9 @@ button, a menu, a search or a form works as it does everywhere else.
 ## Communities
 
 - **The community directory shows names, descriptions and popular links.** Leave out the line of totals. A community exists from
-  its first request or group build. Before that, it is listed under "Topics".
+  its first request or group build, so "Start a community" opens a request. Before that, it is a topic: a label on the pages
+  that carry it, left out of the directory, the front page, the choices of a form, the sitemap and the text for assistants.
+  Its page stays open at its own address, without a button to join.
 - **The creator looks after the community with the members they name.** They write its sentence, choose its drawing and take out
   pages that do not belong there, which stay online. Only the creator and superadmins name the others. Anyone can step down.
 - **The drawing behind the name is an SVG of 500 KB at most**, shown in the blue of the site whatever its colours. It fills
@@ -332,6 +337,7 @@ One line for each term that could be said differently, with the French-language 
 | Standard, respecter un standard | Standard, follow | [OQLF](https://vitrinelinguistique.oqlf.gouv.qc.ca/fiche-gdt/fiche/8383249/standard), [Fabrique des standards](https://guides.data.gouv.fr/fabrique-des-standards/la-fabrique-des-standards/realisation-du-standard) |
 | Dérivé de | Derived from | « œuvre dérivée », [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Derivative_works/fr) |
 | Données, API, licence, organisation | Data, API, licence, organisation | [data.gouv.fr](https://guides.data.gouv.fr/jeux-de-donnees/publier-un-jeu-de-donnees.md) |
+| Sujet | Topic | « des données sur tous les sujets », [data.gouv.fr](https://www.data.gouv.fr/) |
 | Modèle, communauté | Model, community | [Hugging Face](https://huggingface.co/docs/course/fr/chapter4/4) |
 | Assistant | Assistant | the most common word, with no brand name |
 | Message privé | Private message | [X](https://help.x.com/fr/using-x/direct-messages) |

@@ -115,6 +115,7 @@
 	"translation.automatic": "Automatic translation {from}",
 	"translation.done": "Translated {from}",
 	"translation.see_original": "View original",
+	"translation.see_translation": "View translation",
 	"form.language": "Language of the text",
 	"form.address": "Address",
 	"form.optional": "{label} (optional)",
@@ -658,7 +659,7 @@
 	"home.communities_all": "Browse all communities",
 	"spaces.start": "Start a community",
 	"spaces.start_label": "Name of the community",
-	"spaces.start_button": "Add a first page",
+	"spaces.start_button": "Publish a first request",
 	"search.community": "Matching community",
 	"home.sentence": "Let’s build it in common",
 	"roadmap.lead": "The site helps every project find its speciality and strengthen those that already have theirs. Here is what works today and what is coming.",
@@ -859,6 +860,7 @@
 	"space.leave_out_pick": "Choose",
 	"space.leave_out_hint": "It stays online, with its other communities.",
 	"space.leave_out_button": "Take out of the community",
-	"spaces.topics": "Topics",
-	"spaces.topics_hint": "The first request makes it a community."
+	"facts.topic": "Topic",
+	"facts.topics": "Topics",
+	"topic.intro": "Everything being built and shared on the topic {name}."
 }

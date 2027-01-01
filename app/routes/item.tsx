@@ -15,9 +15,9 @@ import { ExternalLink, ItemLink, ItemList, ItemSeries, NetworkIcon } from "~/com
 import { Markdown, PageDescription } from "~/components/markdown";
 import { ReviewForm, Reviews } from "~/components/reviews";
 import { LinkForm } from "~/components/link-form";
-import { Original } from "~/components/original";
+import { OriginalSwitch, Translated } from "~/components/original";
 import { StageIcon } from "~/components/stage-icon";
-import { CsrfField, TextToCopy, useShell, useTexts, WebLink } from "~/components/shell";
+import { CsrfField, TextToCopy, TopicLabels, useShell, useTexts, WebLink } from "~/components/shell";
 import { picturePath } from "~/lib/domain/drawings";
 import { openIssues, repositoryPath } from "~/lib/domain/mentions";
 import { allFields, byInterest, byVisits } from "~/lib/domain/search";
@@ -28,6 +28,7 @@ import {
 	attempt, checkRate, type FormErrors, paragraphs, parseForm, readForm,
 	typedValues, languageChoice, textLanguage,
 } from "~/lib/http/forms";
+import { isCommunity } from "~/lib/domain/spaces";
 import { requestLang } from "~/lib/http/lang";
 import { formatAgo, formatDate, formatNumber, languageName, licenseText, t, verbBefore } from "~/lib/i18n/messages";
 import { communityPath, itemPath, itemTextPath, messagesPath, pagePath } from "~/lib/i18n/paths";
@@ -41,7 +42,7 @@ import { linkProposals, removableLinks } from "~/lib/views/links-view";
 import { pageInfo } from "~/lib/views/page";
 import { projectMatches } from "~/lib/views/solutions";
 import { assistantMessage, linkedItems, surroundings } from "~/lib/views/plain-text";
-import { firstWritten, itemRef, listEntry, localize, proofText, stageText, toneOf } from "~/lib/views/present";
+import { communityRef, firstWritten, itemRef, listEntry, localize, proofText, stageText, toneOf } from "~/lib/views/present";
 import { markdownText } from "~/lib/views/markdown";
 import { namesIn, resolve } from "~/lib/views/rich-text";
 import type { Route } from "./+types/item";
@@ -170,7 +171,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const project = proposed && /^[\w-]{1,100}$/.test(proposed) ? (await repository.getItems([proposed])).get(proposed) : null;
 	const solution = project?.type === "project" && !project.isMissing
 		? t(lang, "solution.reply", { url: origin + itemPath(lang, project.slugs[lang]) }) : null;
-	const onlySpace = spaces.length === 1 && !isPeople(item.type) ? spaces[0] : undefined;
+	const communities = spaces.filter(isCommunity);
+	const onlySpace = communities.length === 1 && !isPeople(item.type) ? communities[0] : undefined;
 	return {
 		page: pageInfo(lang, {
 			title, titleLang: passage.lang === lang ? null : passage.lang,
@@ -212,7 +214,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				title: passage.original.title,
 				summary: passage.original.summary,
 				body: passage.original.body,
-				lists: [passage.original.already, passage.original.todo].filter(Boolean),
+				goal: passage.original.goal ?? "",
+				already: passage.original.already,
+				todo: passage.original.todo,
 			},
 		},
 		facts: {
@@ -229,7 +233,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				const person = m.profile && items.get(m.profile);
 				return { ...m, ref: person ? itemRef(lang, person) : null };
 			}),
-			spaces: spaces.map((space) => ({ id: space.id, name: space.names[lang], href: communityPath(space.slugs[lang]) })),
+			communities: spaces.filter(isCommunity).map((space) => communityRef(lang, space)),
+			topics: spaces.filter((space) => !isCommunity(space)).map((space) => communityRef(lang, space)),
 		},
 		neighbours: neighbours.map((one) => listEntry(lang, one)),
 		issues: item.url && !item.isMissing ? openIssues(item.url) : null,
@@ -471,15 +476,7 @@ function TranslationNote({ text }: { text: Route.ComponentProps["loaderData"]["t
 			</p>
 		);
 	}
-	return (
-		<Original from={text.from} provenance={text.provenance}>
-			<p>
-				<b>{text.original?.title}</b>
-			</p>
-			{text.original && <PageDescription text={text.original} names={text.names} />}
-			{text.original?.lists.map((lines, index) => <Markdown key={index} list value={lines} names={text.names} />)}
-		</Original>
-	);
+	return <OriginalSwitch from={text.from} provenance={text.provenance} />;
 }
 
 function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"], "item" | "facts" | "viewer">) {
@@ -550,17 +547,23 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						</td>
 					</tr>
 				)}
-				{facts.spaces.length > 0 && (
+				{facts.communities.length > 0 && (
 					<tr>
-						<th scope="row">{t(facts.spaces.length === 1 ? "facts.community" : "nav.communities")}</th>
+						<th scope="row">{t(facts.communities.length === 1 ? "facts.community" : "nav.communities")}</th>
 						<td>
-							{facts.spaces.map((space, index) => (
+							{facts.communities.map((space, index) => (
 								<span key={space.id}>
 									{index > 0 && ", "}
 									<a href={space.href}>{space.name}</a>
 								</span>
 							))}
 						</td>
+					</tr>
+				)}
+				{facts.topics.length > 0 && (
+					<tr>
+						<th scope="row">{t(facts.topics.length === 1 ? "facts.topic" : "facts.topics")}</th>
+						<td><TopicLabels topics={facts.topics} /></td>
 					</tr>
 				)}
 				{isWork && ROLES.map(role => {
@@ -606,8 +609,12 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const failed = (intent: string): ItemActionResult | undefined => actionData?.intent === intent
 		? actionData : loaderData.draft?.intent === intent ? { intent, values: loaderData.draft, errors: {} } : undefined;
 	const seen = new Set([item.id]);
+	// The original links the names it mentions first too. It takes the place of the translation.
+	const [before, seenBefore] = [text.original, new Set([item.id])];
+	const listBefore = (name: "already" | "todo") => before?.[name] && before[name] !== text[name].lines
+		? <Markdown list value={before[name]} names={text.names} seen={seenBefore} /> : null;
 	const textLang = text.state === "pending" ? text.lang : undefined;
-	const hasFacts = item.missing || item.type === "project" || isResource(item.type) || facts.url || facts.spaces.length > 0;
+	const hasFacts = item.missing || item.type === "project" || isResource(item.type) || facts.url || facts.communities.length > 0 || facts.topics.length > 0;
 	const isProject = item.type === "project";
 	const asksHelp = !viewer?.manage && !item.missing && !isPeople(item.type) && item.type !== "standard";
 	const canSpecialise = viewer?.manage && isProject && !(text.already.lines.length && text.todo.lines.length);
@@ -616,17 +623,22 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const canUse = !loaderData.reviews?.mine?.declared && loaderData.reviews?.mine;
 	const translation = (text.summary || text.body || text.already.lines || text.todo.lines || item.titleLang) &&
 		text.state !== "original" && <div className="page-tools"><TranslationNote text={text} /></div>;
+	const openTasks = () => <Translated ofPage from={text.from} original={listBefore("todo")}>
+		<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
+	</Translated>;
 	const details = (text.already.lines.length > 0 || (item.missing && text.todo.lines.length > 0)) && <div className="pair">
 		{text.already.lines.length > 0 && (
 			<section>
 				<h2>{t(isProject ? "field.strength" : "item.already")}</h2>
-				<Markdown list value={text.already.lines} names={text.names} lang={text.already.lang} seen={seen} />
+				<Translated ofPage from={text.from} original={listBefore("already")}>
+					<Markdown list value={text.already.lines} names={text.names} lang={text.already.lang} seen={seen} />
+				</Translated>
 			</section>
 		)}
 		{item.missing && text.todo.lines.length > 0 && (
 			<section>
 				<h2>{t("item.todo")}</h2>
-				<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
+				{openTasks()}
 			</section>
 		)}
 	</div>;
@@ -638,15 +650,20 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	return (
 		<>
 			<ItemTabs tabs={tabs} current="page" />
-			<ItemHeading item={item} picture={picture} heading={loaderData.heading} />
+			<ItemHeading item={item} picture={picture} heading={loaderData.heading}
+				original={before && before.title !== item.title ? { title: before.title, from: text.from } : null} />
 			{facts.proof && <p className="proof">{loaderData.reviews?.users.length || loaderData.reviews?.reviews.length ? <a href="#reviews">{facts.proof}</a> : facts.proof}</p>}
 			<Feedback item={item} detail manage={viewer?.manage && !item.missing} />
 			<div className="item" data-item={item.id}>
 				<div className="item-text">
 					<ErrorText error={failed("claim")?.errors.form} />
 					{loaderData.imageVersion && <ItemImage id={item.id} version={loaderData.imageVersion} title={item.title} />}
-					<PageDescription text={text} names={text.names} lang={textLang} lead={item.title} seen={seen} />
-					{text.goal.text && <p className="goal"><b>{t("field.goal")}</b> <span lang={text.goal.lang}>{text.goal.text}</span></p>}
+					<Translated ofPage from={text.from} original={(before?.summary || before?.body) &&
+						<PageDescription text={before} names={text.names} lead={before.title} seen={seenBefore} />}>
+						<PageDescription text={text} names={text.names} lang={textLang} lead={item.title} seen={seen} />
+					</Translated>
+					{text.goal.text && <p className="goal"><b>{t("field.goal")}</b> <Translated ofPage inline from={text.from}
+						original={before?.goal !== text.goal.text && before?.goal}><span lang={text.goal.lang}>{text.goal.text}</span></Translated></p>}
 					{!text.already.lines && !text.todo.lines && translation}
 					{completeProfile && (
 						<p>
@@ -698,7 +715,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							<h2 id="contribute">{t("item.contribute")}</h2>
 							{!item.missing && text.todo.lines.length > 0 && (
 								<>
-									<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
+									{openTasks()}
 									{translation}
 								</>
 							)}
