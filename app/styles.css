@@ -356,7 +356,7 @@ h1 .tag {
 	white-space: nowrap;
 }
 .site-name img { background: transparent; width: 1.12em; height: 1.12em; margin-right: .26em; }
-.verified { display: inline-block; background: url("/verified.svg?v=9") center / contain no-repeat; width: 1em; height: 1em; vertical-align: -.14em; margin-left: .2em; }
+.verified { display: inline-block; background: url("/verified.svg?v=10") center / contain no-repeat; width: .8em; height: .8em; vertical-align: -.05em; margin-left: .2em; }
 .site-name:hover {
 	text-decoration: underline 2px;
 }
@@ -1917,7 +1917,7 @@ html:has(#audience:not([hidden])) {
 
 .request-actions .action .suggestions { flex: 1 1 150px; max-width: 330px; }
 .request-actions .as-link { font-size: 15px; margin-top: 8px; }
-h1 .verified { width: .65em; height: .65em; vertical-align: baseline; }
+h1 .verified { width: .52em; height: .52em; vertical-align: baseline; }
 
 /* Under the title of a page: who uses it, which leads to the reviews. */
 .proof { margin: 10px 0 0; font-weight: 600; }

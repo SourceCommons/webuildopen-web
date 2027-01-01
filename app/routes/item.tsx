@@ -149,7 +149,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	};
 	const description = markdownText(summary || body);
 	// Give social networks a fresh address after an edit, without putting the text into the URL.
-	const content = JSON.stringify([item.isMissing ? "v6" : "v5", item.type, item.isMissing, title, summary || body, owner && picturePath(owner)]);
+	const content = JSON.stringify(["v7", item.type, item.isMissing, title, summary || body, owner && picturePath(owner)]);
 	const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(content));
 	const version = [...new Uint8Array(digest, 0, 8)].map(byte => byte.toString(16).padStart(2, "0")).join("");
 	const preview = owner

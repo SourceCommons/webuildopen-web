@@ -72,7 +72,7 @@ function Head() {
 	const brand = t("site.brand");
 	const address = shell && page ? shell.origin + (page.canonical ?? page.alternates[shell.lang]) : null;
 	const sharedTitle = isHome ? t("home.sentence") : page?.communitySlug ? page.headTitle : page?.title;
-	const image = shell && shell.origin + (page?.shareImage?.path ?? `/images/share/${shell.lang}?v=9`);
+	const image = shell && shell.origin + (page?.shareImage?.path ?? `/images/share/${shell.lang}?v=10`);
 	const languages = page?.languages ?? page?.alternates;
 	const imageAlt = page?.shareImage?.alt ?? t("home.sentence");
 	const title = isHome ? (page?.title ?? brand) : `${page?.headTitle ?? page?.title ?? t(`page.${problem(error)}.title`)} – ${brand}`;
@@ -103,8 +103,8 @@ function Head() {
 			<link rel="icon" href="/icon-192.png" type="image/png" sizes="192x192" />
 			<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48 64x64" />
 			<link rel="icon" href="/mark.svg" type="image/svg+xml" sizes="any" />
-			<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=9" />
-			<link rel="manifest" href="/site.webmanifest?v=9" />
+			<link rel="apple-touch-icon" href="/apple-touch-icon.png?v=10" />
+			<link rel="manifest" href="/site.webmanifest?v=10" />
 			<meta name="theme-color" content="#ffffff" />
 			{/* What a message or a social network shows when someone shares the page. */}
 			{address && page && !page.noindex && (
@@ -170,7 +170,7 @@ function TopBar() {
 	return (
 		<div className={isSignIn ? "top compact" : "top"}>
 			<div className="brand">
-				<a className="site-name" href={homePath(lang)} title={t("nav.home")}><img src="/mark.svg?v=9" alt="" width="28" height="28" />{t("site.brand")}</a>
+				<a className="site-name" href={homePath(lang)} title={t("nav.home")}><img src="/mark.svg?v=10" alt="" width="28" height="28" />{t("site.brand")}</a>
 				{/* The page of a community says its name once, in large. */}
 				{page?.community && (
 					<>

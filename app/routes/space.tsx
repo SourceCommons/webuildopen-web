@@ -53,7 +53,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			title: name, headTitle: t(lang, "space.head", { name }), crumbs: [{ label: t(lang, "nav.communities"), href: pagePath(lang, "communities") }, { label: name }],
 			description: `${sentence ?? t(lang, "space.intro", { name })} ${pages.slice(0, NAMED).map(({ title }) => title).join(", ")}`,
 			jsonLd: collection(origin, name, pages),
-			shareImage: { path: `/images/share/${lang}?community=${encodeURIComponent(communitySlug)}&v=6`, alt: name },
+			shareImage: { path: `/images/share/${lang}?community=${encodeURIComponent(communitySlug)}&v=7`, alt: name },
 			canonical, languages, communitySlug, text: `${path}.md?lang=${lang}`, feed: feedPath(lang, communitySlug),
 			alternates: bothLangs((other) => pagePath(other, "communities") + path + url.search),
 		}),
