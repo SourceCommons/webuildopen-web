@@ -1,6 +1,7 @@
 import { ItemList } from "~/components/items";
 import { SearchForm } from "~/components/search-form";
 import { CommunityNames, useTexts } from "~/components/shell";
+import { isCommunity } from "~/lib/domain/spaces";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
 import { bothLangs, feedPath, homePath, pagePath, siteTextPath } from "~/lib/i18n/paths";
@@ -19,13 +20,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, origin } = getServices(context);
 	const name = t(lang, "site.name");
-	const [missing, builds, projects, resources, communities] = await Promise.all([
+	const [missing, builds, projects, resources, spaces] = await Promise.all([
 		repository.listItems(LISTS.missing),
 		repository.listItems(LISTS.builds),
 		repository.listItems(LISTS.projects),
 		repository.listItems(LISTS.resources),
 		repository.spaces(),
 	]);
+	const communities = spaces.filter(isCommunity);
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "home.head_title"), description: `${t(lang, "home.look")} ${t(lang, "home.intro")}`,

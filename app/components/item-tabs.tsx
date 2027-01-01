@@ -1,4 +1,6 @@
 import { type ItemRef, linkClass } from "~/lib/views/present";
+import type { WritingLang } from "~/lib/domain/types";
+import { Translated } from "./original";
 import { useShell, useTexts } from "./shell";
 import type { Segment } from "~/lib/views/rich-text";
 import { Tags, Verified, RichText } from "./items";
@@ -53,12 +55,19 @@ export function ItemTabs({ tabs, current }: { tabs: TabsData; current: "page" | 
 }
 
 /** The page's title with its tags, and the picture of a person. */
-export function ItemHeading({ item, picture, heading }: { item: ItemRef; heading?: Segment[] | null; picture?: string | null }) {
+export function ItemHeading({ item, picture, heading, original }: {
+	item: ItemRef;
+	heading?: Segment[] | null;
+	picture?: string | null;
+	/** The title before its translation. */
+	original?: { title: string; from: WritingLang } | null;
+}) {
+	const title = heading ? <RichText segments={heading} tags={false} /> : item.title;
 	return (
 		<h1 className={picture ? "with-picture" : undefined}>
 			{picture && <img src={picture} alt="" width="96" height="96" />}
 			<span className={linkClass(item) && `tone-${linkClass(item)}`} lang={item.titleLang ?? undefined}>
-				{heading ? <RichText segments={heading} tags={false} /> : item.title}{item.verified && <Verified />}
+				{original ? <Translated ofPage inline from={original.from} original={original.title}>{title}</Translated> : title}{item.verified && <Verified />}
 			</span>
 			<Tags {...item} />
 		</h1>

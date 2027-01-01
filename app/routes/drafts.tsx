@@ -7,7 +7,7 @@ import { ExternalLink, ItemSeries, NetworkIcon, Tags } from "~/components/items"
 import { Markdown, PageDescription } from "~/components/markdown";
 import { CsrfField, TextToCopy, useTexts, WebLink } from "~/components/shell";
 import { repositoryPath } from "~/lib/domain/mentions";
-import { findSpace } from "~/lib/domain/spaces";
+import { findSpace, isCommunity } from "~/lib/domain/spaces";
 import { socialProfile } from "~/lib/domain/team";
 import { parseHttpsUrl } from "~/lib/domain/urls";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
@@ -67,7 +67,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		similar: similar ? [...similar.projects, ...similar.candidates.map(entry => entry.ref)] : [],
 		// The draft names its communities in either language: show them in the reader's.
 		communities: {
-			known: spaces.map(space => space.names[lang]),
+			known: spaces.filter(isCommunity).map(space => space.names[lang]),
 			ids: Object.fromEntries(spaces.map(space => [space.names[lang], space.id])),
 			typed: (content?.spaces ?? []).map(name => findSpace(spaces, name)?.names[lang] ?? name).join(", "),
 		},

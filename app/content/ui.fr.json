@@ -115,6 +115,7 @@
 	"translation.automatic": "Traduction automatique {from}",
 	"translation.done": "Traduit {from}",
 	"translation.see_original": "Voir l’original",
+	"translation.see_translation": "Voir la traduction",
 	"form.language": "Langue du texte",
 	"form.address": "Adresse",
 	"form.optional": "{label} (facultatif)",
@@ -658,7 +659,7 @@
 	"home.communities_all": "Voir toutes les communautés",
 	"spaces.start": "Lancer une communauté",
 	"spaces.start_label": "Nom de la communauté",
-	"spaces.start_button": "Ajouter une première page",
+	"spaces.start_button": "Publier une première demande",
 	"search.community": "Communauté correspondante",
 	"home.sentence": "Construisons en commun",
 	"roadmap.lead": "Le site aide chaque projet à trouver sa spécialité et à renforcer ceux qui ont déjà la leur. Voici ce qui fonctionne aujourd’hui et ce qui arrive.",
@@ -859,6 +860,7 @@
 	"space.leave_out_pick": "Choisir",
 	"space.leave_out_hint": "Elle reste en ligne, avec ses autres communautés.",
 	"space.leave_out_button": "Retirer de la communauté",
-	"spaces.topics": "Sujets",
-	"spaces.topics_hint": "La première demande en fait une communauté."
+	"facts.topic": "Sujet",
+	"facts.topics": "Sujets",
+	"topic.intro": "Tout ce qui se construit et se partage autour du sujet {name}."
 }

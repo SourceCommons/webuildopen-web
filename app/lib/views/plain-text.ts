@@ -8,6 +8,7 @@ import { findItems } from "./find";
 import { type LinkSentence, linkSentences } from "./links-view";
 import { asListMarkdown } from "./rich-text";
 import { fieldKey, localize, stageText } from "./present";
+import { isCommunity } from "../domain/spaces";
 import { stageOf } from "../domain/stages";
 
 interface Said {
@@ -25,6 +26,7 @@ export interface Surroundings {
 	maintainers: ItemCard[];
 	team?: { owner: string; maintainer: string; contributor: string };
 	communities: string[];
+	topics: string[];
 	sentences: LinkSentence[];
 	messages?: Said[];
 	reviews?: Said[];
@@ -60,7 +62,8 @@ export function surroundings(
 	return {
 		neededBy: linked("needs", "from"), usedBy: linked("uses", "from"), maintainers: linked("maintained_by", "to"),
 		team: item.managed ? { owner: members("owner"), maintainer: members("maintainer"), contributor: members("contributor") } : undefined,
-		communities: spaces.map((space) => space.names[lang]),
+		communities: spaces.filter(isCommunity).map((space) => space.names[lang]),
+		topics: spaces.filter((space) => !isCommunity(space)).map((space) => space.names[lang]),
 		sentences: linkSentences(lang, item, links, items).filter(({ verb }) => !inFacts.has(verb)),
 	};
 }
@@ -105,6 +108,7 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		["facts.maintained_by", isWork && !around.team ? names(around.maintainers) || t(lang, "facts.nobody") : null],
 		["facts.license", isWork ? (license ? licenseText(lang, license) : t(lang, item.isMissing ? "facts.license_open" : "facts.license_unknown")) : null],
 		[around.communities.length === 1 ? "facts.community" : "nav.communities", around.communities.join(", ")],
+		[around.topics.length === 1 ? "facts.topic" : "facts.topics", around.topics.join(", ")],
 		["plain.original", state === "original" ? null : languageName(lang, from)],
 		["plain.page", origin + itemPath(lang, item.slugs[lang])],
 	];
@@ -188,7 +192,7 @@ export async function communityMarkdown(lang: Lang, repository: Repository, spac
 	const name = space.names[lang];
 	return [
 		`# ${name}`,
-		space.summaries?.[lang] ?? t(lang, "space.intro", { name }),
+		space.summaries?.[lang] ?? t(lang, isCommunity(space) ? "space.intro" : "topic.intro", { name }),
 		`- ${t(lang, "plain.fact", { name: t(lang, "plain.page"), value: origin + communityPath(space.slugs[lang]) })}`,
 		t(lang, "plain.suggest", { address: filledAddress(lang, "missing", origin, name) }),
 		`- ${t(lang, "plain.fact", { name: "type", value: t(lang, "writing.type") })}`,
@@ -224,7 +228,7 @@ export async function siteMarkdown(lang: Lang, repository: Repository, origin: s
 		t(lang, "plain.how", { origin }),
 		t(lang, "plain.suggest", { address: filledAddress(lang, "project", origin) }),
 		...written(lang, [
-			["nav.communities", spaces.map(({ names, id, summaries }) =>
+			["nav.communities", spaces.filter(isCommunity).map(({ names, id, summaries }) =>
 				`- ${link(names[lang], `${origin}${communityPath(id)}.md?lang=${lang}`)}${summaries?.[lang] ? `: ${summaries[lang]}` : ""}`)],
 			...catalogue(lang, items, origin),
 		]),

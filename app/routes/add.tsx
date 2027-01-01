@@ -4,7 +4,7 @@ import { AddCheck } from "~/components/add-check";
 import { AddForm } from "~/components/add-form";
 import { nameFromPhrase, toSentence } from "~/lib/domain/text";
 import { isResource } from "~/lib/domain/types";
-import { findSpace } from "~/lib/domain/spaces";
+import { findSpace, isCommunity } from "~/lib/domain/spaces";
 import { completeUrl, parseHttpsUrl, parsePastedUrl } from "~/lib/domain/urls";
 import {
 	address, attempt, checkRate, type FormErrors, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, resourceType, spaceNames, typedValues, languageChoice, textLanguage, writingLang,
@@ -94,7 +94,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			...(url.searchParams.has("project") ? { project: read("project", 60) } : {}),
 		} as Record<string, string>,
 		spaceIds: Object.fromEntries(spaces.map(one => [one.names[lang], one.id])),
-		spaces: spaces.toSorted((a, b) => Number(b.names[lang] === community) - Number(a.names[lang] === community))
+		spaces: spaces.filter((one) => isCommunity(one) || one.names[lang] === community).toSorted((a, b) => Number(b.names[lang] === community) - Number(a.names[lang] === community))
 			.slice(0, 12).map((one) => one.names[lang]),
 		projects: maintained.filter((one) => one.type === "project" && !one.isMissing).map((one) => itemRef(lang, one)),
 		repositories: own.map((one) => ({ name: one.name, url: one.url })),

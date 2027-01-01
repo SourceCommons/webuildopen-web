@@ -6,7 +6,7 @@ import { signIn } from "./helpers";
 
 const OPEN_PAGES = [
 	"/fr", "/en", "/fr/registres-anciens-transcrits", "/en/tree-reader", "/fr/vieux-papiers", "/fr/gedcom",
-	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/communautes", "/en/communities", "/maps", "/cartes", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
+	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/communautes", "/en/communities", "/maps", "/cartes", "/randonnee", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
 	"/fr/modifications", "/fr/lecteur-d-arbres/historique", "/fr/connexion", "/en/about", "/fr/feuille-de-route", "/en/roadmap", "/fr/confidentialite", "/en/terms",
 	"/fr/projets?sort=views", "/fr/nulle-part", "/fr/ajouter", "/en/add?kind=missing",
 ];
@@ -433,7 +433,7 @@ test("the original follows the text and precedes the comment controls", async ({
 		await expect(original).toHaveCSS("color", "rgb(138, 151, 169)");
 		await expect(original.locator("svg")).toHaveCSS("stroke", "rgb(138, 151, 169)");
 		await original.hover();
-		await expect(original.locator("span")).toHaveCSS("color", "rgb(19, 62, 165)");
+		await expect(original.locator(".when-closed")).toHaveCSS("color", "rgb(19, 62, 165)");
 		for (const width of [1280, 375]) {
 			await page.setViewportSize({ width, height: 800 });
 			const box = (await original.boundingBox())!;
@@ -741,8 +741,8 @@ test("projects and resources keep the description above the overview and end wit
 		["/en/tree-reader", "Opens genealogy files.", "The Tree reader is a piece of code"],
 	] as const) {
 		await page.goto(path);
-		await expect(page.locator(".item-text > .lead")).toHaveText(summary);
-		await expect(page.locator(".item-text > .lead + p")).toContainText(overview);
+		await expect(page.locator(".item-text .lead:visible")).toHaveText(summary);
+		await expect(page.locator(".item-text .lead + p:visible")).toContainText(overview);
 		await expect(page.locator(".item-more > section:last-child > #neighbours")).toBeVisible();
 		await expect(page.locator("#discussion")).toHaveCount(1);
 		for (const width of [1280, 375]) {
@@ -750,7 +750,7 @@ test("projects and resources keep the description above the overview and end wit
 			const layout = await page.evaluate(() => {
 				const size = (selector: string) => parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
 				return {
-					description: size(".item-text > .lead"), overview: size(".item-text > .lead + p"), body: size("body"),
+					description: size(".item-text .lead"), overview: size(".item-text .lead + p"), body: size("body"),
 					reply: document.querySelector("#reply")!.getBoundingClientRect().bottom,
 					suggestions: document.querySelector("#neighbours")!.getBoundingClientRect().top,
 				};
@@ -765,6 +765,50 @@ test("projects and resources keep the description above the overview and end wit
 	await original.hover();
 	await expect(original).toHaveCSS("color", "rgb(19, 62, 165)");
 	await original.click();
-	await expect(page.locator(".page-tools .original")).toContainText("Ouvre les fichiers de généalogie.");
-	await expect(page.locator(".page-tools .original")).toContainText("Le Lecteur d’arbres est un bout de code");
+	// One switch turns the title and every text of the page, in place.
+	await expect(page.locator("h1")).toHaveText(/^Lecteur d’arbres/, { useInnerText: true });
+	await expect(page.locator(".item-text .lead:visible")).toHaveText("Ouvre les fichiers de généalogie.");
+	await expect(page.getByText("Le Lecteur d’arbres est un bout de code")).toBeVisible();
+	await expect(page.getByText("Opens genealogy files.").first()).toBeHidden();
+	await original.click();
+	await expect(page.locator("h1")).toHaveText(/^Tree reader/, { useInnerText: true });
+	await expect(page.locator(".item-text .lead:visible")).toHaveText("Opens genealogy files.");
+});
+
+test("the switch of a page leaves the messages alone, and the lists keep their place", async ({ page }) => {
+	await page.goto("/en/transcribed-old-registers");
+	const tasks = page.locator(".request-details .pair ul:visible").last();
+	// How far the list starts from its title, wherever the page is scrolled.
+	const gap = () => tasks.evaluate((list) => list.getBoundingClientRect().top - list.closest("section")!.querySelector("h2")!.getBoundingClientRect().bottom);
+	const before = await gap();
+	await page.locator(".page-tools .original summary").click();
+	await expect(tasks).toContainText("Relire 420 pages");
+	expect(await gap()).toBeCloseTo(before, 1);
+	await expect(page.getByText("Agreed on keeping the spelling.")).toBeVisible();
+	await page.locator("li > .original summary").click();
+	await expect(page.getByText("D’accord pour garder l’orthographe.")).toBeVisible();
+	await expect(page.getByText("Agreed on keeping the spelling.")).toBeHidden();
+});
+
+test("a topic is a coloured label on its pages, and stays out of the communities until someone asks", async ({ page }) => {
+	for (const path of ["/fr", "/fr/communautes", "/fr/ajouter"]) {
+		await page.goto(path);
+		await expect(page.getByRole("main")).toContainText("Cartes");
+		await expect(page.getByRole("main")).not.toContainText("Randonnée");
+	}
+	await page.goto("/fr/petit-relief");
+	const row = (name: string) => page.locator(".facts tr").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
+	await expect(row("Communauté").getByRole("link")).toHaveText(["Cartes"]);
+	const labels = row("Sujets").getByRole("link");
+	await expect(labels).toHaveText(["Randonnée", "Impression 3D"]);
+	const colours = await labels.evaluateAll((all) => all.map((one) => getComputedStyle(one.firstElementChild!).backgroundColor));
+	expect(new Set(colours).size).toBe(2);
+	for (const label of await labels.all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(43);
+	await labels.first().click();
+	await expect(page).toHaveURL("/randonnee");
+	await expect(page.locator("h1 .label")).toHaveText("Randonnée");
+	await expect(page.getByRole("link", { name: "Rejoindre la communauté" })).toHaveCount(0);
+	await page.goto("/fr/recherche?q=randonn%C3%A9e");
+	await expect(page.getByRole("heading", { name: "Sujet", exact: true })).toBeVisible();
+	await expect(page.locator("main .label")).toHaveAttribute("href", "/randonnee");
 });

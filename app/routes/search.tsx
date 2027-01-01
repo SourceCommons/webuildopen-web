@@ -1,6 +1,6 @@
 import { redirect } from "react-router";
 import { ItemList } from "~/components/items";
-import { CommunityNames, useTexts } from "~/components/shell";
+import { CommunityNames, TopicLabels, useTexts } from "~/components/shell";
 import { LIMITS } from "~/lib/domain/limits";
 import { findSpace, isNameOf } from "~/lib/domain/spaces";
 import { sameWords } from "~/lib/domain/text";
@@ -54,8 +54,8 @@ export default function Search({ loaderData }: Route.ComponentProps) {
 			{!query && <p><a href={pagePath(lang, "resources")}>{t("search.browse")}</a></p>}
 			{communities.length > 0 && (
 				<section>
-					<h2>{t("search.community")}</h2>
-					<CommunityNames communities={communities} />
+					<h2>{t(communities[0]?.active ? "search.community" : "facts.topic")}</h2>
+					{communities[0]?.active ? <CommunityNames communities={communities} /> : <TopicLabels topics={communities} />}
 				</section>
 			)}
 			{entries.length > 0 && (

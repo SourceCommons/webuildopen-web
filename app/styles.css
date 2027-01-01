@@ -185,7 +185,8 @@ h2 {
 	line-height: 1.2;
 	letter-spacing: -0.02em;
 }
-h2 + * {
+h2 + *,
+h2 + .translation + .as-written {
 	margin-top: 14px;
 }
 h3 {
@@ -991,16 +992,14 @@ summary {
 .original > summary:not(:hover, :focus-visible) .link-like { -webkit-text-stroke: .42px #656f7c; }
 .original > summary:is(:hover, :focus-visible) { color: var(--link); }
 .original + .message-foot { margin-top: 0; }
-.original > div {
-	max-width: var(--measure);
-	margin: 10px 0 14px;
-	padding-left: 14px;
-	border-left: 2px solid var(--rule);
-	color: var(--ink);
-	font: 400 18px/1.5 var(--font);
-}
-.original > div > :first-child {
-	margin-top: 0;
+/* The original takes the place of its translation: in one message, or in the whole page. */
+.original[open] .when-closed,
+.original:not([open]) .when-open,
+li:has(> .original[open]) > .translation,
+li:not(:has(> .original[open])) > .as-written,
+main:has(.page-tools > .original[open]) .translation.of-page,
+main:not(:has(.page-tools > .original[open])) .as-written.of-page {
+	display: none;
 }
 .meta :is(p, li) {
 	color: var(--ink);
@@ -1604,6 +1603,55 @@ h1.sentence {
 h1 + .names {
 	margin-top: 26px;
 }
+/* A topic is a label to tie on: two cut corners, a hole, and a darker shade of its colour for the name. */
+.labels {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+.label,
+.label:visited {
+	display: inline-block;
+	max-width: 100%;
+	color: var(--name);
+	font-weight: 700;
+	line-height: 1.25;
+	text-decoration: none;
+	/* A fine edge in the same shade follows the cut corners and the hole. */
+	filter: drop-shadow(0 0 .6px var(--name));
+}
+a.label {
+	padding-block: 7px;
+}
+.label > span {
+	--hole: .24em;
+	display: block;
+	padding: .3em .7em .34em 1.75em;
+	overflow-wrap: anywhere;
+	border-radius: 0 .4em .4em 0;
+	background: var(--paper);
+	clip-path: polygon(.62em 0, 100% 0, 100% 100%, .62em 100%, 0 calc(100% - .62em), 0 .62em);
+	mask: radial-gradient(circle at .95em 50%, transparent var(--hole), #000 calc(var(--hole) + .7px));
+}
+.facts .labels { margin-block: -7px; }
+h1 > .label { font-size: .5em; letter-spacing: -.03em; }
+a.label:hover > span {
+	text-decoration: underline 2px;
+	text-underline-offset: 3px;
+}
+.label-0 { --paper: #eddcd2; --name: #764a30; }
+.label-1 { --paper: #fff1e6; --name: #934e18; }
+.label-2 { --paper: #fde2e4; --name: #a43038; }
+.label-3 { --paper: #fad2e1; --name: #972852; }
+.label-4 { --paper: #c5dedd; --name: #1e5a57; }
+.label-5 { --paper: #dbe7e4; --name: #2f6054; }
+.label-6 { --paper: #f0efeb; --name: #635e4b; }
+.label-7 { --paper: #d6e2e9; --name: #34596f; }
+.label-8 { --paper: #bcd4e6; --name: #214e71; }
+.label-9 { --paper: #99c1de; --name: #124164; }
 .names a {
 	display: inline-block;
 	padding-block: 4px;

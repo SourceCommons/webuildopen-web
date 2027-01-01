@@ -9,6 +9,7 @@ import { CsrfField, fromLanguage, useTexts, WebLink } from "~/components/shell";
 import { DRAWINGS, drawingLabel, drawingPath, drawingSeries, photoPath, picturePath } from "~/lib/domain/drawings";
 import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/edits";
 import { DomainError } from "~/lib/domain/errors";
+import { isCommunity } from "~/lib/domain/spaces";
 import { wasBuild } from "~/lib/domain/stages";
 import { differingLicense } from "~/lib/domain/licenses";
 import { guessLang, slugify } from "~/lib/domain/text";
@@ -60,7 +61,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const spaces = !isMe && ((isOpen && item.createdBy === user.id) || looksAfter)
 		? {
 				typed: (await repository.spaces(item.spaces)).map((one) => one.names[lang]).join(", "),
-				known: (await repository.spaces()).slice(0, 8).map((one) => one.names[lang]),
+				known: (await repository.spaces()).filter((one) => isCommunity(one) || item.spaces.includes(one.id)).slice(0, 8).map((one) => one.names[lang]),
 			}
 		: null;
 	return {
