@@ -100,6 +100,7 @@ export interface MessageVotes {
 }
 
 export interface Message {
+	parentId?: string;
 	id: string;
 	edited?: boolean;
 	itemId: string;

@@ -196,7 +196,7 @@ export interface Repository {
 	/** Takes the use back, with its review. */
 	withdrawUse(itemId: string): Promise<void>;
 	/** Returns the id of the new message. */
-	addMessage(itemId: string, message: { lang: WritingLang; text: string }): Promise<string>;
+	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string }): Promise<string>;
 	/** Deletes a message of the signed-in person, with its translations. */
 	deleteMessage(messageId: string): Promise<void>;
 	editMessage(messageId: string, text: string, lang?: WritingLang): Promise<void>;

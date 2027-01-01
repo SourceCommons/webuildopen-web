@@ -423,28 +423,22 @@ test("the search stays visible on desktop and mobile, larger on the front page",
 	}
 });
 
-test("translated messages align the original with report and the author's actions", async ({ page }) => {
+test("the original follows the text and precedes the comment controls", async ({ page }) => {
 	await signIn(page, "fr", "Émile", "/fr/registres-anciens-transcrits");
-	for (const [path, count] of [["/fr/registres-anciens-transcrits", 2], ["/en/transcribed-old-registers", 3]] as const) {
+	for (const path of ["/fr/registres-anciens-transcrits", "/en/transcribed-old-registers"]) {
 		await page.goto(path);
-		const actions = page.locator(".messages .message-foot:has(.original) summary");
-		await expect(actions).toHaveCount(count);
+		const original = page.locator(".threads > li > .original > summary");
+		const actions = page.locator(".threads > li > .original + .message-foot");
+		await expect(original).toHaveCSS("font-size", "13px");
+		await expect(original).toHaveCSS("color", "rgb(112, 118, 126)");
+		await original.hover();
+		await expect(original.locator("span")).toHaveCSS("color", "rgb(19, 62, 165)");
 		for (const width of [1280, 375]) {
 			await page.setViewportSize({ width, height: 800 });
-			await page.evaluate(() => document.fonts.ready);
-			const labels = await actions.evaluateAll(items => items.map(item => {
-				const label = item.querySelector(".link-like")!;
-				return {
-					top: label.getBoundingClientRect().top,
-					size: getComputedStyle(label).fontSize,
-					height: item.getBoundingClientRect().height,
-				};
-			}));
-			for (const label of labels) {
-				expect(label.top).toBeCloseTo(labels[0]!.top, 0);
-				expect(label.size).toBe("13px");
-				expect(label.height).toBeGreaterThanOrEqual(44);
-			}
+			const box = (await original.boundingBox())!;
+			expect(box.y + box.height).toBeLessThanOrEqual((await actions.boundingBox())!.y);
+			await expect(actions.locator(".reply-link")).toBeVisible();
+			await expect(actions.locator(".feedback button")).toBeVisible();
 		}
 	}
 });
@@ -646,7 +640,7 @@ test("a smaller upright comment vote follows sign-in and translations independen
 	await expect(comment).toHaveAttribute("aria-pressed", "false");
 	await page.setViewportSize({ width: 320, height: 800 });
 	const width = async (selector: string) => (await page.locator(selector).boundingBox())!.width;
-	expect(await width("#message-m1 .feedback img")).toBeLessThan(await width(".actions-row.full .feedback [data-choice] img"));
+	expect(await width("#message-m1 .feedback img")).toBeLessThan(await width(".actions-row.full .feedback .request-up"));
 	expect((await comment.boundingBox())!.width).toBeGreaterThanOrEqual(44);
 	expect((await comment.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 	for (const file of ["up.svg", "up-on.svg"]) {
@@ -681,13 +675,16 @@ test("an open request has just the Up vote, after share, and a project search", 
 	await up.click();
 	await expect(up).toHaveAttribute("aria-pressed", "true");
 	await expect(up).toHaveText("1");
-	await expect(up.locator("img")).toHaveAttribute("src", "/reactions/up-on.svg");
+	await expect(up.locator(".request-up")).toHaveCSS("mask-image", /up-on\.svg/);
+	await expect(up).toHaveCSS("color", "rgb(185, 70, 70)");
 	await page.reload();
-	await expect(up.locator("img")).toHaveAttribute("src", "/reactions/up-on.svg");
+	await expect(up.locator(".request-up")).toHaveCSS("mask-image", /up-on\.svg/);
+	await expect(up).toHaveCSS("color", "rgb(185, 70, 70)");
 	await expect(up).toHaveAttribute("aria-pressed", "true");
 	await up.click();
 	await expect(up).toHaveAttribute("aria-pressed", "false");
-	await expect(up.locator("img")).toHaveAttribute("src", "/reactions/up.svg");
+	await expect(up.locator(".request-up")).toHaveCSS("mask-image", /up\.svg/);
+	await expect(up).toHaveCSS("color", "rgb(185, 70, 70)");
 	await expect(up).toHaveText("");
 	await page.goto("/fr/raccord-entre-tuiles-de-relief");
 	await page.getByText("Mon projet en a besoin").click();
@@ -762,7 +759,11 @@ test("projects and resources keep the description above the overview and end wit
 			expect(layout.reply).toBeLessThan(layout.suggestions);
 		}
 	}
-	await page.locator(".item-text .original summary").click();
-	await expect(page.locator(".item-text .original")).toContainText("Ouvre les fichiers de généalogie.");
-	await expect(page.locator(".item-text .original")).toContainText("Le Lecteur d’arbres est un bout de code");
+	const original = page.locator(".page-tools .original summary");
+	await expect(original).toHaveCSS("color", "rgb(112, 118, 126)");
+	await original.hover();
+	await expect(original).toHaveCSS("color", "rgb(19, 62, 165)");
+	await original.click();
+	await expect(page.locator(".page-tools .original")).toContainText("Ouvre les fichiers de généalogie.");
+	await expect(page.locator(".page-tools .original")).toContainText("Le Lecteur d’arbres est un bout de code");
 });
