@@ -430,7 +430,8 @@ test("the original follows the text and precedes the comment controls", async ({
 		const original = page.locator(".threads > li > .original > summary");
 		const actions = page.locator(".threads > li > .original + .message-foot");
 		await expect(original).toHaveCSS("font-size", "13px");
-		await expect(original).toHaveCSS("color", "rgb(112, 118, 126)");
+		await expect(original).toHaveCSS("color", "rgb(138, 151, 169)");
+		await expect(original.locator("svg")).toHaveCSS("stroke", "rgb(138, 151, 169)");
 		await original.hover();
 		await expect(original.locator("span")).toHaveCSS("color", "rgb(19, 62, 165)");
 		for (const width of [1280, 375]) {
@@ -760,7 +761,7 @@ test("projects and resources keep the description above the overview and end wit
 		}
 	}
 	const original = page.locator(".page-tools .original summary");
-	await expect(original).toHaveCSS("color", "rgb(112, 118, 126)");
+	await expect(original).toHaveCSS("color", "rgb(138, 151, 169)");
 	await original.hover();
 	await expect(original).toHaveCSS("color", "rgb(19, 62, 165)");
 	await original.click();

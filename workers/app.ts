@@ -102,9 +102,9 @@ export default {
 		if (url.pathname === "/actions/unread") {
 			if (!services.user || request.method !== "GET") return plainText("Forbidden", 403);
 			services.protectConversation();
-			const counts = await services.repository.unreadBySender();
+			const [counts, news] = await Promise.all([services.repository.unreadBySender(), services.repository.unreadNews()]);
 			return services.finish(Response.json({
-				owner: services.user.id, count: Object.values(counts).reduce((sum, n) => sum + n, 0),
+				owner: services.user.id, news, count: Object.values(counts).reduce((sum, n) => sum + n, 0),
 			}));
 		}
 		const routerContext = new RouterContextProvider();

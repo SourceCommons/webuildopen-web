@@ -8,8 +8,9 @@ const query = (values: Record<string, string>) => new URLSearchParams(values).to
 const webQuery = (values: Record<string, string>) => query(values).replaceAll("%2F", "/").replaceAll("%3A", ":");
 
 /** Where to send a page: its address to copy, then the places people already use. */
-export function Share({ path, text, badge, open }: {
+export function Share({ path, text, badge, open, request }: {
 	path: string;
+	request?: boolean;
 	/** What the message says before the address. */
 	text: string;
 	/** For the people who look after the page: a picture for the README of their repository. */
@@ -29,7 +30,9 @@ export function Share({ path, text, badge, open }: {
 	];
 	return (
 		<details className="sharing" open={open}>
-			<summary title={t("share.open")}><img src="/share.svg" width="20" height="20" alt={t("share.open")} /></summary>
+			<summary className={request ? "tone-missing" : undefined} title={t("share.open")}>
+				<span className="share-icon" role="img" aria-label={t("share.open")} />
+			</summary>
 			<div className="share-options">
 				<TextToCopy label={t("share.address")} button={t("share.copy")} done={t("share.copied")} event="address-copied">{address}</TextToCopy>
 				<div className="places">

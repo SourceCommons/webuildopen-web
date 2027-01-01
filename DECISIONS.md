@@ -103,6 +103,9 @@ button, a menu, a search or a form works as it does everywhere else.
   inserts bold, italics, strikethrough, underline (`++text++`), links, code and quotes. Existing messages use
   the same formatting on display. People edit their own originals. Typed headings become bold text of normal size.
   Lists typed without bullets stay readable. Internal links can be written `[[Page name]]`.
+- **Replies and personal @mentions appear in News.** Link to the exact public comment, reply or review,
+  or to the page that mentions the person. A reply takes precedence over a mention in that same comment.
+  Exclude self-notifications, private messages and machine translations. The share icon follows the vote colour.
 - **Typing @ in public text suggests published pages.** A mention uses the same handle across languages and follows
   a renamed page. Lists show three pages and three discussions, then open all results. A discussion links to its
   latest matching public message. Private messages and unpublished drafts never appear.

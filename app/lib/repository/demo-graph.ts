@@ -196,7 +196,7 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 			message.text = { lang, original: { text }, translations: await translateFields(translator, lang, { text }, LANGS) };
 		}
 		revisions.push({
-			id: `r-${message.id}`, itemId: message.itemId, by: message.by, at: message.at,
+			id: `r-${message.id}`, messageId: message.id, itemId: message.itemId, by: message.by, at: message.at,
 			kind: reviews.has(message.id) ? "review_added" : "message_added",
 		});
 	}

@@ -191,7 +191,7 @@ function TopBar() {
 				</span>
 				{!isSignIn && (shell?.user ? (
 					<>
-						<a href={pagePath(lang, "news")} aria-current={here === pagePath(lang, "news") ? "page" : undefined}>
+						<a href={pagePath(lang, "news")} data-news={t("nav.news")} aria-live="polite" aria-current={here === pagePath(lang, "news") ? "page" : undefined}>
 							{shell.user.unread > 0 && here !== pagePath(lang, "news")
 								? t("nav.news_count", { count: shell.user.unread })
 								: t("nav.news")}

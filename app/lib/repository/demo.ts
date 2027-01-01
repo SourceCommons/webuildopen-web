@@ -169,12 +169,37 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		const joined = (session.demo.members ?? []).filter((member) => member.by === user);
 		const isNewThere = (one: Revision) => joined.some((member) =>
 			graph.items.get(one.itemId)?.spaces.includes(member.space) && Date.parse(one.at) > member.at * 1000);
-		return graph.revisions.filter((one) =>
-			one.by !== user && (one.kind === "created" ? isNewThere(one) : (
-				isMine(one.itemId) || isMine(one.otherId) ||
-				((one.kind === "message_added" || one.kind === "built") && wrote.has(one.itemId))
-			)),
-		).toReversed();
+		const messages = new Map(graph.messages.map(m => [m.id, m]));
+		const profile = graph.profiles.get(user)?.itemId;
+		const handles = new Set<string>();
+		if (profile) {
+			handles.add("@" + graph.items.get(profile)?.slugs.fr);
+			for (const [slug, page] of graph.redirects.fr) if (page === profile) handles.add("@" + slug);
+		}
+		const mentioned = (texts: string[]) => namesIn(texts).some(name => handles.has(fold(name)));
+		const pageMentions = new Map<string, string>();
+		for (const change of graph.revisions) {
+			if (change.kind === "created") {
+				const page = graph.state.items.find(i => i.id === change.itemId);
+				if (page && mentioned([page.title, page.summary, page.body ?? "", page.already ?? "", page.todo ?? ""])) pageMentions.set(change.itemId, change.id);
+			}
+			if (change.kind === "text_edited" && change.after) {
+				if (!mentioned(Object.values(change.after))) pageMentions.delete(change.itemId);
+				else if (!pageMentions.has(change.itemId)) pageMentions.set(change.itemId, change.id);
+			}
+		}
+		return graph.revisions.flatMap((one): Revision[] => {
+			if (one.by === user) return [];
+			const message = one.messageId && messages.get(one.messageId);
+			if (one.messageId && !message) return [];
+			if (message && message.parentId && messages.get(message.parentId)?.by === user) return [{ ...one, reason: "reply" }];
+			if ((message && mentioned([message.text.original.text])) || pageMentions.get(one.itemId) === one.id) {
+				return [{ ...one, reason: "mention" }];
+			}
+			const follows = one.kind === "created" ? isNewThere(one) : isMine(one.itemId) || isMine(one.otherId) ||
+				((one.kind === "message_added" || one.kind === "built") && wrote.has(one.itemId));
+			return follows ? [one] : [];
+		}).toReversed();
 	};
 
 	/** Saves a new state, then rebuilds the graph to check it still holds. */

@@ -73,8 +73,57 @@ test("a guest returns to the right thread after signing in, even without scripts
 test("an open request uses its red link colour for the vote on the list and page", async ({ page }) => {
 	await page.goto("/en/requests");
 	const vote = page.locator(".feedback .request-up").first();
+	const share = page.locator(".actions-row:has(.request-up) .share-icon").first();
+	await expect(share).toHaveCSS("background-color", "rgb(185, 70, 70)");
 	await expect(vote).toHaveCSS("background-color", "rgb(185, 70, 70)");
 	await page.goto(path);
 	await expect(vote).toHaveCSS("background-color", "rgb(185, 70, 70)");
 	await expect(page.locator(".threads .request-up")).toHaveCount(0);
+	await expect(share).toHaveCSS("background-color", "rgb(185, 70, 70)");
+	await page.goto("/en/tree-reader");
+	await expect(page.locator(".actions-row.full .share-icon")).toHaveCSS("background-color", "rgb(19, 62, 165)");
+});
+
+test("News opens the exact reply or mention, once per message", async ({ page }) => {
+	await signIn(page, "en", "Émile", path);
+	await page.locator("#message-m1 .reply-link").click();
+	await page.locator("#reply-m1-text").fill("Thank you @ruth!");
+	await page.getByRole("button", { name: "Post reply" }).click();
+	await expect(page.locator("#message-n1")).toBeVisible();
+	await page.locator("#reply-text").fill("Also, @ruth and @ruth.");
+	await page.locator("#reply").getByRole("button", { name: "Publish", exact: true }).click();
+	await expect(page.locator("#message-n2")).toBeVisible();
+	await page.goto("/en/sign-in");
+	await page.getByRole("button", { name: "Sign out" }).click();
+	await signIn(page, "en", "Ruth", "/en/news");
+	const links = page.locator(".revisions a[href*='#message-n']");
+	await expect(links).toHaveCount(2);
+	await expect(links.first().locator("..")).toContainText("mentioned you");
+	await expect(links.last().locator("..")).toContainText("replied to your comment");
+	await links.last().click();
+	await expect(page).toHaveURL(/transcribed-old-registers#message-n1$/);
+	await expect(page.locator(".replies > li:target")).toContainText("Thank you");
+	await page.goto("/fr/nouveautes");
+	await page.locator(".revisions a[href$='#message-n2']").click();
+	await expect(page.locator(".threads > li:target")).toContainText("Also,");
+});
+
+test("a live signal updates News without disturbing an open reply", async ({ page }) => {
+	await signIn(page, "en", "Ruth", path);
+	let total = 0;
+	let signal: (() => void) | undefined;
+	await page.routeWebSocket("**/actions/live", socket => { signal = () => socket.send("changed"); });
+	await page.route("**/actions/unread", route => route.fulfill({ json: { owner: "ruth", count: 0, news: total } }));
+	await page.route("**/transcribed-old-registers?replyTo=*", async route => {
+		const response = await route.fetch();
+		await route.fulfill({ response, body: (await response.text()).replace("<body ", '<body data-live="" ') });
+	});
+	await page.locator("#message-m2 .reply-link").click();
+	await page.locator("#reply-m2-text").fill("Keep writing.");
+	const news = page.locator("[data-news]");
+	await expect(news).toHaveText("News");
+	total = 2;
+	signal!();
+	await expect(news).toHaveText("News (2)");
+	await expect(page.locator("#reply-m2-text")).toHaveValue("Keep writing.");
 });

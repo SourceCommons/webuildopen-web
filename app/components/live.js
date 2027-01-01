@@ -2,6 +2,7 @@
 const mail = document.querySelector("[data-mail]");
 if (mail && document.body.hasAttribute("data-live")) {
 	const owner = mail.dataset.mail;
+	const news = document.querySelector("[data-news]");
 	const conversation = document.querySelector(".private-thread");
 	const thread = conversation?.hasAttribute("data-latest") ? conversation : null;
 	const inbox = document.querySelector("[data-inbox]");
@@ -31,6 +32,7 @@ if (mail && document.body.hasAttribute("data-live")) {
 		closeMail();
 		if (conversation || inbox) location.reload();
 		else mail.textContent = mail.dataset.label;
+		if (news) news.textContent = news.dataset.news;
 	}
 
 	function scheduleFallback() {
@@ -59,6 +61,8 @@ if (mail && document.body.hasAttribute("data-live")) {
 				if (stopped) return;
 				if (link?.dataset.mail !== owner) return invalidate();
 				mail.textContent = link.textContent;
+				const freshNews = doc.querySelector("[data-news]");
+				if (news && freshNews) news.textContent = freshNews.textContent;
 				if (inbox) {
 					const fresh = doc.querySelector("[data-inbox]");
 					if (fresh && !fresh.isEqualNode(inbox)) inbox.replaceChildren(...fresh.children);
@@ -73,6 +77,7 @@ if (mail && document.body.hasAttribute("data-live")) {
 				const state = await response.json();
 				if (stopped) return;
 				if (state.owner !== owner) return invalidate();
+				if (news) news.textContent = news.dataset.news + (state.news ? " (" + state.news + ")" : "");
 				mail.textContent = mail.dataset.label + (state.count ? " (" + state.count + ")" : "");
 			}
 		} catch {
