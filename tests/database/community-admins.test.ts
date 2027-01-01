@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { beforeAll, expect, it } from "vitest";
 import { newItem, openDatabase, type Visitor } from "./database";
 
@@ -105,4 +107,15 @@ it("counts what people ask for or build together", async () => {
 	expect((await space(null)).efforts).toBe(1);
 	await base.as(creator, "select mark_built($1, 'https://example.org/relief', 'data', null)", [item]);
 	expect((await space(null)).efforts).toBe(1);
+});
+
+it("gives their first drawing to the communities that have none", async () => {
+	await publish(creator, "Ancestors", ["Genealogy", "Citybuilders"]);
+	await base.as(creator, "select set_space_backdrop('citybuilders', null, $1)", [drawing()]);
+	const own = (await space(null, "citybuilders")).backdrop;
+	await base.db.exec(readFileSync(join(import.meta.dirname, "../../supabase/migrations/20270101120300_first_drawings.sql"), "utf8"));
+	const { backdrop } = await space(null, "genealogy");
+	expect((await base.as<{ svg: string }>(null, "select space_backdrop('genealogy', $1) as svg", [backdrop]))[0]?.svg).toMatch(/^<svg .*<\/svg>$/);
+	expect((await space(null, "citybuilders")).backdrop).toBe(own);
+	expect(await base.as(null, "select id from space_cards where id = '3d-world-simulation'")).toEqual([]);
 });
