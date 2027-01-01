@@ -289,7 +289,7 @@ describe("two accounts, one register", () => {
 			{ is_missing: false, needed_by: 1, used_by: 0 },
 		]);
 		await refused("error.built.already", ruth.id, "select mark_built($1, 'https://example.org/x', 'data', null)", [piece]);
-		await refused("error.link.not_yours", emile.id, "select confirm_use($1, $2)", [project, piece]);
+		await refused("error.link.not_yours", moderator.id, "select confirm_use($1, $2)", [project, piece]);
 		await base.as(ruth.id, "select confirm_use($1, $2)", [project, piece]);
 		expect(await base.as(null, "select needed_by, used_by from item_cards where id = $1", [piece])).toEqual([
 			{ needed_by: 0, used_by: 1 },
@@ -387,7 +387,7 @@ describe("the script to run on the real project", () => {
 		const before = await count();
 		const results = await base.db.exec(script);
 		const checks = results.flatMap((result) => result.rows as { what?: string; result?: string }[]).filter((row) => row.what);
-		expect(checks).toHaveLength(70);
+		expect(checks).toHaveLength(79);
 		expect(checks.filter((row) => row.result !== "ok")).toEqual([]);
 		expect(await count()).toEqual(before);
 	});

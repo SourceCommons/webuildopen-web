@@ -8,6 +8,7 @@ export const SOURCE_CODE = "https://github.com/SourceCommons/webuildopen-web";
 /** The first part of every address, in both languages. */
 export const SEGMENTS = {
 	missing: { fr: "demandes", en: "requests" },
+	builds: { fr: "chantiers", en: "group-builds" },
 	projects: { fr: "projets", en: "projects" },
 	resources: { fr: "ressources", en: "resources" },
 	standards: { fr: "standards", en: "standards" },
