@@ -55,6 +55,11 @@ test("a guest returns to the right thread after signing in, even without scripts
 	await page.getByRole("button", { name: "Continue as Ruth" }).click();
 	await expect(page.locator("#reply-m1-text")).toHaveValue("Here is a **source**.");
 	await expect(page.locator("#reply-text")).toHaveValue("");
+	// A saved reply must neither block another thread nor fill it with the first draft.
+	await page.locator("#message-m2 .reply-link").click();
+	await expect(page.locator("#reply-m2-text")).toHaveValue("");
+	await page.locator("#reply-m2").getByRole("button", { name: "Cancel", exact: true }).click();
+	await expect(page.locator("#reply-m1-text")).toHaveValue("Here is a **source**.");
 	await expect(page.locator(".replies")).toHaveCount(0);
 	await page.getByRole("button", { name: "Post reply" }).click();
 	await expect(page.locator("#message-m1 .replies strong")).toHaveText("source");

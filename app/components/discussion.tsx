@@ -203,7 +203,7 @@ export function Discussion({
 }) {
 	const { t } = useTexts();
 	const signedIn = Boolean(useShell()?.user);
-	const target = failed?.values.parent || replyTo;
+	const target = replyTo || failed?.values.parent;
 	const threads = threadsOf(messages);
 	const common = { canReport: signedIn, limit, revision };
 	return (
