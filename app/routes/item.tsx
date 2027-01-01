@@ -167,6 +167,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		? team.flatMap((member) => (member.visible && member.role !== "contributor" && member.profile ? items.get(member.profile) ?? [] : []))
 		: around.maintainers).map((one) => ({ name: itemRef(lang, one).title, href: itemPath(lang, one.slugs[lang]), organization: one.type === "organization" }));
 	const paramsForReply = new URL(request.url).searchParams;
+	const replyTo = paramsForReply.get("replyTo");
 	const query = item.isMissing ? paramsForReply.get("propose")?.trim().slice(0, limits.query) ?? "" : "";
 	const proposed = item.isMissing && paramsForReply.get("solution");
 	const project = proposed && /^[\w-]{1,100}$/.test(proposed) ? (await repository.getItems([proposed])).get(proposed) : null;
@@ -277,7 +278,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				}
 			: null,
 		messages: discussion,
-		replyTo: paramsForReply.get("replyTo"),
+		replyTo: replyTo && discussion.some(message => message.id === replyTo && !message.parentId) ? replyTo : null,
 		draft,
 		blockedReview: draft?.intent === "use" && (isOnTeam || myUse?.messageId)
 			? t(lang, isOnTeam ? "error.use.own" : "error.use.reviewed") : null,
