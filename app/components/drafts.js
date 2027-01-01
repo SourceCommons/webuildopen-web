@@ -68,7 +68,10 @@
 			const value = record.values[el.name];
 			if (el.type === "checkbox") el.checked = Array.isArray(value) && value.includes(el.dataset.space || el.value);
 			else if (typeof value === "string" && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === value))) el.value = value;
-			if (el.name === "license" && el.value) el.closest("details").open = true;
+			if (el.value) {
+				const section = el.closest("details.more");
+				if (section && (el.name !== "lang" || el.value !== "auto")) section.open = true;
+			}
 		}
 		if (search) {
 			if (project.value) search.value = project.selectedOptions[0].label;

@@ -24,7 +24,10 @@ export function parseSpaces(text: string): string[] {
 		const name = part.replace(/\s+/g, " ").trim().replace(/^#+\s*/, "");
 		if (!name) continue;
 		const slug = slugify(name);
-		if (!slug || Math.max(name.length, slug.length) > LONGEST_NAME || RESERVED_SPACES.has(slug)) throw new DomainError("error.spaces.name");
+		if (Math.max(name.length, slug.length) > LONGEST_NAME) {
+			throw new DomainError("error.spaces.name_long", { name, max: LONGEST_NAME });
+		}
+		if (!slug || RESERVED_SPACES.has(slug)) throw new DomainError("error.spaces.name_taken", { name });
 		if (!names.has(slug)) names.set(slug, name);
 	}
 	if (names.size > SPACES_PER_ITEM) throw new DomainError("error.spaces.many", { max: SPACES_PER_ITEM });

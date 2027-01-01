@@ -11,7 +11,8 @@ describe("spaces", () => {
 	});
 
 	it("refuse what cannot be an address, and more than five", () => {
-		for (const text of ["projets", "Communautés", "communities", "spaces", "espaces", "!!!", "a".repeat(41), "photos"]) expect(() => parseSpaces(text), text).toThrow("error.spaces.name");
+		for (const text of ["projets", "Communautés", "communities", "spaces", "espaces", "!!!", "photos"]) expect(() => parseSpaces(text), text).toThrow("error.spaces.name_taken");
+		expect(() => parseSpaces("a".repeat(41))).toThrow("error.spaces.name_long");
 		expect(() => parseSpaces("a,b,c1,d,e,f")).toThrow("error.spaces.many");
 	});
 

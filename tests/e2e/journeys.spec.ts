@@ -238,6 +238,8 @@ test("a repository fills in the fields, from the list or from its address", asyn
 
 test("errors are written in full, and nothing typed is lost", async ({ page }) => {
 	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=resource");
+	await expect(page.locator("#url")).toBeFocused();
+	await expect(page.locator("#url")).toHaveAccessibleDescription(/GitHub.*Hugging Face/);
 	await page.getByLabel("Nom").fill("Mon outil");
 	await page.getByLabel("Description").fill("compter des moutons");
 	// Nothing is chosen for the person.
@@ -336,7 +338,10 @@ test("a word brings pages together, at a short address", async ({ page }) => {
 	await page.getByRole("checkbox", { name: "Cartes" }).check();
 	await page.getByLabel("D’autres communautés").fill("botanique, projets");
 	await page.getByRole("button", { name: "Publier" }).click();
-	await expect(page.locator(".error")).toContainText("un de ces noms de communauté n’est pas disponible");
+	await expect(page.locator("#spaces")).toBeFocused();
+	await expect(page.locator("#spaces")).toHaveAttribute("aria-invalid", "true");
+	await expect(page.locator("#spaces")).toHaveAccessibleDescription(/projets.*ne peut pas servir/);
+	await expect(page.locator(".error")).toContainText("projets");
 	// A ticked community stays ticked after a refusal.
 	await expect(page.getByRole("checkbox", { name: "Cartes" })).toBeChecked();
 	await page.getByLabel("D’autres communautés").fill("botanique, maps");
@@ -835,6 +840,7 @@ test("guest repository imports survive interruption and only replace imported fi
 	await expect(summary).toHaveValue("Plant index model.");
 	await expect(license).toHaveValue("MIT");
 	await expect(page.locator("#import-status")).toContainText("Organisation GitHub @OpenHerbier");
+	await expect(page.locator("#import-status")).toContainText("Fiche préremplie");
 	await summary.fill("Ma description.");
 	await page.goto("/en/add");
 	await url.fill(atlas);

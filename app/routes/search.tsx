@@ -66,7 +66,10 @@ export default function Search({ loaderData }: Route.ComponentProps) {
 			)}
 			{query && (close || entries.length === 0) && (
 				<>
-					<p>{t(close ? "search.not_quite" : address ? "search.none_address" : "search.none")}</p>
+					<p>
+						{t(close ? "search.not_quite" : address ? "search.none_address" : communities.length ? "search.no_pages" : "search.none")}{" "}
+						<a href="#site-search">{t("search.retry")}</a>
+					</p>
 					<p className="row">
 						{address ? (
 							<a className="button primary" href={pagePath(lang, "add", { address })}>
