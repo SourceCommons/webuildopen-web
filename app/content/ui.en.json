@@ -94,6 +94,8 @@
 	"edit.type": "Page type",
 	"edit.resource": "Resource · {type}",
 	"edit.address_hint": "An address is required for a resource.",
+	"edit.license_github": "GitHub gives {license} for {link}.",
+	"edit.license_repository": "this repository",
 	"edit.needs": "See the requests linked to this project",
 	"error.edit.resource_url": "add an address to turn this page into a resource.",
 	"error.edit.needs": "to switch to a resource, first remove the “needs” links at the bottom of the page.",

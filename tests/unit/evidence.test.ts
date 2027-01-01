@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { openSourceLicense } from "~/lib/domain/licenses";
+import { differingLicense, openSourceLicense } from "~/lib/domain/licenses";
 import type { Use } from "~/lib/domain/types";
 import { licenseText } from "~/lib/i18n/messages";
 import { evidenceText, proofText } from "~/lib/views/present";
@@ -24,6 +24,19 @@ describe("open source", () => {
 		expect(licenseText("fr", "GPL-3.0")).toBe("open source (GPL-3.0)");
 		expect(licenseText("en", "CC BY-NC 4.0")).toBe("CC BY-NC 4.0");
 	});
+});
+
+describe("a licence that differs from GitHub", () => {
+	it.each([
+		["GPL-3.0", "AGPL-3.0", "AGPL-3.0"], ["MIT", "Apache-2.0", "Apache-2.0"], ["GPL-2.0", "GPL-3.0", "GPL-3.0"],
+		["GPL-3.0-or-later", "GPL-2.0", "GPL-2.0"], ["LGPL-2.1", "GPL-2.0", "GPL-2.0"],
+	])("%s on the page and %s on GitHub are told apart", (typed, github, shown) => expect(differingLicense(typed, github)).toBe(shown));
+
+	it.each([
+		["MIT", "MIT"], ["The MIT License", "MIT"], ["GNU Affero General Public License v3.0", "AGPL-3.0"], ["GPL", "GPL-3.0"],
+		["Apache 2.0", "Apache-2.0"], ["BSD", "BSD-3-Clause"], ["GPL-2.0-or-later", "GPL-3.0"], ["GPL-3.0", "GPL-2.0+"],
+		["CC BY 4.0", "MIT"], ["MIT OR Apache-2.0", "MIT"], ["MIT", null], [null, "MIT"], ["", "MIT"], ["MIT", "NOASSERTION"],
+	])("%s on the page and %s on GitHub raise nothing", (typed, github) => expect(differingLicense(typed, github)).toBeNull());
 });
 
 describe("what helps to choose", () => {

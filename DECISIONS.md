@@ -117,6 +117,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A single field takes the address of a project or a resource.** It suggests, in grey, the repository of the person’s
   latest public commit on GitHub, or else the most recently updated one. Licence and language unfold. When the address
   changes, imported fields follow the new repository. Manual corrections are kept, even after reopening the form.
+- **The licence typed on a page comes first.** When GitHub gives a clearly different open source licence, the edit form
+  says so in its hint, with a link to the repository. Nothing is changed for the person.
 - **Keep the creator’s description when it is clear.** Translate faithfully, shorten it or explain a term when needed.
   A concrete example should never replace what the project actually is.
 - **Agent submissions are private drafts.** Only the receiving superadmin can review, edit, decline or publish them.

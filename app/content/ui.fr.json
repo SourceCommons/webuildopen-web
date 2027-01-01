@@ -94,6 +94,8 @@
 	"edit.type": "Type de fiche",
 	"edit.resource": "Ressource · {type}",
 	"edit.address_hint": "L’adresse est obligatoire pour une ressource.",
+	"edit.license_github": "GitHub indique {license} pour {link}.",
+	"edit.license_repository": "ce dépôt",
 	"edit.needs": "Voir les demandes liées à ce projet",
 	"error.edit.resource_url": "ajoutez une adresse pour transformer cette fiche en ressource.",
 	"error.edit.needs": "pour passer en ressource, retirez d’abord les liens « a besoin de » en bas de page.",
