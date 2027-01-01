@@ -7,6 +7,7 @@ declare
 	first_account uuid;
 	second_account uuid;
 	project uuid;
+	request uuid;
 	message uuid;
 	direct_id uuid;
 	step record;
@@ -26,6 +27,7 @@ begin
 		perform set_config('request.jwt.claims', json_build_object('sub', first_account, 'role', 'authenticated')::text, true);
 		set local role authenticated;
 		project := public.publish('{"item": {"type": "project", "isMissing": false, "lang": "en", "title": "Access check", "summary": "Will be undone.", "communities": []}, "maintain": true}');
+		request := public.publish('{"item": {"type": "data", "isMissing": true, "lang": "en", "title": "Access check request", "summary": "Will be undone.", "communities": ["Access check"]}, "maintain": false}');
 		message := public.add_message(project, 'en', 'Will be undone.');
 		insert into public.direct_messages(recipient, lang, body) values (second_account, 'en', 'Will be undone.') returning id into direct_id;
 		reset role;
@@ -76,6 +78,15 @@ begin
 				('second',   'cannot sign with another name', 'insert into public.messages (item_id, author) values ($1, $2)', 'refused'),
 				('second',   'cannot become a moderator', 'insert into public.moderators (profile_id) values ($3)', 'refused'),
 				('second',   'cannot rewrite history', 'delete from public.revisions where item_id = $1', 'refused'),
+				('visitor',  'cannot close a request', 'select public.move_stage($6, ''closed'', ''solved'', null)', 'refused'),
+				('second',   'cannot close the request of someone else', 'select public.move_stage($6, ''closed'', ''solved'', null)', 'refused'),
+				('second',   'cannot open a group build they have no part in', 'select public.open_build($6, ''en'', ''Done.'')', 'refused'),
+				('second',   'cannot write the stage of a page', 'update public.items set stage = ''build'' where id = $6', 'refused'),
+				('first',    'closes their request', 'select public.move_stage($6, ''closed'', ''solved'', null)', '1'),
+				('first',    'opens it again', 'select public.move_stage($6, ''open'', null, null)', '1'),
+				('second',   'cannot write the sentence of a community directly', 'update public.community_texts set summary = ''x'' where community_id = ''access-check''', 'refused'),
+				('second',   'cannot give themselves a community to run', 'insert into public.community_members (community_id, is_admin) values (''access-check'', true)', 'refused'),
+				('second',   'cannot write the drawing of a community directly', 'insert into private.space_backdrops (community_id, picture) values (''access-check'', ''<svg viewBox="0 0 1 1"/>'')', 'refused'),
 				('second',   'joins a community', 'insert into public.community_members (community_id) select id from public.communities limit 1', '1'),
 				('second',   'cannot sign up someone else', 'insert into public.community_members (community_id, profile_id) select id, $2 from public.communities limit 1', 'refused'),
 				('first',    'cannot remove another member', 'delete from public.community_members where profile_id = $3', '0'),
@@ -114,7 +125,7 @@ begin
 					)::text, true);
 					set local role authenticated;
 				end if;
-				execute step.statement using project, first_account, second_account, message, direct_id;
+				execute step.statement using project, first_account, second_account, message, direct_id, request;
 				get diagnostics touched = row_count;
 				outcome := touched::text;
 			exception when others then

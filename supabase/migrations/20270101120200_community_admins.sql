@@ -9,8 +9,14 @@ language sql stable security definer set search_path = '' as $$
 		or exists (select from public.community_members m
 			where m.community_id = space and m.profile_id = private.active_profile() and m.is_admin)
 $$;
-revoke all on function private.may_manage_space(text) from public;
-grant execute on function private.may_manage_space(text) to anon, authenticated;
+-- Only the person who started the community and the superadmins choose who helps.
+create function private.may_name_admins(space text) returns boolean
+language sql stable security definer set search_path = '' as $$
+	select private.is_superadmin()
+		or exists (select from public.communities c where c.id = space and c.created_by = private.active_profile())
+$$;
+revoke all on function private.may_manage_space(text), private.may_name_admins(text) from public;
+grant execute on function private.may_manage_space(text), private.may_name_admins(text) to anon, authenticated;
 
 -- One drawing behind the name of a community. The site cleans the file first, and only ever shows it as an image.
 -- These checks refuse what would run or call another address, whoever sends it.
@@ -68,16 +74,13 @@ begin
 end
 $$;
 
--- Only the person who started the community and the superadmins name or remove the others. Everyone can step down.
+-- Everyone can step down.
 create function private.name_space_admin(space text, member uuid, named boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 declare
 	me uuid := private.active_profile();
 begin
-	if me is null or not (
-		private.is_superadmin() or exists (select from public.communities c where c.id = space and c.created_by = me)
-		or (member = me and not named)
-	) then
+	if me is null or not (private.may_name_admins(space) or (member = me and not named)) then
 		perform private.refuse('error.space.manage');
 	end if;
 	update public.community_members m set is_admin = named where m.community_id = space and m.profile_id = member;
@@ -127,6 +130,7 @@ select
 	private.can_delete_space(c.id) as can_delete,
 	used.efforts,
 	private.may_manage_space(c.id) as can_manage,
+	private.may_name_admins(c.id) as can_name,
 	(select b.version from private.space_backdrops b where b.community_id = c.id) as backdrop
 from public.communities c
 cross join lateral (
