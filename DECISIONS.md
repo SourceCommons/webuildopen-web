@@ -238,8 +238,20 @@ button, a menu, a search or a form works as it does everywhere else.
 - **Everything is translated** into the language of the reader, including what others write. Only the name of a community
   stays as it was given. A sentence that contains it must work with every name, in both languages. Otherwise, the name
   stands alone.
-- **French that is really French.** Write the sentence in French, without starting from English, then read it aloud. If it
-  sounds wrong, write it again.
+- **Write in French first.** Read the answer aloud before adapting it into idiomatic English. Keep the same facts in
+  both versions. Leave out anything cut from the French.
+- **Keep a good question and answer it directly.** Stop when the reader has the answer. “Search for your idea” needs
+  no prediction about what the reader might find. Cut unsolicited reassurance such as “There is nothing to move”.
+- **Let the meaning set the rhythm.** Avoid a string of short claims each followed by an explanation. Join related
+  thoughts when they belong in one sentence. Avoid sets of three verbs or clauses added
+  for rhythm. Keep genuine lists when every entry matters.
+- **Define the term itself.** Replace “The page shows what the project does, what it needs and how to contribute”
+  with “An open project welcomes outside contributions” when defining an open project. Give the exact condition for
+  a label and say what a verification covers.
+- **Use a key for symbols.** Pair the visible style with its meaning, such as “Dotted red link = request”.
+  In the About text, use only `@` for mentions. Keep support for existing links.
+- **Review the ending.** Try cutting the last clause or sentence. If the reader would understand and do the same
+  thing, leave it out. Keep any condition that changes the answer.
 - **No invented term.** Look at how the best French-language sites say it, then add the word and its source to the list
   [below](#words).
 - **The interface needs no manual.** Remove sentences that repeat what tabs, buttons or fields already show. If a gesture is
