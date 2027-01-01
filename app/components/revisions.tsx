@@ -11,6 +11,7 @@ function RevisionText({ revision }: { revision: RevisionView }) {
 		author: author.href ? <><a href={author.href}>{author.name}</a>{author.verified && <Verified />}</> : author.name,
 		item: <ItemLink item={item} />,
 	};
+	if (revision.reason) return <Rich k={revision.reason === "reply" ? "news.reply" : "news.mention"} {...places} />;
 	switch (kind) {
 		case "created":
 			// The page of a person is born with their account.
@@ -93,7 +94,7 @@ export function RevisionList({ revisions }: { revisions: RevisionView[] }) {
 						{ofDay.map((revision) => (
 							<li key={revision.id}>
 								<RevisionText revision={revision} />
-								{revision.changes.length > 0 && <RevisionChanges revision={revision} />}
+								{!revision.reason && revision.changes.length > 0 && <RevisionChanges revision={revision} />}
 							</li>
 						))}
 					</ol>

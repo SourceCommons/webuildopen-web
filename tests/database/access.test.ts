@@ -387,7 +387,7 @@ describe("the script to run on the real project", () => {
 		const before = await count();
 		const results = await base.db.exec(script);
 		const checks = results.flatMap((result) => result.rows as { what?: string; result?: string }[]).filter((row) => row.what);
-		expect(checks).toHaveLength(66);
+		expect(checks).toHaveLength(70);
 		expect(checks.filter((row) => row.result !== "ok")).toEqual([]);
 		expect(await count()).toEqual(before);
 	});

@@ -962,10 +962,12 @@ summary {
 	text-underline-offset: 3px;
 }
 .original > summary {
-	color: #70767e;
+	color: #8a97a9;
 	min-height: 32px;
 }
 .original > summary .link-like { color: inherit; }
+/* Keep a fine darker edge on small grey text against white. */
+.original > summary:not(:hover, :focus-visible) .link-like { -webkit-text-stroke: .42px #656f7c; }
 .original > summary:is(:hover, :focus-visible) { color: var(--link); }
 .original + .message-foot { margin-top: 0; }
 .original > div {
@@ -1128,7 +1130,13 @@ summary {
 	color: var(--link);
 }
 :is(.sharing, .reactions) > summary::-webkit-details-marker { display: none; }
-.sharing > summary img { background: transparent; }
+.sharing > summary.tone-missing { color: var(--tone); }
+.share-icon {
+	width: 20px;
+	height: 20px;
+	background: currentColor;
+	mask: url("/share.svg") center / contain no-repeat;
+}
 .actions-row > .sharing { display: contents; }
 .actions-row > .sharing::details-content, .share-options { min-width: 0; flex-basis: 100%; order: 1; }
 .share-options { font: 400 16px/1.4 var(--font); }
@@ -1208,6 +1216,11 @@ summary {
 .private-thread p {
 	white-space: pre-wrap;
 	overflow-wrap: anywhere;
+}
+.messages > li[id] { scroll-margin-top: 5rem; }
+.messages > li:target > .message-head {
+	background: var(--wash);
+	box-shadow: -3px 0 var(--link);
 }
 .messages > li + li {
 	margin-top: 20px;

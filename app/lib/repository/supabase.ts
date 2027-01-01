@@ -57,7 +57,18 @@ async function inBatches<Row>(ids: string[], read: (batch: string[]) => Promise<
  * The real register. Every request carries the token of the visitor, so the
  * access rules of the database decide, whatever this code does.
  */
-export function createSupabaseRepository(client: SupabaseClient, user: Profile | null, visitKey: (page: string) => Promise<string>): Repository {
+export function createSupabaseRepository(client: SupabaseClient, user: Profile | null, visitKey: (page: string) => Promise<string>, notify?: (account: string) => void): Repository {
+	// The comment is already committed. A failed live refresh must not ask the author to post twice.
+	const signalComment = async (message: string) => {
+		if (!notify) return;
+		try {
+			const audience = check(await client.rpc("comment_audience", { comment_id: message })) as string[];
+			for (const id of audience) notify(id);
+		} catch {
+			console.error("Comment notification failed");
+		}
+	};
+
 	const requireUser = (): Profile => {
 		if (!user) throw new DomainError("error.signed_out");
 		return user;
@@ -310,7 +321,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		},
 
 		async news(limit) {
-			return user ? revisionRows.parse(check(await client.rpc("my_news", { max_results: limit }))) : [];
+			return user ? revisionRows.parse(check(await client.rpc("news_feed", { max_results: limit }))) : [];
 		},
 
 		async unreadNews() {
@@ -534,7 +545,9 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			if (parentId && !UUID.test(parentId)) throw new DomainError("error.message.unknown");
 			const args = { item: itemId, lang, body: text };
 			const answer = parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
-			return String(check(answer, "error.item.unknown"));
+			const id = String(check(answer, "error.item.unknown"));
+			if (parentId || text.includes("@")) await signalComment(id);
+			return id;
 		},
 
 		async editMessage(messageId, text, lang) {
@@ -542,6 +555,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			const answer = await client.from("message_texts").update({ body: text, lang })
 				.eq("message_id", messageId).eq("provenance", "original").select("message_id");
 			if (!(check(answer) as unknown[]).length) throw new DomainError("error.message.unknown");
+			if (text.includes("@")) await signalComment(messageId);
 		},
 
 		async unreadBySender() {

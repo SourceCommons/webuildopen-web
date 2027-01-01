@@ -98,7 +98,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	);
 	return (
 		<div className={detail ? "actions-row full" : "actions-row"}>
-			<Share path={item.href} text={t(item.missing ? "share.text.missing" : "share.text.item", { title: item.title })}
+			<Share path={item.href} request={item.missing} text={t(item.missing ? "share.text.missing" : "share.text.item", { title: item.title })}
 				badge={detail && manage && !profile ? { image: `/images/badge/${lang}/${item.id}`, title: item.title } : undefined}
 				open={detail && shell?.flash === "published"} />
 			{!profile && <ReactionForm id={id} next={next} label={label} target="item" value={item.id}>{controls}</ReactionForm>}

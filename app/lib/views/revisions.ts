@@ -5,6 +5,7 @@ import type { Repository } from "../repository/types";
 import { type ItemRef, itemRef } from "./present";
 
 export interface RevisionView {
+	reason?: Revision["reason"];
 	id: string;
 	at: string;
 	kind: RevisionKind;
@@ -34,10 +35,13 @@ export async function revisionViews(
 		if (!item || (revision.otherId && !other)) return [];
 		const profile = profiles.get(revision.by);
 		const page = profile?.itemId ? items.get(profile.itemId) : undefined;
+		const ref = itemRef(lang, item);
+		if (revision.messageId) ref.href += "#message-" + revision.messageId;
 		return {
+			reason: revision.reason,
 			id: revision.id, at: revision.at, kind: revision.kind,
 			author: { verified: !!page?.verified, name: profile?.name ?? t(lang, "author.gone"), href: page ? itemPath(lang, page.slugs[lang]) : null },
-			item: itemRef(lang, item), other: other ? itemRef(lang, other) : null,
+			item: ref, other: other ? itemRef(lang, other) : null,
 			verb: revision.verb ? (`verb.${revision.verb}.out` as const) : null,
 			lang: revision.lang ?? null,
 			changes: FIELDS.flatMap((field) => {

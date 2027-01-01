@@ -137,10 +137,13 @@ export const changeRows = z.array(z.object({ item_id: z.string(), created_at: da
 
 export const revisionRows = z.array(
 	z.object({
+		reason: z.enum(["reply", "mention"]).nullish(), message_id: z.string().nullish(),
 		id: z.number(), item_id: z.string(), author, created_at: date, kind: z.enum(REVISION_KINDS),
 		lang: lang.nullable(), before: fields, after: fields, verb: z.enum(VERBS).nullable(),
 		other_item: z.string().nullable(), origin: z.enum(LINK_ORIGINS).nullable(), url: z.string().nullable(),
 	}).transform((row): Revision => ({
+		...(row.reason && { reason: row.reason }),
+		...(row.message_id && { messageId: row.message_id }),
 		id: String(row.id), itemId: row.item_id, by: row.author, at: row.created_at, kind: row.kind,
 		...(row.lang && { lang: row.lang }),
 		...(row.before && { before: row.before }),

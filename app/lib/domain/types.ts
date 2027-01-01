@@ -158,6 +158,9 @@ export const REVISION_KINDS = [
 export type RevisionKind = (typeof REVISION_KINDS)[number];
 
 export interface Revision {
+	/** Personal context is present only in the recipient's News. */
+	reason?: "reply" | "mention";
+	messageId?: string;
 	id: string;
 	itemId: string;
 	by: string;
