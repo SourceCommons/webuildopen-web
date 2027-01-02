@@ -174,7 +174,8 @@ function Editor({ item, revision, limits, actionData }: {
 				<Field id="ownerHandle" name="ownerHandle" label={t("team.owner_social")} required
 					defaultValue={values?.ownerHandle ?? item.ownerHandle} error={errors.ownerHandle} maxLength={40} />
 			</div>
-			{item.type !== "project" && <div className="field">
+			{item.isMissing && <input type="hidden" name="type" value={item.type} />}
+			{!item.isMissing && item.type !== "project" && <div className="field">
 				<label htmlFor="type">{t("built.type")}</label>
 				<select id="type" name="type" defaultValue={values?.type ?? item.type}>
 					{RESOURCE_TYPES.map(type => <option key={type} value={type}>{t(`type.${type}`)}</option>)}

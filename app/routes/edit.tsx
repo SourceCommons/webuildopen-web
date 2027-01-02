@@ -13,7 +13,7 @@ import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/e
 import { DomainError } from "~/lib/domain/errors";
 import { differingLicense } from "~/lib/domain/licenses";
 import { guessLang } from "~/lib/domain/text";
-import { acceptsImage, isPeople, isResource, isUsable, reusable, type ItemCard, type ItemFields } from "~/lib/domain/types";
+import { acceptsImage, isPeople, isUsable, reusable, type ItemCard, type ItemFields } from "~/lib/domain/types";
 import {
 	address, attempt, checkRate, type FormErrors, joinBoxes, line, paragraphs, parseForm, readIllustratedForm, resourceTypes, typedValues,
 } from "~/lib/http/forms";
@@ -198,13 +198,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	if (form.has("tags") && touched("tags", ids) && ids !== (item.tags ?? []).toSorted().join()) {
 		changes.push({ save: () => repository.setTags(item.id, tags), shown: { tags: ids } });
 	}
-	const chosen = form.has("asksOffers") && isUsable(item) && touched("offers", ticked.toSorted().join()) ? ticked : undefined;
-	// Code or data published on its own becomes a project once it offers something else, or has no address left.
-	const type = isResource(item.type) && (chosen || !url) ? "project" : undefined;
-	const offers = chosen ?? (type && reusable(item));
-	if (type || offers || (form.has("url") && (url !== item.url || license !== item.license))) {
+	const offers = form.has("asksOffers") && isUsable(item) && touched("offers", ticked.toSorted().join()) ? ticked : undefined;
+	if (offers || (form.has("url") && (url !== item.url || license !== item.license))) {
 		changes.push({
-			save: () => repository.editAddress(item.id, { url, license, type, offers }),
+			save: () => repository.editAddress(item.id, { url, license, offers }),
 			shown: { ...(offers && { offers: offers.toSorted().join() }), url: String(form.get("url") ?? ""), license: String(form.get("license") ?? "") },
 		});
 	}

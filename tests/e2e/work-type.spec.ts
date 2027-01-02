@@ -33,3 +33,11 @@ test("a project found elsewhere is published without an owner", async ({ page })
 	await page.getByRole("button", { name: "Publier", exact: true }).click();
 	await expect(page.getByRole("row", { name: /Responsable/ })).toContainText("Personne pour l’instant");
 });
+
+test("the words of a request are saved without asking what the answer will be", async ({ page }) => {
+	await signIn(page, "fr", "Émile", "/fr/registres-anciens-transcrits/modifier");
+	await page.locator("#summary").fill("Lire les registres de sa commune.");
+	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+	await expect(page.locator(".flash")).toContainText("Vos modifications sont enregistrées.");
+	await expect(page.locator(".item-text .lead").first()).toContainText("Lire les registres de sa commune.");
+});

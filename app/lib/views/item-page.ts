@@ -6,7 +6,7 @@ import { repositoryPath } from "../domain/mentions";
 import { fold } from "../domain/text";
 import { allFields } from "../domain/search";
 import { stageOf } from "../domain/stages";
-import { isPeople, isUsable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
+import { isPeople, isUsable, reusable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
 import { type Alternates, bothLangs, itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
 import type { Repository } from "../repository/types";
@@ -162,10 +162,11 @@ export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, 
 		};
 	}
 	const isRepository = item.type === "project" && repositoryPath(item.url ?? "") !== null;
+	const [reused, another] = reusable(item);
 	const type = item.isMissing ? "WebPage" : isRepository ? "SoftwareSourceCode" : ({
 		code: "SoftwareSourceCode", data: "Dataset", person: "Person", organization: "Organization",
 		api: "WebAPI", project: "Project", model: "CreativeWork", standard: "CreativeWork", build: "Project",
-	} as const)[item.type];
+	} as const)[reused && !another ? reused : item.type];
 	const details = {
 		"@type": type, name: fields.title, ...about,
 		description: markdownText(fields.summary || fields.body || "") || undefined,

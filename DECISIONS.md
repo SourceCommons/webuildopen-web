@@ -14,7 +14,7 @@ one sentence: "Let’s build it in common", « Construisons en commun ».
   build: several requests, built together until one day it is done. A project: what already exists, to use or improve.
   The front page says it in three lines, and each list and form repeats its own line under the title.
 - **Code, data, an API or a model is a project that others reuse.** It has the same page, in the same list, which can be
-  filtered by what is reused.
+  filtered by what is reused. The database turns these former types into a project that offers them.
 - **Trust is built in steps**: basic measures, then reviews verified by the domain of an email address, then reviews by
   people recognised in their field.
 

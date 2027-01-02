@@ -649,10 +649,6 @@
 	"writing.license": "the name of the licence",
 	"plain.original": "Original language",
 	"item.open.project": "Visit the site",
-	"item.open.code": "See the code",
-	"item.open.data": "See the data",
-	"item.open.api": "See the API",
-	"item.open.model": "See the model",
 	"item.open.standard": "Read the standard",
 	"need.help": "Comment",
 	"add.details": "Licence and language",
@@ -801,12 +797,15 @@
 	"solution.list": "Suggested solutions",
 	"error.solution": "only a project that is online can answer an open request.",
 	"kind.missing": "Something a project is missing.",
-	"kind.builds": "Several requests, built together.",
+	"kind.builds": "Several requests, answered together.",
 	"kind.projects": "What already exists, to use or improve.",
 	"kind.standards": "Rules that several projects follow to exchange data.",
 	"add.maintain": "I look after this project",
 	"facts.activity": "Activity",
 	"count.stars.one": "{count} star",
 	"count.stars.other": "{count} stars",
-	"count.last_commit": "last commit"
+	"count.last_commit": "last commit",
+	"kind.closed.solved": "solved",
+	"kind.closed.moved": "moved",
+	"kind.closed.stopped": "stopped"
 }

@@ -605,6 +605,7 @@ section + p {
 	gap: 0 36px;
 	margin-top: 16px;
 }
+.filter-row:empty { display: none; }
 .filter-row > .filters { margin-top: 0; font: var(--small); }
 .filter-row .filters ul { gap: 0 16px; }
 .filter-row .filters a { display: inline-block; padding-block: 5px; }
@@ -690,6 +691,7 @@ button:hover,
 }
 @media (max-width: 760px) {
 	button, .button { min-height: var(--touch); }
+	.filter-row .filters a, p.kind > a { display: inline-flex; align-items: center; min-height: var(--touch); }
 }
 /* A gesture that leads somewhere else: small, blue, with a mark in front. */
 .gesture,
@@ -1040,7 +1042,7 @@ main:not(:has(.page-tools > .original[open])) .as-written.of-page {
 .item :is(h2, .section-head) { border-bottom: 1px solid var(--line); }
 .item :is(h2, .section-head h2) { font-size: 22px; letter-spacing: -.02em; }
 .item h2 { margin-top: 40px; }
-.item .section-head h2 { margin: 0; }
+.item .section-head h2 { margin: 0; border: 0; }
 .item-side {
 	grid-row: 1 / 3;
 	grid-column: 2;

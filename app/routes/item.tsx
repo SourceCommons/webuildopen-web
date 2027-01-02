@@ -26,7 +26,7 @@ import { allFields, byVisits } from "~/lib/domain/search";
 import { DomainError } from "~/lib/domain/errors";
 import { mark, withCurrent } from "~/lib/domain/edits";
 import { stageOf } from "~/lib/domain/stages";
-import { acceptsImage, isPeople, isLang, isResource, isUsable, reusable, type ItemFields, type ItemType } from "~/lib/domain/types";
+import { acceptsImage, isPeople, isLang, isResource, isUsable, reusable, type ItemFields } from "~/lib/domain/types";
 import {
 	attempt, checkRate, type FormErrors, line, paragraphs, parseForm, readForm,
 	typedValues, languageChoice, textLanguage,
@@ -780,7 +780,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						<div className="open-row" id={canUse ? "use" : undefined}>
 							{canOpen && <WebLink className={viewer?.toConfirm.length ? "button" : "button primary"} href={canOpen}>
 								{facts.githubOwner && <NetworkIcon site="GitHub" />}
-								{t(facts.repository ? "item.open_repository" : `item.open.${item.type as Exclude<ItemType, "person" | "organization" | "build">}`)}
+								{t(facts.repository ? "item.open_repository" : item.type === "standard" ? "item.open.standard" : "item.open.project")}
 							</WebLink>}
 							{canUse && <ReviewForm here={tabs.page} mine={canUse} limit={limits.message} failed={failed("use")} />}
 							{asksHelp && <a className="gesture" href="#reply"><StageIcon name="talk" size={17} /> {t("item.offer")}</a>}

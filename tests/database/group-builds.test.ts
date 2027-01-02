@@ -206,14 +206,12 @@ describe("the tasks of a request", () => {
 	});
 });
 
-it("says what a project lets others reuse, until it becomes a resource", async () => {
+it("says what a project lets others reuse", async () => {
 	const project = await publish(owner.id, "Carnet", { offers: ["api", "data"], url: "https://example.org/carnet" }, { maintain: true });
 	expect(await card(project)).toMatchObject({ offers: ["api", "data"] });
 	expect(await base.as(passer.id, "update items set offers = '{code}' where id = $1 returning id", [project])).toEqual([]);
 	await expect(base.as(owner.id, "update items set offers = '{person}' where id = $1", [project])).rejects.toThrow(/only_projects_offer/);
-	await expect(publish(owner.id, "Table", { type: "data", offers: ["api"] })).rejects.toThrow(/only_projects_offer/);
-	await base.as(owner.id, "update items set type = 'api' where id = $1", [project]);
-	expect(await card(project)).toMatchObject({ offers: [] });
+	await expect(publish(owner.id, "Table", { type: "standard", offers: ["api"] })).rejects.toThrow(/only_projects_offer/);
 });
 
 it("turns the suggestions once written as messages into links, without telling anyone again", async () => {

@@ -118,7 +118,7 @@ export const ITEMS: SeedItem[] = [
 		},
 	},
 	{
-		id: "tree-reader", type: "code", isMissing: false,
+		id: "tree-reader", type: "project", offers: ["code"], isMissing: false,
 		url: "https://example.org/lecteur-d-arbres", license: null,
 		spaces: ["genealogy"], createdBy: "emile", createdAt: "2026-12-05T09:00:00Z",
 		slugs: { fr: "lecteur-d-arbres", en: "tree-reader" }, lang: "fr",
@@ -129,7 +129,7 @@ export const ITEMS: SeedItem[] = [
 		},
 	},
 	{
-		id: "parish-boundaries", type: "data", isMissing: false,
+		id: "parish-boundaries", type: "project", offers: ["data"], isMissing: false,
 		url: "https://example.org/contours-des-paroisses", license: null,
 		spaces: ["genealogy", "maps"], createdBy: "atelier-nord", createdAt: "2026-12-05T10:00:00Z",
 		slugs: { fr: "contours-des-paroisses", en: "parish-boundaries" }, lang: "fr",
@@ -140,7 +140,7 @@ export const ITEMS: SeedItem[] = [
 		},
 	},
 	{
-		id: "record-reader", type: "model", isMissing: false,
+		id: "record-reader", type: "project", offers: ["model"], isMissing: false,
 		url: "https://example.org/lecteur-d-actes", license: null,
 		spaces: ["genealogy"], createdBy: "ruth", createdAt: "2026-12-05T11:00:00Z",
 		slugs: { fr: "lecteur-d-actes", en: "record-reader" }, lang: "en",

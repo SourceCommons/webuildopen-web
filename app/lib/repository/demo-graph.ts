@@ -198,12 +198,8 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 	state.addresses.forEach((change, index) => {
 		const item = items.get(change.item);
 		if (!item) return;
-		const type = change.type ?? item.type;
-		const updated = { ...item, type, offers: type === "project" ? change.offers ?? item.offers : undefined, url: change.url ?? null, license: change.license ?? null };
+		const updated = { ...item, offers: change.offers ?? item.offers, url: change.url ?? null, license: change.license ?? null };
 		items.set(item.id, updated);
-		if (updated.type !== item.type) revisions.push({
-			id: `t${index + 1}`, itemId: item.id, by: change.by, at: toIso(change.at), kind: "type_edited",
-		});
 		if (updated.url !== item.url || updated.license !== item.license) revisions.push({
 			id: `u${index + 1}`, itemId: item.id, by: change.by, at: toIso(change.at),
 			kind: "address_edited", url: change.url ?? null,

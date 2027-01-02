@@ -4,7 +4,7 @@ import { kindOf, type WritingLang } from "~/lib/domain/types";
 import { Translated } from "./original";
 import { useShell, useTexts } from "./shell";
 import type { Segment } from "~/lib/views/rich-text";
-import { Tags, Verified, RichText } from "./items";
+import { Verified, RichText } from "./items";
 import { KINDS } from "./kinds";
 import { pagePath } from "~/lib/i18n/paths";
 
@@ -65,7 +65,7 @@ function Kind({ item }: { item: ItemRef }) {
 		<p className={`kind tone-${toneOf(item)}`}>
 			{found ? <a href={pagePath(lang, found.key)}><StageIcon name={found.icon} size={19} /> {t(`add.kind.${found.add}`)}</a>
 				: <a href={pagePath(lang, "standards")}>{t("add.kind.standard")}</a>}
-			<Tags {...item} listed />
+			{item.stage === "closed" && <> · {t(!item.outcome ? "stage.closed" : item.missing ? `kind.closed.${item.outcome}` : `outcome.${item.outcome}`)}</>}
 		</p>
 	);
 }

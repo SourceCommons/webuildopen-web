@@ -33,7 +33,7 @@ test("a request goes live, is closed, then opens again", async ({ page }) => {
 	await expect(page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true })).toHaveCount(0);
 	await page.goto("/fr/demandes?state=closed");
 	await page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true }).click();
-	await expect(page.locator(".kind")).toHaveText("Demande transféré");
+	await expect(page.locator(".kind")).toHaveText("Projet · transféré");
 	await page.locator(".tabs").getByText("Historique").click();
 	await page.getByRole("button", { name: "Rouvrir" }).click();
 	await expect(now.locator("h2")).toHaveText("En service");

@@ -51,7 +51,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const contribute = key === "projects" ? items.filter(saysWhere).map((item) => item.id) : [];
 	const helped = items.filter((item) => requests[item.id] || contribute.includes(item.id));
 	const help = key === "projects" && url.searchParams.get("help") === "1";
-	const shown = sorted(help ? helped : type ? items.filter((item) => reusable(item).includes(type)) : items, sort);
+	const shown = sorted((help ? helped : items).filter((item) => !type || reusable(item).includes(type)), sort);
 
 	// People are described by what they look after.
 	const maintained =
@@ -59,7 +59,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const works = await repository.getItems(maintained.map((link) => link.from));
 	const byPerson = Map.groupBy(maintained, (link) => link.to);
 
-	const title = help ? t(lang, "list.help.title") : t(lang, `nav.${key}`) + (state ? ` · ${t(lang, `list.state.${state}`)}` : "") + (type ? ` · ${t(lang, `type.${type}`)}` : "");
+	const title = (help ? t(lang, "list.help.title") : t(lang, `nav.${key}`)) + (state ? ` · ${t(lang, `list.state.${state}`)}` : "") + (type ? ` · ${t(lang, `type.${type}`)}` : "");
 	return {
 		page: pageInfo(lang, {
 			title, headTitle: type || help || state ? undefined : t(lang, `list.${key}.head`),
@@ -92,7 +92,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 	const kind = key === "people" ? null : ADD_KIND[key];
 	const filterLink = (value: ResourceType | null) => (
 		<a
-			href={pagePath(lang, key, query(value, sort, false, state))}
+			href={pagePath(lang, key, query(value, sort, help, state))}
 			aria-current={value === type ? "true" : undefined}
 		>
 			{value ? t(`tag.${value}`) : t("list.all")}
@@ -138,7 +138,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					<ul>
 						{[false, true].map((value) => (
 							<li key={String(value)}>
-								<a href={pagePath(lang, key, query(null, sort, value))} aria-current={value === help ? "true" : undefined}>
+								<a href={pagePath(lang, key, query(type, sort, value))} aria-current={value === help ? "true" : undefined}>
 									{t(value ? "list.help" : "list.help_all")}
 								</a>
 							</li>
