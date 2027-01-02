@@ -89,6 +89,8 @@ describe("links", () => {
 		expect(suggestVerbs(shape("data", true), shape("code", true))).toEqual([]);
 		expect(suggestVerbs(shape("data", true), shape("code"))).toEqual([{ verb: "solves", direction: "in" }]);
 		expect(suggestVerbs(project, shape("code"))[0]).toEqual({ verb: "uses", direction: "out" });
+		expect(suggestVerbs(project, shape("project", false, "other"))[0]).toEqual({ verb: "uses", direction: "out" });
+		expect(suggestVerbs({ ...project, offers: ["data"] }, shape("project", false, "other"))[0]).toEqual({ verb: "uses", direction: "in" });
 		expect(suggestVerbs(shape("code"), shape("standard"))[0]).toEqual({ verb: "follows", direction: "out" });
 		expect(suggestVerbs(shape("data", true), project)[0]).toEqual({ verb: "needs", direction: "in" });
 		expect(suggestVerbs(shape("person"), project)[0]).toEqual({ verb: "maintained_by", direction: "in" });

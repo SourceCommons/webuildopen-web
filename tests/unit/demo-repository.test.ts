@@ -57,9 +57,8 @@ describe("demonstration data", () => {
 			"Anciens noms de lieux datés", "Registres anciens transcrits", "Raccord entre tuiles de relief",
 		]);
 		expect(await titles({ stage: "build" })).toEqual(["Carte commune des paroisses"]);
-		expect(await titles({ types: ["project"] })).toEqual(["Petit Relief", "Vieux papiers", "Racines"]);
-		expect(await titles({ missing: false, types: ["code", "data", "api", "model"] })).toEqual([
-			"Contours des paroisses", "Lecteur d’arbres", "Lecteur d’actes",
+		expect(await titles({ types: ["project"] })).toEqual([
+			"Contours des paroisses", "Lecteur d’arbres", "Lecteur d’actes", "Petit Relief", "Vieux papiers", "Racines",
 		]);
 		expect(await titles({ types: ["standard"] })).toEqual(["GeoJSON", "GEDCOM"]);
 	});

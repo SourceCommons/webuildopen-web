@@ -196,18 +196,18 @@ function TopBar() {
 	);
 }
 
-const MENU = ["missing", "builds", "projects", "resources"] as const;
+const MENU = ["missing", "builds", "projects"] as const;
 
 /** One line on every page. The list that holds the current page stands out too. */
 function Menu() {
 	const shell = useShell();
 	const page = usePageInfo();
 	const { lang, t } = useTexts();
-	// Standards are listed next to resources.
-	const parents = page?.crumbs.map(({ href }) => (href === pagePath(lang, "standards") ? pagePath(lang, "resources") : href));
+	// Standards are listed next to projects.
+	const parents = page?.crumbs.map(({ href }) => (href === pagePath(lang, "standards") ? pagePath(lang, "projects") : href));
 	const current = (href: string) => {
 		if (shell?.path === href) return "page";
-		return parents?.includes(href) || (shell?.path === pagePath(lang, "standards") && href === pagePath(lang, "resources")) ? "true" : undefined;
+		return parents?.includes(href) || (shell?.path === pagePath(lang, "standards") && href === pagePath(lang, "projects")) ? "true" : undefined;
 	};
 	return (
 		<nav className="menu" aria-label={t("nav.label")}>

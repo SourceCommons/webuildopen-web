@@ -1,5 +1,5 @@
 import { t } from "../i18n/messages";
-import { isUsable, type ItemCard, type Lang } from "../domain/types";
+import { isUsable, reusable, type ItemCard, type Lang } from "../domain/types";
 import type { Repository } from "../repository/types";
 import { type ItemRef, itemRef } from "./present";
 
@@ -10,15 +10,15 @@ interface Match {
 	label: string;
 }
 
-/** A project or a resource that can be offered as a solution. */
+/** A project that can be offered as a solution. */
 function asMatch(lang: Lang, item: ItemCard): Match {
 	const { id, title, href } = itemRef(lang, item);
-	return { id, title, href, label: t(lang, `tag.${item.type}`) };
+	return { id, title, href, label: reusable(item).map((type) => t(lang, `tag.${type}`)).join(", ") || t(lang, "tag.project") };
 }
 
 const canSolve = (item: ItemCard) => isUsable(item) && !item.outcome;
 
-/** Published projects and resources, for a typed name. */
+/** Published projects, for a typed name. */
 export async function projectMatches(repository: Repository, lang: Lang, query: string): Promise<Match[]> {
 	if (!query) return [];
 	return (await repository.searchItems(query, true)).filter(canSolve).slice(0, 6).map((item) => asMatch(lang, item));
@@ -32,7 +32,7 @@ export interface Offering {
 	matches: Match[];
 	/** The page picked, still to confirm. */
 	chosen: Match | null;
-	/** The projects and resources that this person looks after. */
+	/** The projects that this person looks after. */
 	own: Match[];
 }
 

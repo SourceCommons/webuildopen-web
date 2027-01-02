@@ -5,11 +5,12 @@ import type { Repository } from "../repository/types";
 import { type ItemRef, itemRef, type ListEntry, listEntry } from "./present";
 
 /** What a person may add. */
-export const ADD_KINDS = ["project", "resource", "standard", "missing", "build"] as const;
+export const ADD_KINDS = ["missing", "build", "project", "standard"] as const;
 export type AddKind = (typeof ADD_KINDS)[number];
 
 export function parseKind(value: unknown): AddKind | null {
-	return ADD_KINDS.find((kind) => kind === value) ?? null;
+	// Older links and messages still ask for a resource: it is a project that others reuse.
+	return ADD_KINDS.find((kind) => kind === (value === "resource" ? "project" : value)) ?? null;
 }
 
 export interface LookAlikes {
@@ -33,7 +34,7 @@ export async function findLookAlikes(
 		const projects = await close(["project", "standard", ...RESOURCE_TYPES]);
 		return { candidates: [], projects: projects.map((item) => itemRef(lang, item)) };
 	}
-	const types = kind === "standard" || kind === "build" ? [kind] : RESOURCE_TYPES;
+	const types = kind === "standard" || kind === "build" ? [kind] : ["project" as const, ...RESOURCE_TYPES];
 	const candidates = await close(types);
 	return { candidates: candidates.map((item) => listEntry(lang, item)), projects: [] };
 }

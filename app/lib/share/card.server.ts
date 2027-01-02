@@ -2,7 +2,7 @@ import { initWasm, Resvg } from "@resvg/resvg-wasm";
 import wasm from "@resvg/resvg-wasm/index_bg.wasm";
 import mark from "../../../public/mark.svg?raw";
 import { drawingSvg } from "../domain/drawings";
-import type { ItemType, Lang } from "../domain/types";
+import type { kindOf, Lang } from "../domain/types";
 import { t } from "../i18n/messages";
 import bold from "./bricolage.ttf?inline";
 import medium from "./bricolage-medium.ttf?inline";
@@ -13,10 +13,9 @@ const family = "Bricolage Grotesque 96pt ExtraBold";
 const fontBuffers = [bold, medium].map(font => Uint8Array.from(atob(font.split(",")[1]!), c => c.charCodeAt(0)));
 
 const colours = {
-	project: "#689bff", code: "#48df96", data: "#ff89be", api: "#45d9ed", model: "#bc99ff",
-	standard: "#bac5d2", missing: "#b94646", build: "#f2a33a", closed: "#c9ced3", person: "#ff9075", organization: "#aadaff",
+	project: "#689bff", standard: "#bac5d2", missing: "#b94646", build: "#f2a33a", closed: "#c9ced3", person: "#ff9075", organization: "#aadaff",
 	topic: "#bcd4e6", site: "#ffcd00",
-} satisfies Record<ItemType | "missing" | "build" | "closed" | "topic" | "site", string>;
+} satisfies Record<ReturnType<typeof kindOf> | "closed" | "topic" | "site", string>;
 
 type Picture = { portrait: string } | { drawing: number } | { screenshot: string };
 interface Card {

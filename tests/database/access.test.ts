@@ -4,7 +4,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { RESERVED_SLUGS } from "~/lib/i18n/paths";
 import { RESERVED_SPACES } from "~/lib/domain/spaces";
 import { slugify } from "~/lib/domain/text";
-import { ITEM_TYPES, type ItemType, VERBS, WRITING_LANGS } from "~/lib/domain/types";
+import { isResource, ITEM_TYPES, type ItemType, VERBS, WRITING_LANGS } from "~/lib/domain/types";
 import { verbAllowed } from "~/lib/domain/links";
 import { newItem, openDatabase, type Visitor } from "./database";
 
@@ -109,9 +109,8 @@ describe("the schema", () => {
 	});
 
 	it("allows exactly the links that the site allows", async () => {
-		const kinds = ITEM_TYPES.flatMap((type) => [
-			{ type, isMissing: false }, ...(["code", "data", "api", "model"].includes(type) ? [{ type, isMissing: true }] : []),
-		]);
+		// What exists and can be reused is a project: only requests keep these types.
+		const kinds = ITEM_TYPES.map((type) => ({ type, isMissing: isResource(type) }));
 		await base.db.exec("alter table links disable trigger slow_down; alter table revisions disable trigger slow_down;");
 		const ids = new Map<string, string>();
 		for (const side of ["from", "to"]) {

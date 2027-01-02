@@ -66,15 +66,15 @@ it("keeps empty communities accessible for deletion", async () => {
 it("only lets superadmins assign published projects still without communities", async () => {
 	const project = await publish(other, "Survey", ["Geography"]);
 	const linked = await publish(creator, "Terrain", ["Geography", "Hiking"]);
-	const resource = await publish(other, "Heights", ["Geography"], { type: "data", url: "https://example.org/heights" });
-	const inbox = (who: string) => base.as(who, "select id from unassigned_projects where id = any($1)", [[project, linked, resource]]);
+	const request = await publish(other, "Heights", ["Geography"], { type: "data", isMissing: true });
+	const inbox = (who: string) => base.as(who, "select id from unassigned_projects where id = any($1)", [[project, linked, request]]);
 	await expect(remove(other, "geography")).rejects.toThrow("error.space.delete");
 	await remove(admin, "geography");
 	expect(await inbox(admin)).toEqual([{ id: project }]);
 	expect(await inbox(creator)).toEqual([]);
 	await expect(assign(null, project, ["Hiking"])).rejects.toThrow(/permission denied/);
 	await expect(assign(creator, project, ["Hiking"])).rejects.toThrow("error.edit.not_yours");
-	await expect(assign(admin, resource, ["Hiking"])).rejects.toThrow("error.project.assigned");
+	await expect(assign(admin, request, ["Hiking"])).rejects.toThrow("error.project.assigned");
 	await expect(assign(admin, project, [])).rejects.toThrow("error.spaces.required");
 	await expect(assign(admin, project, ["Admin"])).rejects.toThrow("error.spaces.name");
 	await assign(admin, project, ["Hiking", "New trails"]);

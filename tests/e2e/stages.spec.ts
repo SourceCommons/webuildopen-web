@@ -12,7 +12,6 @@ test("a request goes live, is closed, then opens again", async ({ page }) => {
 	await expect(page.locator(".journey > .next").last().locator(".endings li")).toHaveCount(3);
 	await page.locator("summary", { hasText: "Mettre en service" }).click();
 	await page.getByLabel("Adresse du résultat").fill("https://example.org/lieux");
-	await page.getByLabel("Type").selectOption("data");
 	await page.getByRole("button", { name: "Mettre en service" }).click();
 	await page.goto("/fr/demandes?state=live");
 	await expect(page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true })).toBeVisible();
@@ -30,11 +29,11 @@ test("a request goes live, is closed, then opens again", async ({ page }) => {
 	expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);
 
 	// It leaves the lists and keeps its address.
-	await page.goto("/fr/ressources");
+	await page.goto("/fr/projets");
 	await expect(page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true })).toHaveCount(0);
 	await page.goto("/fr/demandes?state=closed");
 	await page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true }).click();
-	await expect(page.locator("h1")).toContainText("transféré");
+	await expect(page.locator(".kind")).toHaveText("Projet · transféré");
 	await page.locator(".tabs").getByText("Historique").click();
 	await page.getByRole("button", { name: "Rouvrir" }).click();
 	await expect(now.locator("h2")).toHaveText("En service");
@@ -50,8 +49,7 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await page.locator(".publish-row .primary").click();
 	await expect(page.getByRole("status").first()).toContainText("Le chantier est ouvert.");
 	await expect(page.locator(".goal").first()).toContainText("Un registre se lit en entier.");
-	await expect(page.locator("h1 .build-label")).toHaveText("Chantier");
-	await expect(page.locator("h1 .tag-build")).toHaveText("Ouvert");
+	await expect(page.locator(".kind")).toHaveText("Chantier");
 	const build = page.url();
 	const sections = page.locator(".build-sections > li");
 	await expect(sections).toHaveCount(1);
@@ -75,7 +73,7 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await first.getByRole("button", { name: "Enregistrer" }).click();
 	await expect(first.locator(".goal")).toContainText("Chaque page est relue deux fois.");
 
-	// A resource is linked to the section.
+	// A project is linked to the section.
 	await first.getByText("Proposer une solution").click();
 	await first.getByRole("combobox").fill("Lecteur d’actes");
 	await first.getByRole("option").first().click();
@@ -90,7 +88,6 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await page.getByRole("link", { name: "Publier une demande" }).click();
 	await page.fill("#title", "Liste des abréviations");
 	await page.fill("#summary", "Pour comprendre les actes.");
-	await page.locator("#type").selectOption("data");
 	await page.locator(".publish-row .primary").click();
 	await expect(sections).toHaveCount(2);
 	expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);

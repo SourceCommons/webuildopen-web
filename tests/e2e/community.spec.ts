@@ -2,14 +2,14 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
-test("saying one uses a resource, then reviewing it with a verified domain", async ({ page }) => {
+test("saying one uses a project, then reviewing it with a verified domain", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 500 });
 	await page.goto("/fr/lecteur-d-arbres");
 	const reviews = page.getByRole("region", { name: "Avis" });
 	// The button stands next to the one that opens the code. The form opens below both.
 	const use = page.locator("#use");
 	await expect(page.locator(".proof")).toHaveText("Utilisé par 2 projets");
-	await use.getByText("J’utilise cette ressource").click();
+	await use.getByText("J’utilise ce projet").click();
 	await use.getByLabel("Votre avis").fill("Mon premier avis");
 	await use.getByRole("button", { name: "Publier" }).click();
 	await expect(page).toHaveURL(/connexion\?next=/);
@@ -24,7 +24,7 @@ test("saying one uses a resource, then reviewing it with a verified domain", asy
 	await expect(use.getByRole("checkbox")).not.toBeChecked();
 	await use.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".proof")).toHaveText("Utilisé par 2 projets et 1 personne");
-	await expect(page.getByText("J’utilise cette ressource")).toHaveCount(0);
+	await expect(page.getByText("J’utilise ce projet")).toHaveCount(0);
 	await expect(reviews).toContainText("Utilisé par Ruth");
 	await expect(reviews).not.toContainText("(courriel vérifié");
 
@@ -54,7 +54,7 @@ test("saying one uses a resource, then reviewing it with a verified domain", asy
 	await page.goto("/fr/lecteur-d-arbres");
 	await reviews.getByText("supprimer", { exact: true }).click();
 	await reviews.getByRole("button", { name: "Supprimer mon avis" }).click();
-	await expect(reviews).toContainText("Aucun avis pour l’instant.");
+	await expect(reviews).toHaveCount(0);
 });
 
 test("the people who look after a page do not review it", async ({ page }) => {

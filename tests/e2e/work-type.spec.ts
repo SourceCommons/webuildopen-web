@@ -1,26 +1,43 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
-test("switch a project to a resource and back without changing the page", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=project");
+test("data published on its own is a project, which can offer something else later", async ({ page }) => {
+	// A link written before the three kinds still prepares the right form.
+	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=resource&type=data");
+	await expect(page.getByLabel("Données", { exact: true })).toBeChecked();
 	await page.locator("#title").fill("Herbier");
 	await page.locator("#summary").fill("Identifier les espèces avec @racines");
-	await page.getByRole("button", { name: "Publier", exact: true }).click();
-	await expect(page.locator("h1")).toContainText("Herbier");
-	const edit = async (type: string) => {
-		await page.goto("/fr/herbier/modifier");
-		await page.getByLabel("Type de fiche").selectOption(type);
-		await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	};
-	await edit("data");
-	await expect(page.locator("#url-error")).toContainText("ajoutez une adresse");
 	await page.locator("#url").fill("https://example.org/herbier");
+	await page.getByRole("button", { name: "Publier", exact: true }).click();
+	await expect(page.locator(".kind")).toHaveText("Projet");
+	await expect(page.getByRole("row", { name: /À réutiliser/ })).toContainText("Données");
+});
+
+test("code published on its own can later offer something else", async ({ page }) => {
+	await signIn(page, "fr", "Émile", "/fr/lecteur-d-arbres/modifier");
+	await expect(page.getByRole("checkbox", { name: "Code", exact: true })).toBeChecked();
+	await page.getByRole("checkbox", { name: "API", exact: true }).check();
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	await expect(page.locator("h1 .tag")).toHaveText("données");
-	await expect(page.getByRole("link", { name: "@Racines" })).toBeVisible();
-	await edit("project");
-	await expect(page.locator("h1 .tag")).toHaveText("projet");
-	await expect(page.locator(".facts")).toContainText("example.org/herbier");
-	await page.goto("/fr/herbier/historique");
-	await expect(page.getByText(/a changé le type/)).toHaveCount(2);
+	await expect(page.getByRole("row", { name: /À réutiliser/ })).toContainText("Code, API");
+	await page.goto("/fr/projets?type=api");
+	await expect(page.getByRole("link", { name: "Lecteur d’arbres", exact: true })).toBeVisible();
+});
+
+test("a project found elsewhere is published without an owner", async ({ page }) => {
+	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=project");
+	const mine = page.getByLabel("Je m’occupe de ce projet");
+	await expect(mine).toBeChecked();
+	await mine.uncheck();
+	await page.locator("#title").fill("Atlas des marées");
+	await page.locator("#summary").fill("Les horaires des marées, port par port.");
+	await page.getByRole("button", { name: "Publier", exact: true }).click();
+	await expect(page.getByRole("row", { name: /Responsable/ })).toContainText("Personne pour l’instant");
+});
+
+test("the words of a request are saved without asking what the answer will be", async ({ page }) => {
+	await signIn(page, "fr", "Émile", "/fr/registres-anciens-transcrits/modifier");
+	await page.locator("#summary").fill("Lire les registres de sa commune.");
+	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+	await expect(page.locator(".flash")).toContainText("Vos modifications sont enregistrées.");
+	await expect(page.locator(".item-text .lead").first()).toContainText("Lire les registres de sa commune.");
 });

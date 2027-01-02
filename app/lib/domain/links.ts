@@ -1,7 +1,7 @@
 import { DomainError } from "./errors";
-import { isPeople, isResource, type Item, type ItemType, type Verb } from "./types";
+import { isPeople, type Item, type ItemType, reusable, type Verb } from "./types";
 
-type Shape = Pick<Item, "id" | "type" | "isMissing" | "outcome">;
+type Shape = Pick<Item, "id" | "type" | "isMissing" | "outcome" | "offers">;
 
 const WORKS: readonly ItemType[] = ["project", "code", "data", "api", "model"];
 
@@ -55,8 +55,7 @@ function likelihood(from: Shape, to: Shape): Verb[] {
 	if (to.isMissing) return ["needs", "part_of"];
 	if (to.type === "standard") return ["follows", "derived_from", "part_of"];
 	if (isPeople(to.type)) return from.type === "person" ? ["part_of"] : ["maintained_by"];
-	if (isResource(to.type)) return ["uses", "derived_from", "part_of"];
-	return ["part_of", "uses", "derived_from"];
+	return ["uses", "derived_from", "part_of"];
 }
 
 /** Every verb that makes sense between two items, the best guess first. */
@@ -75,8 +74,8 @@ export function suggestVerbs(here: Shape, other: Shape): VerbChoice[] {
 	const incoming = likelihood(other, here)
 		.filter((verb) => verbAllowed(other, verb, here))
 		.map((verb): VerbChoice => ({ verb, direction: "in" }));
-	// A project declares what it uses: on a resource page, "used by" comes first.
-	const declared = here.type === "project" ? [] : incoming.filter(({ verb }) => needsMaintainer(verb));
+	// A project declares what it uses. On the page of something that others reuse, "used by" comes first.
+	const declared = here.type === "project" && !reusable(here).length ? [] : incoming.filter(({ verb }) => needsMaintainer(verb));
 	return [...declared, ...out, ...incoming.filter((choice) => !declared.includes(choice))];
 }
 

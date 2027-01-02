@@ -46,12 +46,12 @@ describe("sharing an item", () => {
 	});
 
 	it("escapes contributions, translates the label and action, and changes the frame", async () => {
-		const card = { lang: "fr", kind: "data", title: "A & B", description: "<tag> [[Arbres]]" } as const;
+		const card = { lang: "fr", kind: "project", title: "A & B", description: "<tag> [[Arbres]]" } as const;
 		const fr = cardSvg(card);
 		const en = cardSvg({ ...card, lang: "en", kind: "missing" });
 		expect(fr).toContain("A &amp; B");
 		expect(fr).toContain("&lt;tag&gt; Arbres");
-		expect(fr).toContain("DONNÉES");
+		expect(fr).toContain("PROJET");
 		expect(fr).toContain("En savoir plus");
 		expect(en).toContain('width="1200" height="630" fill="#b94646"');
 		expect(en).toContain('fill="white">REQUEST</text>');

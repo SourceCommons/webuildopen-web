@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Rich, useTexts, WebLink } from "~/components/shell";
+import { Kinds } from "~/components/kinds";
 import { JourneyGuide } from "~/components/journey";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
@@ -41,15 +42,9 @@ function Answer({ name, children }: { name: "tools" | "open" | "osi" | "reviews"
 
 export default function About() {
 	const { lang, t } = useTexts();
-	const gestures = [
-		{ key: "project", href: pagePath(lang, "add") },
-		{ key: "missing", href: pagePath(lang, "add", { kind: "missing" }) },
-		{ key: "resource", href: pagePath(lang, "add", { kind: "resource" }) },
-	] as const;
 	const legend = [
 		{ key: "existing", href: pagePath(lang, "projects"), className: undefined },
 		{ key: "missing", href: pagePath(lang, "missing"), className: "missing" },
-		{ key: "build", href: pagePath(lang, "builds"), className: "build" },
 	] as const;
 	return (
 		<>
@@ -57,9 +52,7 @@ export default function About() {
 			<p className="lead">{t("about.why")}</p>
 			<p className="lead">{t("about.what")}</p>
 			<p className="lead">{t("about.special")}</p>
-			<ul className="gestures">
-				{gestures.map(({ key, href }) => <li key={key}><a href={href}>{t(`about.do.${key}`)}</a></li>)}
-			</ul>
+			<Kinds />
 			<section>
 				<h2>{t("about.start_title")}</h2>
 				<ol className="list">

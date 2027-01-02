@@ -853,27 +853,20 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			await save({ ...session.demo, ticks: { ...ticks, [itemId]: { ...ticks?.[itemId], [place]: done } } });
 		},
 
-		async editAddress(itemId, { url, license, type, offers }) {
+		async editAddress(itemId, { url, license, offers }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
 			if (!manages(graph, itemId)) throw new DomainError("error.edit.not_yours");
-			if (type && type !== item.type) {
-				if (!isUsable(item)) throw new DomainError("error.type");
-				if (type !== "project" && !url) throw new DomainError("error.edit.resource_url");
-				if (type !== "project" && graph.links.some(link => link.from === itemId && link.verb === "needs")) {
-					throw new DomainError("error.edit.needs");
-				}
-			}
 			const sameOffers = !offers || offers.toSorted().join() === (item.offers ?? []).toSorted().join();
-			if (sameOffers && (!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
+			if (sameOffers && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
 			const state = session.demo;
 			checkEditCount(state);
 			await save({
 				...state,
 				addresses: [
 					...state.addresses,
-					{ item: itemId, type, offers, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
+					{ item: itemId, offers, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
 				],
 			});
 		},

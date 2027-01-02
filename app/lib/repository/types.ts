@@ -201,9 +201,9 @@ export interface Repository {
 		save(item: string, previous: string | null, image: ArrayBuffer | null): Promise<void>;
 	};
 	editText(itemId: string, lang: Lang, fields: Partial<ItemFields>): Promise<ItemCard>;
-	/** Changes the type, what a project offers, the external address and the licence together. Only for its maintainers. */
+	/** Changes what a project offers, the external address and the licence together. Only for its maintainers. */
 	editAddress(itemId: string, address: {
-		url: string | null; license: string | null; type?: ResourceType | "project"; offers?: ResourceType[];
+		url: string | null; license: string | null; offers?: ResourceType[];
 	}): Promise<void>;
 	/** Ticks one line of "left to do", in every language. The label is the one shown to the person. */
 	checkTask(itemId: string, task: Task): Promise<void>;

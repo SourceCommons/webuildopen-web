@@ -41,7 +41,7 @@ export default function Search({ loaderData }: Route.ComponentProps) {
 	return (
 		<>
 			<h1>{page.title}</h1>
-			{!query && <p><a href={pagePath(lang, "resources")}>{t("search.browse")}</a></p>}
+			{!query && <p><a href={pagePath(lang, "projects")}>{t("search.browse")}</a></p>}
 			{tags.length > 0 && <section>
 				<h2>{t(tags.length === 1 ? "facts.topic" : "facts.topics")}</h2>
 				<TopicLabels topics={tags} />
@@ -74,7 +74,7 @@ export default function Search({ loaderData }: Route.ComponentProps) {
 							</>
 						)}
 					</p>
-					<p><a href={pagePath(lang, "resources")}>{t("search.browse")}</a></p>
+					<p><a href={pagePath(lang, "projects")}>{t("search.browse")}</a></p>
 				</>
 			)}
 		</>

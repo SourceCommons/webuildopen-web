@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ITEM_TYPES } from "~/lib/domain/types";
+import { ITEM_TYPES, isResource } from "~/lib/domain/types";
 import { contrast } from "./contrast";
 
 const css = readFileSync(join(import.meta.dirname, "../../app/styles.css"), "utf8");
@@ -28,7 +28,7 @@ describe("the colour of tags", () => {
 		expect(contrast(text, "#ffffff")).toBeGreaterThan(6);
 	});
 
-	it.each(ITEM_TYPES)("%s has its own, readable filled or outlined", (name) => {
+	it.each(ITEM_TYPES.filter(type => !isResource(type)))("%s has its own, readable on the tag and on white", (name) => {
 		const { text, tint } = tone(name);
 		if (!text || !tint) throw new Error(`No colour for ${name}`);
 		expect(contrast(text, tint)).toBeGreaterThan(6);

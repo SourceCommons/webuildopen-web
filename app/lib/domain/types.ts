@@ -217,9 +217,16 @@ export function isResource(type: ItemType): type is ResourceType {
 	return (RESOURCE_TYPES as readonly string[]).includes(type);
 }
 
-/** What someone can take and reuse: a resource, or a project that offers a part of itself. */
-export function isReusable({ type, isMissing, offers }: Pick<Item, "type" | "isMissing" | "offers">): boolean {
-	return !isMissing && (isResource(type) || !!offers?.length);
+/** What others can reuse of a project: some are only that, others offer a part of themselves. */
+export function reusable({ type, isMissing, offers = [] }: Pick<Item, "type" | "isMissing" | "offers">): ResourceType[] {
+	if (isMissing) return [];
+	return RESOURCE_TYPES.filter((one) => one === type || offers.includes(one));
+}
+
+/** The kind of page that people see. Code or data on its own is a project like the others. */
+export function kindOf({ type, isMissing }: Pick<Item, "type" | "isMissing">): "missing" | Exclude<ItemType, ResourceType> {
+	if (isMissing) return "missing";
+	return isResource(type) ? "project" : type;
 }
 
 /** People can only say they use what already exists. */

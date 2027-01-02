@@ -4,6 +4,7 @@ import type { ItemActionResult } from "~/routes/item";
 import { type MessageView, MessageItem } from "./discussion";
 import { DiscardDraft, ErrorText, Field, LanguageField } from "./forms";
 import { Verified } from "./items";
+import { StageIcon } from "./stage-icon";
 import { CsrfField, Rich, useLang, useTexts } from "./shell";
 
 export interface ReviewsData {
@@ -33,15 +34,15 @@ function Gesture({ intent, here, fields, children }: { intent: string; here: str
 }
 
 /** Next to the button that opens the project, then under the reviews once the use is said. */
-export function ReviewForm({ here, mine, kind, limit, failed }: {
-	here: string; mine: NonNullable<ReviewsData["mine"]>; kind: "project" | "resource"; limit: number; failed?: ItemActionResult;
+export function ReviewForm({ here, mine, limit, failed }: {
+	here: string; mine: NonNullable<ReviewsData["mine"]>; limit: number; failed?: ItemActionResult;
 }) {
 	const { t } = useTexts();
 	const lang = useLang();
 	const values = failed?.values;
 	return (
 		<details id={mine.declared ? "use" : undefined} className={mine.declared ? "more" : "use"} open={Boolean(failed)}>
-			<summary className={mine.declared ? undefined : "button"}>{t(mine.declared ? "review.add" : `review.use.${kind}`)}</summary>
+			<summary className={mine.declared ? undefined : "gesture"}>{!mine.declared && <StageIcon name="use" size={17} />} {t(mine.declared ? "review.add" : "review.use.project")}</summary>
 			<form method="post" action={`${here}#use`} data-discard={t("add.discard")} data-write="use" className="stack">
 				<CsrfField />
 				<input type="hidden" name="intent" value="use" />
@@ -71,10 +72,9 @@ export function ReviewForm({ here, mine, kind, limit, failed }: {
 }
 
 /** Who uses this, and what they say of it. */
-export function Reviews({ data, here, kind, limit, signedIn, failed, revision, error }: {
+export function Reviews({ data, here, limit, signedIn, failed, revision, error }: {
 	data: ReviewsData;
 	here: string;
-	kind: "project" | "resource";
 	limit: number;
 	signedIn: boolean;
 	failed?: ItemActionResult;
@@ -93,6 +93,7 @@ export function Reviews({ data, here, kind, limit, signedIn, failed, revision, e
 			</span>
 		);
 	});
+	if (!reviews.length && !users.length && !mine?.declared && !error) return null;
 	return (
 		<section aria-labelledby="reviews" className="reviews">
 			<h2 id="reviews">{t("review.title")}</h2>
@@ -105,8 +106,7 @@ export function Reviews({ data, here, kind, limit, signedIn, failed, revision, e
 				</ol>
 			)}
 			{users.length > 0 && <p><Rich k={reviews.length > 0 ? "review.users_too" : "review.users"} people={names} /></p>}
-			{reviews.length === 0 && users.length === 0 && <p>{t("review.empty")}</p>}
-			{mine?.declared && !mine.reviewed && <ReviewForm here={here} mine={mine} kind={kind} limit={limit} failed={failed} />}
+			{mine?.declared && !mine.reviewed && <ReviewForm here={here} mine={mine} limit={limit} failed={failed} />}
 			{mine?.declared && (
 				<div className="row meta">
 					{mine.domain && (
