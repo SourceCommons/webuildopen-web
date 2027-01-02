@@ -34,7 +34,7 @@
 				"text": [
 					"Le service de connexion choisi nous transmet votre identifiant, votre nom, votre nom d’utilisateur, votre adresse courriel et l’adresse de votre photo.",
 					"Si vous utilisez GitHub, le site conserve aussi la liste de vos dépôts publics pour vous les proposer lors de l’ajout d’un projet. Seul votre compte donne accès à cette liste sur le site.",
-					"Les brouillons envoyés par des agents et leurs notes restent privés. Le compte destinataire peut les modifier ou les supprimer. Seule la fiche validée devient publique. Les brouillons et les notes sont effacés lors de la publication ou de la suppression du compte.",
+					"Les brouillons envoyés par des agents et leurs notes restent privés. Le compte destinataire peut les modifier ou les supprimer. Seule la fiche validée devient publique. Les brouillons et les notes sont effacés lors de la publication ou de la suppression du compte. Si un brouillon est refusé, son titre, son adresse, son résumé et le motif du refus restent privés et sont conservés jusqu’à la suppression du compte destinataire.",
 					"Le site enregistre la date de connexion pour maintenir votre session d’une page à l’autre. Il peut aussi noter une adresse IP et un navigateur."
 				]
 			},
@@ -83,7 +83,7 @@
 			{
 				"title": "Combien de temps sont-elles conservées ?",
 				"text": [
-					"Votre compte et vos publications restent tant que vous ne demandez pas leur suppression.",
+					"Votre compte et vos publications restent jusqu’à ce que vous les supprimiez.",
 					"Quand un compte est supprimé, son profil, sa discussion, sa photo et ses données de connexion le sont aussi. Tous ses échanges privés et leurs traductions sont effacés pour les deux personnes. Ses autres pages et ses messages publics sur d’autres pages restent en ligne sans son nom. Vous pouvez demander à les faire supprimer aussi."
 				]
 			},
@@ -117,7 +117,7 @@
 				"title": "Votre compte",
 				"text": [
 					"Vous êtes responsable de ce qui est publié avec votre compte. Ne vous faites pas passer pour une autre personne ou une organisation.",
-					"Vous pouvez demander la suppression de votre compte en écrivant à {email}."
+					"Vous pouvez supprimer votre compte depuis la page « Mon compte », ou nous le demander en écrivant à {email}."
 				]
 			},
 			{
