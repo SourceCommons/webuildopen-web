@@ -8,6 +8,7 @@ declare
 	second_account uuid;
 	project uuid;
 	request uuid;
+	build uuid;
 	message uuid;
 	direct_id uuid;
 	step record;
@@ -27,7 +28,8 @@ begin
 		perform set_config('request.jwt.claims', json_build_object('sub', first_account, 'role', 'authenticated')::text, true);
 		set local role authenticated;
 		project := public.publish('{"item": {"type": "project", "isMissing": false, "lang": "en", "title": "Access check", "summary": "Will be undone.", "communities": []}, "maintain": true}');
-		request := public.publish('{"item": {"type": "data", "isMissing": true, "lang": "en", "title": "Access check request", "summary": "Will be undone.", "communities": ["Access check"]}, "maintain": false}');
+		request := public.publish('{"item": {"type": "data", "isMissing": true, "lang": "en", "title": "Access check request", "summary": "Will be undone.", "todo": "Find", "communities": ["Access check"]}, "maintain": false}');
+		build := public.publish(jsonb_build_object('item', '{"type": "build", "isMissing": false, "lang": "en", "title": "Access check build", "summary": "Will be undone.", "goal": "Done.", "spaces": []}'::jsonb, 'maintain', true, 'sections', jsonb_build_array(request)));
 		message := public.add_message(project, 'en', 'Will be undone.');
 		insert into public.direct_messages(recipient, lang, body) values (second_account, 'en', 'Will be undone.') returning id into direct_id;
 		reset role;
@@ -82,6 +84,15 @@ begin
 				('second',   'cannot close the request of someone else', 'select public.move_stage($6, ''closed'', ''solved'', null)', 'refused'),
 				('second',   'cannot open a group build they have no part in', 'select public.open_build($6, ''en'', ''Done.'')', 'refused'),
 				('second',   'cannot write the stage of a page', 'update public.items set stage = ''build'' where id = $6', 'refused'),
+				('second',   'cannot edit a section without being on the team', 'update public.item_texts set summary = ''x'' where item_id = $6 and lang = ''en''', '0'),
+				('second',   'cannot tick a task without being on the team', 'select public.check_task($6, 1, ''Find'', true)', 'refused'),
+				('visitor',  'cannot tick a task', 'select public.check_task($6, 1, ''Find'', true)', 'refused'),
+				('second',   'cannot take a request out of a group build', 'delete from public.links where from_item = $6 and to_item = $7', '0'),
+				('second',   'cannot add a request to the group build of someone else', 'insert into public.links (from_item, verb, to_item, author) select id, ''part_of'', $7, $3 from public.items where is_missing and id <> $6 limit 1', 'refused'),
+				('first',    'ticks a task', 'select public.check_task($6, 1, ''Find'', true)', '1'),
+				('visitor',  'cannot offer a solution', 'insert into public.links (from_item, verb, to_item) values ($1, ''solves'', $6)', 'refused'),
+				('second',   'offers a solution', 'insert into public.links (from_item, verb, to_item, author) values ($1, ''solves'', $6, $3)', '1'),
+				('first',    'takes a solution out of their request', 'delete from public.links where from_item = $1 and verb = ''solves'' and to_item = $6', '1'),
 				('first',    'closes their request', 'select public.move_stage($6, ''closed'', ''solved'', null)', '1'),
 				('first',    'opens it again', 'select public.move_stage($6, ''open'', null, null)', '1'),
 				('second',   'cannot write the sentence of a community directly', 'update public.community_texts set summary = ''x'' where community_id = ''access-check''', 'refused'),
@@ -125,7 +136,7 @@ begin
 					)::text, true);
 					set local role authenticated;
 				end if;
-				execute step.statement using project, first_account, second_account, message, direct_id, request;
+				execute step.statement using project, first_account, second_account, message, direct_id, request, build;
 				get diagnostics touched = row_count;
 				outcome := touched::text;
 			exception when others then
