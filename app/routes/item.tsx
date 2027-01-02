@@ -182,7 +182,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	// The group build of a request, and the ones it could join.
 	const partOf = item.buildId ? (await repository.getItems([item.buildId])).get(item.buildId) : undefined;
 	const canMove = isOpenRequest && !partOf && !!tabs.edit;
-	const [offers, parts, toGather, openBuilds, helped, experts, held] = await Promise.all([
+	const [offers, parts, toGather, openBuilds, helped, experts, held,survey] = await Promise.all([
 		isOpenRequest || (isBuild && stage !== "closed") ? offering(repository, lang, paramsForReply, { already: item.solutions ?? [], maintained, max: limits.query })
 			: ({ query: "", matches: [], chosen: null, own: [] } satisfies Offering),
 		isBuild ? buildSections(repository, lang, item, links, user) : null,
@@ -192,6 +192,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		isBuild ? repository.experts.read(item.id, "public").then(page=>
 			translateExpertPage(expertEngine,page,lang,item.text.lang==="fr" ? "fr" : "en","cards")) : null,
 		isOpenRequest ? repository.heldProjects(item.id) : [],
+		item.isMissing && !isBuild ? repository.surveys.read(item.id,"status") : null,
 	]);
 	const solutions = parts ? [] : solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id);
 	const partLink = links.find((link) => link.verb === "part_of" && link.from === item.id && link.to === partOf?.id);
@@ -226,7 +227,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		solutions, held: held.map(one => ({id:one.id,title:one.title})),
 		/** The group build of a request. The link is there for the people who can take the request out. */
 		partOf: partOf ? { ref: itemRef(lang, partOf), link: !partOf.outcome && partLink && (leads || item.canArrange) ? partLink.id : null } : null,
-		experts, sections: parts?.sections ?? null, canArrange: arranges,
+		experts,survey, sections: parts?.sections ?? null, canArrange: arranges,
 		toGather: toGather.map((one) => itemRef(lang, one)),
 		canTick: isOpenRequest && !!user && !!tabs.edit,
 		imageVersion,
@@ -842,6 +843,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							{issues && <WebLink className="gesture" href={issues}><StageIcon name="tasks" size={17} /> {t("item.issues")}</WebLink>}
 						</div>
 					)}
+					{loaderData.survey && <SurveyLinks survey={loaderData.survey} here={tabs.page} closed={item.stage==="closed"}/>}
 					{item.stage === "request" && <RequestActions request={item.id} here={tabs.page} viewer={viewer} offering={loaderData.offering}
 						offerError={failed("solve")?.errors.form} count={facts.neededCount} error={failed("need")?.errors.project}
 						removal={failed("unlink")?.values.place ? failed("unlink")?.errors.form : undefined} joinError={failed("join_build")?.errors.form} />}
@@ -950,4 +952,17 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 			</div>
 		</>
 	);
+}
+
+function SurveyLinks({survey,here,closed}:{survey:import("~/lib/domain/surveys").SurveyPage;here:string;closed:boolean}) {
+	const {t}=useTexts();
+	const path=here+"/survey";
+	if (!survey.manager && !survey.open && !survey.publish || closed && !survey.exists) return null;
+	return <div className="row survey-links">
+		{survey.open && (survey.answered ? <span className="meta">{t("expert.answered")}</span> :
+			<a href={path}>{t("expert.respond")}</a>)}
+		{survey.publish && <a href={path+"/public"}>{t("expert.survey_public")}</a>}
+		{survey.manager && !closed && <a href={path+"/edit"}>{t(survey.exists ? "expert.edit_survey" : "expert.create_survey")}</a>}
+		{survey.manager && survey.exists && <a href={path+"/full"}>{t("expert.survey_full")}</a>}
+	</div>;
 }

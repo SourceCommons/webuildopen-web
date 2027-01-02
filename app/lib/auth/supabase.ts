@@ -12,7 +12,7 @@ const TOO_FAST = new Set(["over_email_send_rate_limit", "over_request_rate_limit
 /** What Supabase says is switched on in its dashboard. Public, like the key. */
 const settingsSchema = z.object({ external: z.record(z.string(), z.boolean()) });
 
-/** Google, GitHub, X and email links, through Supabase Auth. */
+/** Google, GitHub, X, LinkedIn and email links, through Supabase Auth. */
 export function createSupabaseAuth(
 	client: SupabaseClient,
 	{ supabaseUrl, supabaseKey, signInWithX }: Extract<Config, { mode: "supabase" }>,
@@ -35,7 +35,7 @@ export function createSupabaseAuth(
 			const current = await accounts(userId);
 			if (!current || current.some((one) => one.provider === provider)) throw new DomainError("error.link_account");
 			const { data, error } = await client.auth.linkIdentity({
-				provider, options: { redirectTo: callback, skipBrowserRedirect: true },
+				provider, options: { scopes:provider==="linkedin_oidc" ? "openid profile email" : undefined, redirectTo: callback, skipBrowserRedirect: true },
 			});
 			if (error || !data.url) throw new DomainError("error.link_account");
 			return data.url;
@@ -99,6 +99,7 @@ export function createSupabaseAuth(
 			}
 			const { data, error } = await client.auth.signInWithOAuth({
 				provider: method, options: {
+					scopes:method==="linkedin_oidc" ? "openid profile email" : undefined,
 					redirectTo: callback, skipBrowserRedirect: true,
 					queryParams: method === "google" ? { prompt: "select_account" } : undefined,
 				},

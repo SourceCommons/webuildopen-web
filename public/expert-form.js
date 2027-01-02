@@ -59,27 +59,14 @@
 	}
 	const editor = document.querySelector("#form-editor");
 	if (!editor) return;
-	const criteria = editor.querySelector("[name=criteria]");
-	const reset = editor.querySelector("[value=defaults]");
-	const open = editor.querySelector("[name=access][value=open]");
-	function toggleCriteria() {
-		reset.hidden = !open.checked || criteria.value.trim()===criteria.dataset.default;
-	}
-	criteria.addEventListener("input",toggleCriteria);
-	for (const access of editor.querySelectorAll("[name=access]")) {
-		access.addEventListener("change",()=>{
-			if (!open.checked && criteria.value.trim()===criteria.dataset.default) criteria.value="";
-			if (open.checked && !criteria.value.trim()) criteria.value=criteria.dataset.default;
-			toggleCriteria();
+	for (const picker of editor.querySelectorAll(".proof-picker")) {
+		picker.addEventListener("change",event=>{
+			const label=event.target.closest("label");
+			picker.querySelector("summary").replaceChildren(label.lastElementChild.cloneNode(true));
+			picker.open=false;
+			picker.querySelector("summary").focus();
 		});
 	}
-	reset.addEventListener("click",event=>{
-		event.preventDefault();
-		criteria.value=criteria.dataset.default;
-		criteria.focus();
-		toggleCriteria();
-	});
-	toggleCriteria();
 	const questions = [...editor.querySelectorAll(".question-editor")];
 	const options = box => questions.includes(box) ? box.querySelector(".question-options textarea").value.split(/\r?\n/).map(v=>v.trim()).filter(Boolean) : [];
 	function button(text, label, onClick) {

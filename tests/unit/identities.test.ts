@@ -26,8 +26,9 @@ describe("linked accounts", () => {
 
 	it("uses only the handle of that provider and never an email address", () => {
 		expect(linkedAccounts({ identities: [
-			identity("google", "private"), identity("x", "handle_1"), identity("github", "private@example.org"),
-		] })).toEqual([{ provider: "github", handle: null }, { provider: "x", handle: "handle_1" }]);
+			identity("google", "private"), identity("linkedin_oidc","private"), identity("x", "handle_1"), identity("github", "private@example.org"),
+		] })).toEqual([{ provider: "github", handle: null }, { provider: "x", handle: "handle_1" },
+			{provider:"google",handle:null},{provider:"linkedin_oidc",handle:null}]);
 	});
 
 	it.each(["email", "github", "google", "x"])("can start from %s and refuses an existing identity", async (initial) => {

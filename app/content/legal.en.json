@@ -41,6 +41,8 @@
 			{
 				"title": "Expert opinions",
 				"text": [
+					"If you choose LinkedIn verification, only group build managers see the name supplied by LinkedIn. You can sign publicly with a pseudonym.",
+					"For surveys we keep a link to your account to limit submissions to one per person. Request and group build managers can view and download all answers. The public table and CSV exclude account details and private answers.",
 					"Group build managers receive your answers and, if you sign with your organisation, your verified work email. Addresses and invitation details remain private.",
 					"Published opinions show your signature, profile link or organisation, optional photo and public answers. Some answers are restricted to the group build team or included in statistics. Publishing an opinion gives your verified profile an expert badge that appears in conversations. Superadmins can list your fields of expertise on your profile. Deleting your account removes your expert opinions."
 				]

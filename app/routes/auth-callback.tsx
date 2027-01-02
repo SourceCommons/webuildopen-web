@@ -19,6 +19,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		const linked = valid && await auth.finishLink?.(url, link.provider, link.userId).catch(() => false);
 		if (linked) session.changeAccount();
 		session.setFlash(linked ? "account_linked" : missingEmail ? "provider_email" : url.searchParams.get("error") === "access_denied" ? "link_cancelled" : "link_failed");
+		if (new URL(next,url).pathname.endsWith("/experts/write")) return redirect(next,303);
 		return redirect(pagePath("signIn", { next }), 303);
 	}
 	// Never let a late callback replace an already active account.

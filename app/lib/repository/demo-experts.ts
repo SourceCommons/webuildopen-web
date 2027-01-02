@@ -16,12 +16,13 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 		session.setDemo({ ...session.demo, experts: { ...session.demo.experts, [id]: { settings, opinions } } });
 	const identity = () => {
 		const user = session.demo.user;
-		return user ? { email: user + "@example.org", github: user, x: user } : nobody;
+		return user ? { work:[user+"@example.org"],email: user + "@example.org", github: user, x: user } : nobody;
 	};
 	const invited = (settings: Settings, user = session.demo.user) => !!user && invitees(settings).some(({ network, identifier }) =>
 		identifier === (network === "email" ? user + "@example.org" : user));
 
 	return {
+		async code(){ throw new DomainError("expert.sender_off"); },
 		async receive() { /* The demo has a fixed set of accounts. */ },
 		async news() {
 			const news = [];
@@ -54,7 +55,7 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 			if (manage && !manager) throw new DomainError("error.edit.not_yours");
 			const totals: ExpertPage["totals"] = [];
 			const published = opinions.filter(o => o.state === "published");
-			const visible = published.map(({ email: _private, ...opinion }) => {
+			const visible = published.map(({ email: _private,linkedin:_name, ...opinion }) => {
 				const questions: Opinion["questions"] = [];
 				const answers: Opinion["answers"] = {};
 				for (const q of opinion.questions) {
@@ -104,6 +105,8 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 			const { settings, opinions } = get(build);
 			if (!session.demo.user || (await rights(build)).closed || !(settings.open || invited(settings))) throw new DomainError("expert.restricted");
 			if (entry.version !== settings.version) throw new DomainError("expert.changed");
+			if (entry.via || settings.checks==="linkedin" || ((settings.checks==="work" || settings.checks==="either") && !entry.organization)
+				|| entry.organization && entry.email!==identity().email) throw new DomainError("expert.verify_error");
 			const verified = !!entry.email || entry.proof === socialProof(identity(), "github") || entry.proof === socialProof(identity(), "x");
 			const state = !invited(settings) || entry.organization ? "pending" : "published";
 			const questions = settings.questions.map(({ rules:_rules,any:_any,...q })=>({...q,reply:entry.replies?.[q.id]}));

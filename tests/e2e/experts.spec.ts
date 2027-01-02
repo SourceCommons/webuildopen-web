@@ -231,40 +231,89 @@ test("a conditional choice follows its source across languages and is dropped wh
 	await expect(page.locator(".expert-answers dd").last()).toHaveText("Archives");
 });
 
-test("open calls use editable bilingual criteria and retain icons only for unchanged lines",async({page})=>{
+test("blank eligibility stays independent of preset and custom evidence",async({page})=>{
 	await page.setViewportSize({width:360,height:780});
 	await signIn(page,"fr","Émile",experts+"questionnaire");
 	const input = page.locator("textarea[name=criteria]");
-	const text = await input.inputValue();
-	expect(text).toContain("automatiquement");
-	expect(text).toContain("GitHub");
-	await page.locator("input[value=target]").check();
 	await expect(input).toHaveValue("");
+	await page.locator("input[value=target]").check();
 	await page.locator("input[value=open]").check();
-	await expect(input).toHaveValue(text);
-	const lines = text.split("\n");
-	lines[1] = "Cartographes du monde";
-	await input.fill(lines.join("\n"));
+	await expect(input).toHaveValue("");
+	await input.fill("Cartographes du monde");
+	await page.locator("input[name=proof-github]").uncheck();
+	await page.locator("button[value=add-proof]").click();
+	await page.locator(".proof-picker summary").click();
+	await page.locator(".proof-picker input[value=book]").check();
+	await page.locator("input[name=proof-text]").fill("Publication");
 	await page.locator('button[value="preview:en"]').click();
 	const block = page.locator("#preview .expert-criteria");
 	await expect(block).toContainText("A work email");
 	await expect(block).toContainText("Cartographers worldwide");
 	await expect(block.locator("img")).toHaveCount(2);
 	await expect(block.locator('img[src="/providers/github.svg"]')).toHaveCount(0);
-	await page.locator("button[value=defaults]").click();
-	await expect(input).toHaveValue(text);
+	await expect(block.locator("li svg")).toHaveCount(1);
 	await input.fill("");
 	await page.locator("button[value=save]").click();
 	await expect(page.locator(".flash")).toBeVisible();
 	await visit(page,"en:"+experts+"write");
 	const info = page.locator(".expert-criteria");
-	await expect(info.locator("h2")).toHaveText("Who can share their expertise here?");
-	await expect(info.locator("img")).toHaveCount(3);
-	await expect(info).toContainText("We verify the address automatically");
+	await expect(info.locator("h2")).toHaveText("Accepted evidence");
+	await expect(info.locator("img")).toHaveCount(2);
+	await expect(info).toContainText("verified automatically");
 	expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 	await visit(page,"fr:"+experts+"write");
-	await expect(info.locator("h2")).toHaveText("Qui peut partager son expertise ici ?");
+	await expect(info.locator("h2")).toHaveText("Preuves acceptées");
 	await expect(info).toContainText("Les responsables de ce chantier");
+});
+
+test("professional review requires an organisation even after a social login",async({page})=>{
+	await signIn(page,"fr","Émile",experts+"questionnaire");
+	await expect(page.locator('option[value="linkedin"]')).toBeDisabled();
+	await page.locator('select[name="checks"]').selectOption("work");
+	await page.locator("button[value=save]").click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await signOut(page);
+	await signIn(page,"fr","Ruth",experts+"write");
+	await expect(page.locator(".personal")).toHaveCount(0);
+	await page.locator(".expert-question textarea").fill("Beaucoup de cartes");
+	await page.locator("input[name=organization]").fill("Archives");
+	await expect(page.locator("input[name=email]")).toHaveValue("ruth@example.org");
+	await page.locator(".questionnaire button.primary").click();
+	await expect(page.locator(".flash")).toContainText("attend la validation");
+});
+
+test("a request survey publishes only selected answers, including in CSV",async({page})=>{
+	test.setTimeout(120_000);
+	const request="/transcribed-old-registers";
+	const path=request+"/survey";
+	await signIn(page,"fr","Émile",request);
+	await page.locator('a[href="'+path+'/edit"]').click();
+	await page.locator("input[name=publish]").check();
+	await page.locator("input[name=label0]").fill("Ville");
+	await page.locator("input[name=show0]").check();
+	await page.locator("button[value=append]").click();
+	await page.locator("input[name=label1]").fill("Commentaire privé");
+	await expect(page.locator("input[name=show1]")).not.toBeChecked();
+	await page.locator("button[value=save]").click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await signOut(page);
+	await signIn(page,"fr","Ruth",path);
+	await page.locator(".expert-question textarea").first().fill("Paris");
+	await page.locator(".expert-question textarea").last().fill("Secret");
+	await page.locator('button[value=answer]').click();
+	await expect(page.getByText("Votre réponse a été enregistrée.")).toBeVisible();
+	expect((await page.request.get(path+"/full/download.csv")).status()).toBe(403);
+	await signOut(page);
+	await page.goto(path+"/public");
+	await expect(page.locator(".survey-table")).toContainText("Paris");
+	await expect(page.locator(".survey-table")).not.toContainText("Secret");
+	const csv=await page.request.get(path+"/public/download.csv");
+	expect(csv.headers()["content-type"]).toContain("text/csv");
+	expect(await csv.text()).toContain("Paris");
+	expect(await csv.text()).not.toContain("Secret");
+	await signIn(page,"en","Émile",path+"/full");
+	await expect(page.locator(".survey-table")).toContainText("Secret");
+	expect(await (await page.request.get(path+"/full/download.csv")).text()).toContain("Secret");
 });
 
 test("expert badges follow publication, superadmin fields and withdrawal",async({page})=>{

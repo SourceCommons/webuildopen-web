@@ -1,4 +1,5 @@
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
+import {demoSurveys} from "./demo-surveys";
 import { demoExpert, demoExperts } from "./demo-experts";
 import { RELIEF } from "~/content/demo/relief";
 import { stageOf } from "../domain/stages";
@@ -314,6 +315,13 @@ export function createDemoRepository(session: Session, translator: Translator): 
 	} : session.demo.agentDraft;
 
 	return {
+		surveys:demoSurveys(session,async id=>{
+			const graph=await load();
+			const item=requireItem(graph,id);
+			if (!item.isMissing || item.type==="build") throw new DomainError("error.item.unknown");
+			const parent=buildOf(graph,id);
+			return {manager:leads(graph,item) || !!parent && manages(graph,parent.id),closed:!!item.outcome};
+		}),
 		experts: demoExperts(session, async id => {
 			const graph = await load();
 			const item = requireItem(graph, id);

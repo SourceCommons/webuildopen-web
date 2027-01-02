@@ -51,6 +51,8 @@ export default [
 	route("en/*", "routes/former-address.tsx", { id: "former-en" }),
 	page(":slug", "item"),
 	page(":slug/experts/:view", "experts"),
+	page(":slug/survey/:view?", "survey"),
+	route(":slug/survey/:view/download.csv","routes/survey-export.ts"),
 	page(":slug.md", "item-text"),
 	page(`:slug/${ITEM_SEGMENTS.edit}`, "edit"),
 	page(`:slug/${ITEM_SEGMENTS.manage}`, "manage"),

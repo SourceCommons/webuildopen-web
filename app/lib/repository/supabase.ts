@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import {surveyPage} from "../domain/surveys";
 import { directory, expertPage, expertNotice } from "../domain/experts";
 import { draftContent, hold, preview } from "../http/agent-drafts";
 import { changedFields, withCurrent } from "../domain/edits";
@@ -99,7 +100,21 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		cardsInOrder(foundRows.parse(check(await client.rpc(name, parameters))));
 
 	return {
+		surveys: {
+			async read(work,mode) {
+				return surveyPage.parse(check(await client.rpc("survey_read",{work,mode})));
+			},
+			async save(work,payload) {
+				check(await client.rpc("survey_write",{work,command:"save",payload}));
+			},
+			async answer(work,version,answers) {
+				check(await client.rpc("survey_write",{work,command:"answer",payload:{version,answers}}));
+			},
+		},
 		experts: {
+			async code(address_input,code_input,locale) {
+				return z.enum(["verified","sent","invalid"]).parse(check(await client.rpc("work_email_code",{address_input,code_input,locale})));
+			},
 			async changeExpertise(person, field, remove) {
 				check(await client.rpc("change_expertise", { person_id:person, french:field.fr, english:field.en, removing:remove }));
 			},

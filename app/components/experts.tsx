@@ -89,6 +89,7 @@ export function ReviewQueue({ opinions }: { opinions: Opinion[] }) {
 		{!pending.length && <p className="empty">{t("expert.empty")}</p>}
 		{pending.map(o => <article className="opinion" key={o.id}>
 			<Signature opinion={o} />
+			{o.linkedin && <p className="meta">LinkedIn · <strong>{o.linkedin}</strong></p>}
 			{o.email && <p className="meta">{t("expert.verified")} · <a href={"mailto:" + encodeURIComponent(o.email)}>{o.email}</a></p>}
 			<Responses opinion={o} />
 			<form method="post" className="stack">
