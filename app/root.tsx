@@ -173,13 +173,17 @@ function TopBar() {
 				{!isSignIn && (shell?.user ? (
 					<>
 						<a href={pagePath("news")} data-news={t("nav.news")} aria-live="polite" aria-current={here === pagePath("news") ? "page" : undefined}>
-							{shell.user.unread > 0 && here !== pagePath("news")
+							<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 10a7 7 0 0 1 14 0c0 5 2 5 2 7H3c0-2 2-2 2-7ZM10 20a2.4 2.4 0 0 0 4 0" /></svg>
+							<span className="visually-hidden">{shell.user.unread > 0 && here !== pagePath("news")
 								? t("nav.news_count", { count: shell.user.unread })
-								: t("nav.news")}
+								: t("nav.news")}</span>
+							<b aria-hidden="true">{shell.user.unread > 0 && here !== pagePath("news") ? shell.user.unread : ""}</b>
 						</a>
 						<a href={messagesPath()} data-mail={shell.user.id} data-label={t("nav.messages")}
 							aria-live="polite" aria-current={here === messagesPath() ? "page" : undefined}>
-							{count > 0 ? t("nav.messages_count", { count }) : t("nav.messages")}
+							<svg aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3" /><path d="m3 6 9 7 9-7" /></svg>
+							<span className="visually-hidden">{count > 0 ? t("nav.messages_count", { count }) : t("nav.messages")}</span>
+							<b aria-hidden="true">{count > 0 ? count : ""}</b>
 						</a>
 						<a className="account-link" href={pagePath("signIn", { next: here })}>
 							<img src={shell.user.picture} width="28" height="28" alt="" />
@@ -278,7 +282,7 @@ export function Layout({ children }: { children: ReactNode }) {
 						text: t("format.text"), limit: t("format.limit"),
 					})} />
 				)}
-				{shell && (shell.writing || shell.path.startsWith(draftsPath())) && (
+				{shell && (shell.writing || shell.path.endsWith("/experts/questionnaire") || shell.path.startsWith(draftsPath())) && (
 					<script src="/mentions.js" integrity={MENTIONS_INTEGRITY} defer data-labels={JSON.stringify({
 						pick: t("mention.pick"), none: t("link.none"), retry: t("link.retry"), long: t("mention.long"), hint: t("mention.hint"),
 					})} />

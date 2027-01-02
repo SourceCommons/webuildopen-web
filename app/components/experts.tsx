@@ -49,7 +49,6 @@ export function ExpertSection({ here, data, manage, closed }: {
 				{manage && <a href={path + "review"}>{t("tabs.manage")}</a>}
 			</div>
 		</div>
-		{data.settings.criteria && <p className="expert-lines">{data.settings.criteria}</p>}
 		{data.opinions.map(opinion => <article className="opinion" key={opinion.id}>
 			<Signature opinion={opinion} />
 			<Responses opinion={opinion} preview />

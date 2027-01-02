@@ -20,6 +20,7 @@ export default [
 	page(SEGMENTS.news, "news"),
 	page(`${SEGMENTS.news}/messages`, "messages"),
 	page(`${SEGMENTS.news}/drafts`, "drafts"),
+	page("pending/:id", "pending"),
 	page(SEGMENTS.signIn, "sign-in"),
 	page(SEGMENTS.about, "about"),
 	page(SEGMENTS.roadmap, "roadmap"),

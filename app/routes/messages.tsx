@@ -36,6 +36,7 @@ async function participants({ request, context }: Route.LoaderArgs | Route.Actio
 
 export async function loader(args: Route.LoaderArgs) {
 	const { lang, user, partner, repository, services, offset } = await participants(args);
+	await repository.experts.receive();
 	const title = t(lang, "messages.title");
 	const inbox = messagesPath();
 	const page = pageInfo(lang, {

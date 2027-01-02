@@ -1,5 +1,5 @@
 import { settings, opinion } from "../domain/experts";
-import { draftContent } from "../http/agent-drafts";
+import { draftContent, hold } from "../http/agent-drafts";
 import { z } from "zod";
 import { DEMO_ACCOUNTS } from "~/content/demo/data";
 import { ROLES, NETWORKS } from "../domain/team";
@@ -16,9 +16,10 @@ const lang = z.enum(WRITING_LANGS);
  * server keeps nothing, since two requests may not reach the same machine.
  */
 export const demoStateSchema = z.object({
+	expertNotices: z.array(z.object({ build:z.string(), entry:z.uuid(), ...signed })).optional(),
 	experts: z.record(z.string(), z.object({ settings, opinions: z.array(opinion) })).optional(),
 	draftRefusal: z.object({ id: z.uuid(), title: z.string(), rejected_at: z.string(), reason: z.string() }).optional(),
-	agentDraft: z.object({ revision: z.uuid(), content: draftContent }).nullable().optional(),
+	agentDraft: z.object({ hold:hold.optional(), revision: z.uuid(), content: draftContent }).nullable().optional(),
 	user: z.enum(DEMO_ACCOUNTS).optional(),
 	teams: z.record(z.string(), z.array(z.object({
 		id: z.string(), role: z.enum(ROLES), visible: z.boolean(), profile: z.string().nullable(),

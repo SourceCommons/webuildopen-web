@@ -2,7 +2,7 @@ import { NETWORKS } from "~/lib/auth/identities";
 import { data, redirect } from "react-router";
 import { z } from "zod";
 import { ErrorText, Field } from "~/components/forms";
-import { CsrfField, Rich, useShell, useTexts } from "~/components/shell";
+import { CsrfField, Rich, WebLink, useShell, useTexts } from "~/components/shell";
 import { SIGN_IN_METHODS } from "~/lib/auth/types";
 import { DomainError } from "~/lib/domain/errors";
 import { attempt, checkRate, type FormError, readForm } from "~/lib/http/forms";
@@ -143,7 +143,9 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 	);
 
 	const message = flash && (
-		<p className="flash" role="status">{t(`flash.${flash}`)}</p>
+		<p className="flash" role="status">{t(`flash.${flash}`)}
+			{flash === "provider_email" && methods.includes("x") && <>{" "}<WebLink href="https://x.com/settings/email">{t("sign_in.check_x")}</WebLink></>}
+		</p>
 	);
 	if (user) {
 		const path = next.split(/[?#]/)[0];

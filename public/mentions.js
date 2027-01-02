@@ -43,6 +43,16 @@
 		const people = "people" in field.dataset;
 		const label = field.labels[0];
 		const frame = people ? field.parentElement : field;
+		const network = people && (frame.querySelector("select[name=network]") ?? field.form.elements.network);
+		if (network && field.dataset.handle) {
+			const showHint = () => {
+				const email = network.value === "email";
+				field.placeholder = email ? field.dataset.email : field.dataset.handle;
+				field.inputMode = email ? "email" : "text";
+			};
+			network.addEventListener("change", showHint);
+			showHint();
+		}
 		frame.parentElement.classList.add("mention-field");
 		const button = create("button", "@");
 		button.type = "button";
@@ -111,7 +121,7 @@
 			if (event.isComposing || document.activeElement !== field || field.selectionStart !== field.selectionEnd) return;
 			const end = field.selectionStart;
 			const before = field.value.slice(0, end);
-			if (people && field.form.elements.network.value !== "site") return;
+			if (people && network.value !== "site") return;
 			const match = (people ? /^@?([^@/]{1,99})$/u
 				: /(?<![\p{L}\p{N}_/@.-])@([\p{L}\p{N}\p{M}'’+._-][\p{L}\p{N}\p{M}'’+._ -]{0,99})?$/u).exec(before);
 			if (!match || before.split("\x60").length % 2 === 0) return;

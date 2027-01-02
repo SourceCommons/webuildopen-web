@@ -1,6 +1,6 @@
 import type { SupabaseClient, UserIdentity } from "@supabase/supabase-js";
 import { describe, expect, it, vi } from "vitest";
-import { linkedAccounts } from "~/lib/auth/identities";
+import { linkedAccounts, missingProviderEmail } from "~/lib/auth/identities";
 import { createSupabaseAuth } from "~/lib/auth/supabase";
 import { Session } from "~/lib/session/session";
 
@@ -13,6 +13,17 @@ const identity = (provider: string, name: string) =>
 	({ id: provider, identity_id: provider, user_id: "me", provider, identity_data: { user_name: name } }) satisfies UserIdentity;
 
 describe("linked accounts", () => {
+	it("distinguishes a missing provider email from cancellation or an invalid callback", () => {
+		const callback = new URL(origin + "/auth/callback?error=server_error&error_description=Error+getting+user+email+from+external+provider");
+		expect(missingProviderEmail(callback)).toBe(true);
+		expect(missingProviderEmail(new URL(origin + "/auth/callback?error=access_denied"))).toBe(false);
+		expect(missingProviderEmail(new URL(origin + "/auth/callback?code=other"))).toBe(false);
+	});
+
+	it("recognizes an existing Twitter identity as an X account", () => {
+		expect(linkedAccounts({identities:[identity("twitter","maps")]})).toEqual([{provider:"x",handle:"maps"}]);
+	});
+
 	it("uses only the handle of that provider and never an email address", () => {
 		expect(linkedAccounts({ identities: [
 			identity("google", "private"), identity("x", "handle_1"), identity("github", "private@example.org"),

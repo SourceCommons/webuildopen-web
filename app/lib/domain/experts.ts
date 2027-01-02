@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NETWORKS, teamChange } from "./team";
 import { DomainError } from "./errors";
 import { completeUrl, parseHttpsUrl } from "./urls";
 
@@ -17,8 +18,15 @@ export const initialQuestion: Question = {
 };
 const identities = z.object({ github: z.string(), x: z.string(), email: z.string() });
 export const nobody = { github: "", x: "", email: "" };
+const invitee = z.object({
+	network: z.enum(NETWORKS), identifier: z.string().max(254),
+});
+export type Invitee = z.infer<typeof invitee>;
+export const expertNotice = z.object({
+	build: z.string(), entry: z.string(), author_name: z.string(), stamp: z.string(), pending: z.boolean(),
+});
 export const settings = z.object({
-	version: z.uuid(), open: z.boolean(), targets: identities, criteria: z.string().max(1500),
+	version: z.uuid(), open: z.boolean(), targets: identities.extend({ people: z.array(invitee).max(50).optional() }), criteria: z.string().max(1500),
 	publish: z.boolean(), questions: z.array(question).min(1).max(24),
 });
 export type Settings = z.infer<typeof settings>;
@@ -46,11 +54,20 @@ export const directory = z.array(z.object({
 }));
 export interface Experts {
 	read(build: string, mode: "public" | "manage" | "write" | "stats"): Promise<ExpertPage>;
-	save(build: string, config: Settings): Promise<void>;
+	save(build: string, config: Settings, invite?: { language: "fr" | "en"; message: string }): Promise<void>;
+	news(): Promise<z.infer<typeof expertNotice>[]>;
+	receive(): Promise<void>;
 	submit(build: string, entry: Submission, photo?: ArrayBuffer): Promise<string>;
 	review(build: string, entry: string, decision: "published" | "rejected", affiliation: boolean): Promise<void>;
 	photo(id: string): Promise<ArrayBuffer | null>;
 	directory(): Promise<z.infer<typeof directory>>;
+}
+
+/** Older questionnaires had one field per network. */
+export function invitees(config: Settings): Invitee[] {
+	const { targets } = config;
+	return [...(targets.people ?? []), ...(["github","email","x"] as const).flatMap(network =>
+		targets[network] ? [{ network, identifier: targets[network] }] : [])];
 }
 
 export function rowNames(q: Question) {
@@ -68,15 +85,25 @@ export function choices(q: Question) {
 const lines = (text: string) => text.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
 export function parseSettings(form: FormData, draft = false): Settings {
 	const text = (field: string) => String(form.get(field) ?? "").trim();
-	const handle = (field: string) => text(field).replace(/^@/, "").toLowerCase();
-	const targets = { github: handle("github"), x: handle("x"), email: text("email").toLowerCase() };
+	const networks = form.getAll("network");
+	const people = form.getAll("identifier").flatMap((input, i): Invitee[] => {
+		const identifier = String(input).trim();
+		const network = z.enum(NETWORKS).safeParse(networks[i]).data;
+		if (!network) throw new DomainError("expert.invite_error");
+		if (draft) return [{ network, identifier }];
+		if (!identifier) return [];
+		const fields = new FormData();
+		fields.set("operation", "contributor");
+		fields.set("identifier", identifier);
+		fields.set("network", network);
+		const parsed = teamChange(fields);
+		if (parsed.member !== null) throw new DomainError("expert.invite_error");
+		return [{ network: parsed.network, identifier: parsed.identifier }];
+	});
 	const open = text("access") === "open";
-	if (!draft && !open && (!Object.values(targets).some(Boolean) || !/^[a-z0-9-]{0,39}$/.test(targets.github)
-		|| !/^\w{0,15}$/.test(targets.x) || (targets.email && !z.email().max(254).safeParse(targets.email).success))) {
-		throw new DomainError("expert.invite_error");
-	}
+	if (!draft && !open && !people.length) throw new DomainError("expert.invite_error");
 	const result = settings.safeParse({
-		version: text("version"), open, targets: open && !draft ? nobody : targets, criteria: text("criteria"), publish: form.has("publish"),
+		version: text("version"), open, targets: { ...nobody, people }, criteria: text("criteria"), publish: form.has("publish"),
 		questions: form.getAll("question").map((value, i) => {
 			const type = text("kind" + i);
 			const label = text("label" + i);

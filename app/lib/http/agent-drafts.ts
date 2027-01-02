@@ -31,7 +31,17 @@ export const draftContent = z.strictObject({
 	: item.type === "project" || (!!item.url && !item.todo));
 
 export type DraftContent = z.infer<typeof draftContent>;
+export const hold = z.object({
+	id: z.uuid(), network: z.enum(["github","x","email"]), identifier: z.string(), request:z.string().nullable(),
+});
+export type Hold = z.infer<typeof hold>;
+export const preview = z.object({
+	id:z.uuid(), request:z.string().nullable(), network:hold.shape.network, title:z.string(), summary:z.string(),
+	body:z.string().nullish(), lang:z.enum(WRITING_LANGS), url:z.string().nullable(), eligible:z.boolean(),
+});
+export type Preview = z.infer<typeof preview>;
 export interface AgentDraft {
+	hold?: Hold | null;
 	id: string;
 	revision: string;
 	content: DraftContent | null;

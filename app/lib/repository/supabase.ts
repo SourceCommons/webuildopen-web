@@ -1,7 +1,7 @@
 import { z } from "zod";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
-import { directory, expertPage } from "../domain/experts";
-import { draftContent } from "../http/agent-drafts";
+import { directory, expertPage, expertNotice } from "../domain/experts";
+import { draftContent, hold, preview } from "../http/agent-drafts";
 import { changedFields, withCurrent } from "../domain/edits";
 import { tagDetails, shownTags } from "../domain/tags";
 import { invitationRows, teamRows } from "../domain/team";
@@ -72,6 +72,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		}
 	};
 
+	let delivery: Promise<void> | undefined;
 	const requireUser = (): Profile => {
 		if (!user) throw new DomainError("error.signed_out");
 		return user;
@@ -105,8 +106,21 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			async read(build, mode) {
 				return expertPage.parse(check(await client.rpc("expert_page", { build, mode })));
 			},
-			async save(build, config) {
-				check(await client.rpc("save_expert_settings", { build, config }));
+			async news() {
+				return z.array(expertNotice).parse(check(await client.rpc("expert_news")));
+			},
+			async receive() {
+				if (!user) return;
+				delivery ??= (async () => {
+					const { error } = await client.rpc("receive_expert_invitations");
+					if (error) console.error("Expert invitation delivery deferred", error.code);
+				})();
+				await delivery;
+			},
+			async save(build, config, invite) {
+				check(await client.rpc("save_expert_settings", { build, config: {
+					...config, targets: { ...config.targets, ...invite },
+				} }));
 			},
 			async submit(build, entry, photo) {
 				return z.enum(["published", "pending"]).parse(check(await client.rpc("submit_opinion", {
@@ -146,13 +160,24 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("assign_project", { item, names, lang }));
 		},
 		async listDrafts() {
-			return check(await client.from("agent_drafts").select("id,revision,image_source,title:content->>title,summary:content->>summary,lang:content->>lang,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle,type:content->>type,isMissing:content->isMissing")
+			return check(await client.from("agent_drafts").select("id,revision,image_source,hold_id,title:content->>title,summary:content->>summary,lang:content->>lang,created:created_at,ownerNetwork:content->>ownerNetwork,ownerHandle:content->>ownerHandle,type:content->>type,isMissing:content->isMissing")
 				.order("created_at", { ascending: false })) as DraftRow[];
 		},
+		async holdProject(target, expected, assignment) {
+			check(await client.rpc("hold_project", { target, expected, network:assignment?.network ?? null,
+				identifier:assignment?.identifier ?? null, request_id:assignment?.request ?? null }));
+		},
+		async heldProjects(request_id, id) {
+			return z.array(preview).parse(check(await client.rpc("held_projects", {request_id, preview:id ?? null})));
+		},
+		async claimProject(id) {
+			return requireCard(z.uuid().parse(check(await client.rpc("claim_project", {preview:id}))));
+		},
 		async getDraft(id) {
-			const row = check(await client.from("agent_drafts").select("id,revision,content,review_note,image_source").eq("id", id).maybeSingle()) as
-				{ id: string; revision: string; content: unknown; review_note: string | null; image_source: string | null } | null;
-			return row && { ...row, content: draftContent.safeParse(row.content).data ?? null };
+			const row = check(await client.from("agent_drafts").select("id,revision,content,review_note,image_source,hold_id,hold_network,hold_identifier,hold_request").eq("id", id).maybeSingle()) as
+				{ hold_id: string | null; hold_network: string; hold_identifier: string; hold_request:string | null; id: string; revision: string; content: unknown; review_note: string | null; image_source: string | null } | null;
+			return row && { ...row, hold: row.hold_id ? hold.parse({ id:row.hold_id, network:row.hold_network,
+				identifier:row.hold_identifier, request:row.hold_request }) : null, content: draftContent.safeParse(row.content).data ?? null };
 		},
 		async saveDraft(id, revision, content) {
 			const query = client.from("agent_drafts").update({ content });
@@ -683,6 +708,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		},
 
 		async unreadBySender() {
+			await this.experts.receive();
 			return user ? check(await client.rpc("unread_by_sender")) as Record<string, number> : {};
 		},
 

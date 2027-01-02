@@ -28,16 +28,23 @@ if (mail && document.body.hasAttribute("data-live")) {
 		if (wasAtEnd) window.scrollTo(0, document.documentElement.scrollHeight);
 	}
 
+	function badge(link, count) {
+		const label = link.dataset.news || link.dataset.label;
+		link.querySelector("span").textContent = label + (count ? " (" + count + ")" : "");
+		link.querySelector("b").textContent = count || "";
+	}
+
 	function invalidate() {
 		closeMail();
 		if (conversation || inbox) location.reload();
-		else mail.textContent = mail.dataset.label;
-		if (news) news.textContent = news.dataset.news;
+		else badge(mail, 0);
+		if (news) badge(news, 0);
 	}
 
 	function scheduleFallback() {
 		clearTimeout(fallback);
-		if (!stopped && !document.hidden) fallback = setTimeout(refresh, 5000);
+		// Some signals (including private invitations) have no public audience.
+		if (!stopped && !document.hidden) fallback = setTimeout(refresh, socket?.readyState === WebSocket.OPEN ? 60000 : 5000);
 	}
 
 	async function refresh() {
@@ -60,9 +67,9 @@ if (mail && document.body.hasAttribute("data-live")) {
 				const link = doc.querySelector("[data-mail]");
 				if (stopped) return;
 				if (link?.dataset.mail !== owner) return invalidate();
-				mail.textContent = link.textContent;
+				badge(mail, link.querySelector("b").textContent);
 				const freshNews = doc.querySelector("[data-news]");
-				if (news && freshNews) news.textContent = freshNews.textContent;
+				if (news && freshNews) badge(news, freshNews.querySelector("b").textContent);
 				if (inbox) {
 					const fresh = doc.querySelector("[data-inbox]");
 					if (fresh && !fresh.isEqualNode(inbox)) inbox.replaceChildren(...fresh.children);
@@ -77,14 +84,14 @@ if (mail && document.body.hasAttribute("data-live")) {
 				const state = await response.json();
 				if (stopped) return;
 				if (state.owner !== owner) return invalidate();
-				if (news) news.textContent = news.dataset.news + (state.news ? " (" + state.news + ")" : "");
-				mail.textContent = mail.dataset.label + (state.count ? " (" + state.count + ")" : "");
+				if (news) badge(news, state.news);
+				badge(mail, state.count);
 			}
 		} catch {
 			scheduleFallback();
 		} finally {
 			busy = false;
-			if (socket?.readyState !== WebSocket.OPEN) scheduleFallback();
+			scheduleFallback();
 			if (pending) { pending = false; refresh(); }
 		}
 	}

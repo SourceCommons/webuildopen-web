@@ -12,7 +12,7 @@ const confirmations: Partial<Record<Flash, string>> = {
 	needed: "request_supported", joined: "existing_item_chosen", built: "request_fulfilled",
 	replied: "public_reply_posted", linked: "link_added", confirmed: "use_confirmed",
 	signed_in: "sign_in_completed", sign_in_cancelled: "sign_in_cancelled",
-	sign_in_failed: "sign_in_failed", sign_in_expired: "sign_in_failed",
+	provider_email: "sign_in_failed", sign_in_failed: "sign_in_failed", sign_in_expired: "sign_in_failed",
 };
 
 /** Select from the resolved route, never from the address, the title or the text of a link. */
