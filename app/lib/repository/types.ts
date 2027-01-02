@@ -134,7 +134,7 @@ export interface Repository {
 	similarItems(title: string, filter: ItemFilter): Promise<ItemCard[]>;
 	/** The items whose title is exactly this one, in any language. */
 	itemsByTitle(titles: string[]): Promise<ItemCard[]>;
-	mentionSuggestions(query: string): Promise<ItemCard[]>;
+	mentionSuggestions(query: string, peopleOnly?: boolean): Promise<ItemCard[]>;
 	mentionedPages(handles: string[]): Promise<Map<string, ItemCard>>;
 	/** One reference per page or discussion, newest first. */
 	mentionsOf(target: string): Promise<{ itemId: string; messageId: string | null }[]>;
@@ -169,11 +169,12 @@ export interface Repository {
 	nameSpaceAdmin(spaceId: string, member: string, named: boolean): Promise<void>;
 	/** Takes a page out of a community. The page stays online. */
 	leaveOut(spaceId: string, itemId: string): Promise<void>;
-	/** The drawing behind the name of a community. */
+	/** The drawing behind the title of a group build. */
 	backdrops: {
-		get(spaceId: string, version: string): Promise<string | null>;
+		version(build: string): Promise<string | null>;
+		get(build: string, version: string): Promise<string | null>;
 		/** Left out in the demo, which keeps no file. */
-		save?(spaceId: string, previous: string | null, svg: string | null): Promise<void>;
+		save?(build: string, previous: string | null, svg: string | null): Promise<void>;
 	};
 	profiles(ids: string[]): Promise<Map<string, Profile>>;
 	/** The spaces that an account joined, oldest first. */

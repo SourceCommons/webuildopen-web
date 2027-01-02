@@ -7,8 +7,9 @@ import type { Route } from "./+types/mentions";
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository } = getServices(context);
-	const query = new URL(request.url).searchParams.get("q")?.trim().slice(0, 100) ?? "";
-	const items = await repository.mentionSuggestions(query);
+	const params = new URL(request.url).searchParams;
+	const query = params.get("q")?.trim().slice(0, 100) ?? "";
+	const items = await repository.mentionSuggestions(query, params.get("only") === "people");
 	return Response.json(items.map(item => {
 		const ref = itemRef(lang, item);
 		const type = toneOf(ref);

@@ -381,6 +381,7 @@ a.missing {
 	width: var(--touch);
 	padding: 0;
 	border: 0;
+	background: transparent;
 	color: var(--link);
 }
 .search:focus-within {
@@ -1108,8 +1109,6 @@ main:not(:has(.page-tools > .original[open])) .as-written.of-page {
 .section-head + .entries { margin-top: 0; }
 .section-head + .empty { margin-top: 16px; }
 .section-head h2, section:has(> .entries) > h2 { font-size: clamp(30px, 4vw, 40px); }
-.community-page .entry-name { font-size: clamp(20px, 2.3vw, 23px); }
-.community-page .entry-summary { margin-top: 4px; }
 .copy-panel {
 	max-width: 760px;
 	min-width: 0;
@@ -1609,10 +1608,9 @@ body:has(.with-backdrop) { overflow-x: clip; }
 .with-backdrop {
 	position: relative;
 	isolation: isolate;
-	margin-top: -44px;
-	padding: 44px 0 clamp(150px, 24vw, 330px);
+	padding: 12px 0 clamp(120px, 18vw, 250px);
 }
-.with-backdrop + section > .section-head { margin-top: 40px; }
+.with-backdrop + .item { margin-top: 32px; }
 .backdrop {
 	position: absolute;
 	z-index: -1;
@@ -1631,20 +1629,20 @@ body:has(.with-backdrop) { overflow-x: clip; }
 	filter: grayscale(1);
 	mix-blend-mode: screen;
 }
-.community-intro { position: relative; }
-.with-backdrop > .community-intro::before {
+.item-text > p + :is(ul, ol) { margin-top: 14px; }
+.head-text { position: relative; }
+/* White behind the title and the links, so that they stay readable on any drawing. */
+.with-backdrop > .head-text::before {
 	--fade: clamp(80px, 12vw, 150px);
 
 	content: "";
 	position: absolute;
 	z-index: -1;
-	inset: -44px calc(50% - 50vw) calc(-1 * var(--fade));
-	background: linear-gradient(#fff 0, rgb(255 255 255 / .9) 120px, rgb(255 255 255 / .82) calc(100% - var(--fade)), rgb(255 255 255 / 0));
+	inset: -12px calc(50% - 50vw) calc(-1 * var(--fade));
+	background: linear-gradient(#fff 0, rgb(255 255 255 / .92) 90px, rgb(255 255 255 / .84) calc(100% - var(--fade)), rgb(255 255 255 / 0));
 }
-.community-manager { margin-top: 36px; border-top: 1px solid var(--rule); padding-top: 20px; }
-.community-manager > summary { color: var(--link); }
-.community-manager .parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 36px 48px; margin-top: 24px; }
-.community-manager .stack { margin-top: 0; }
+.build-team { display: flex; flex-wrap: wrap; align-items: start; gap: 0 22px; margin-top: 6px; }
+.build-team > [open] { flex-basis: 100%; max-width: 620px; order: 2; }
 
 /* The home page headline and community names share the same scale. */
 h1.sentence {
@@ -1956,8 +1954,6 @@ a.label:hover > span {
 		grid-template-columns: minmax(0, 1fr);
 	}
 	.journey > li { gap: 0 12px; }
-	.with-backdrop { margin-top: -28px; padding-top: 28px; }
-	.with-backdrop > .community-intro::before { top: -28px; }
 	.changes {
 		table-layout: auto;
 	}
@@ -2026,7 +2022,8 @@ html:has(#audience:not([hidden])) {
 }
 .team img { background: transparent; }
 .team-id, .team-id [role=radiogroup], .team-id label { display: flex; align-items: center; }
-.team-id { width: 100%; border: 1px solid var(--second); min-width: 0; }
+.team-id { position: relative; width: 100%; border: 1px solid var(--second); min-width: 0; }
+.team h2 { margin: 28px 0 0; font-size: 20px; letter-spacing: -.01em; }
 .team-id label { cursor: pointer; justify-content: center; width: 44px; height: 44px; }
 .team-id label:has(:checked) { background: #eaf1ff; box-shadow: inset 0 -3px var(--link); }
 .team-id label:has(:focus-visible) { outline: 2px solid var(--link); outline-offset: -2px; }

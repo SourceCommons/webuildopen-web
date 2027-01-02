@@ -269,8 +269,8 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return titles.length > 0 ? cardsFrom("items_titled", { titles }) : [];
 		},
 
-		mentionSuggestions(query) {
-			return cardsFrom("mention_suggestions", { query });
+		mentionSuggestions(query, peopleOnly) {
+			return cardsFrom(peopleOnly ? "people_suggestions" : "mention_suggestions", { query });
 		},
 
 		async mentionedPages(handles) {
@@ -421,13 +421,16 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		},
 
 		backdrops: {
-			async get(space, requested) {
-				if (!UUID.test(requested)) return null;
-				return check(await client.rpc("space_backdrop", { space, requested })) as string | null;
+			async version(build) {
+				return check(await client.rpc("build_backdrop_version", { build })) as string | null;
 			},
-			async save(space, previous, picture) {
+			async get(build, requested) {
+				if (!UUID.test(build) || !UUID.test(requested)) return null;
+				return check(await client.rpc("build_backdrop", { build, requested })) as string | null;
+			},
+			async save(build, previous, picture) {
 				requireUser();
-				check(await client.rpc("set_space_backdrop", { space, previous, picture }));
+				check(await client.rpc("set_build_backdrop", { build, previous, picture }));
 			},
 		},
 

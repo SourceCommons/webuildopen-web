@@ -2,7 +2,7 @@ import { DomainError } from "./errors";
 import { LIMITS } from "./limits";
 
 /**
- * Cleans the SVG that stands behind the name of a community. The file is read again from
+ * Cleans the SVG that stands behind the title of a group build. The file is read again from
  * scratch: only the drawing elements and attributes listed here are written back. What
  * could run, move or call another address never leaves this function.
  */
@@ -66,6 +66,9 @@ function isContained(value: string): boolean {
 		&& [...value.matchAll(/url\s*\(\s*["']?\s*(.)/gi)].every(([, first]) => first === "#");
 }
 
+/** The database reads the file as text: an address inside the drawing is written without its optional quotes. */
+const unquoted = (value: string) => value.replace(/url\(\s*(["'])\s*(#[^"')\s]+)\s*\1\s*\)/gi, "url($2)");
+
 function readAttributes(raw: string): Map<string, string> {
 	const attributes = new Map<string, string>();
 	for (const [, typed = "", double, single] of raw.matchAll(ATTRIBUTE)) {
@@ -73,7 +76,7 @@ function readAttributes(raw: string): Map<string, string> {
 		const value = decode(double ?? single ?? "").replace(/\s+/g, " ").trim();
 		if (!ATTRIBUTES.has(name) || attributes.has(name) || !isContained(value)) continue;
 		if (name === "href" && !/^#[^\s"']+$/.test(value)) continue;
-		attributes.set(name, value);
+		attributes.set(name, unquoted(value));
 	}
 	return attributes;
 }
@@ -160,7 +163,7 @@ function write({ name, attributes, children }: Node): string {
 function styleSheet(text: string): string {
 	const rules = decode(text).replace(/\s+/g, " ").replace(/\/\*[\s\S]*?\*\//g, "").replace(/@font-face\s*\{[^}]*\}/gi, "").replace(/@charset[^;]*;/gi, "").trim();
 	if (!isContained(rules) || /@(?!media)/.test(rules)) refuse();
-	return encode(rules).replaceAll("&gt;", ">").replaceAll("&quot;", '"');
+	return encode(unquoted(rules)).replaceAll("&gt;", ">").replaceAll("&quot;", '"');
 }
 
 const length = (value: string | undefined) => {

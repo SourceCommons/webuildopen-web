@@ -8,7 +8,7 @@ test("managing a team privately and transferring a page", async ({page}) => {
 	const editor = page.locator("#team");
 	await editor.locator('[name="identifier"]').fill("ruth@example.org");
 	await editor.locator('[name="operation"]').last().selectOption("maintainer");
-	await editor.getByRole("button", { name: "Ajouter", exact: true }).click();
+	await editor.getByRole("button", { name: "Inviter", exact: true }).click();
 	await expect(editor).toContainText("Invitation en attente");
 	expect(await page.content()).not.toContain("ruth@example.org");
 	await page.goto("/fr/connexion");
@@ -28,7 +28,7 @@ test("managing a team privately and transferring a page", async ({page}) => {
 	await page.setViewportSize({ width: 360, height: 740 });
 	await editor.getByTitle("GitHub", { exact: true }).click();
 	await editor.locator('[name="identifier"]').fill("@nova");
-	await editor.getByRole("button", { name: "Ajouter", exact: true }).click();
+	await editor.getByRole("button", { name: "Inviter", exact: true }).click();
 	await page.locator(".tabs").getByText("Page", { exact: true }).click();
 	await expect(page.locator(".facts")).toContainText("@nova");
 	await expect(page.locator(".facts .verified")).toHaveCount(1);
@@ -61,7 +61,7 @@ test("the X username links to the designated owner before access is accepted", a
 	await editor.getByTitle("X", { exact: true }).click();
 	await editor.locator("#team-id").fill("@ruth");
 	await editor.locator('select[name="operation"]').selectOption("owner");
-	await editor.getByRole("button", { name: "Ajouter", exact: true }).click();
+	await editor.getByRole("button", { name: "Inviter", exact: true }).click();
 	await page.locator(".tabs").getByText("Page", { exact: true }).click();
 	const owner = page.locator(".facts tr").filter({hasText:/Propriétaire|Owner/});
 	await expect(owner.locator("td")).toHaveText("@ruth");
@@ -107,4 +107,34 @@ test("editing starts with the name and ends with a link to management", async ({
 		form: { csrf, intent: "delete", sure: "yes" },
 	});
 	expect(denied.status()).toBe(403);
+});
+
+test("inviting someone to a group build by name, in front of its drawing", async ({ page }) => {
+	await signIn(page, "fr", "Émile", "/fr/carte-commune-des-paroisses");
+	const drawing = await page.locator(".backdrop img").getAttribute("src");
+	const image = await page.request.get(drawing ?? "");
+	expect(image.headers()["content-type"]).toContain("image/svg+xml");
+	expect(image.headers()["content-security-policy"]).toContain("sandbox");
+	await page.locator("#invite > summary").click();
+	await page.locator("#team-id").fill("nobody-here");
+	await page.locator("#invite").getByRole("button", { name: "Inviter", exact: true }).click();
+	await expect(page.locator(".error")).toContainText("aucun compte ne porte ce nom");
+	await page.goto("/fr/carte-commune-des-paroisses");
+	await page.locator("#invite > summary").click();
+	await page.locator("#team-id").pressSequentially("@ru");
+	await page.locator("#invite [role=option]").filter({ hasText: "Ruth" }).click();
+	await expect(page.locator("#team-id")).toHaveValue("@ruth");
+	await page.locator("#invite").getByRole("button", { name: "Inviter", exact: true }).click();
+	await expect(page.locator(".team-member").filter({ hasText: "@Ruth" })).toContainText("En attente");
+	await page.goto("/fr/connexion");
+	await page.getByRole("button", { name: "Se déconnecter" }).click();
+	await page.goto("/fr/carte-commune-des-paroisses");
+	await expect(page.locator(".facts")).not.toContainText("Ruth");
+	await expect(page.locator(".build-team")).toHaveCount(0);
+	await signIn(page, "en", "Ruth", "/en/news");
+	await page.getByRole("button", { name: "Accept", exact: true }).click();
+	await page.goto("/en/shared-map-of-parishes");
+	await expect(page.locator(".facts")).toContainText("Ruth");
+	await page.setViewportSize({ width: 360, height: 740 });
+	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 });

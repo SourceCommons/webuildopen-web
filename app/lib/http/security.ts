@@ -1,7 +1,7 @@
 import type { Config } from "../config";
 
 export const COPY_INTEGRITY = "sha256-NGx4ejbKI542DAbUMC+W+tnc6YvFH/hZNLcvcWYKFPg=";
-export const MENTIONS_INTEGRITY = "sha256-ZCUwRZne9kpZRTB2b7vlcUyBV3kVAp6r+Hck/+Pet0o=";
+export const MENTIONS_INTEGRITY = "sha256-bcth+MRBdEQ+As1BSacFSh2wnK7rJqeE7hFnAFE+/i4=";
 export const FORMAT_INTEGRITY = "sha256-POz5OlnV18wtRHMcGcwrgbFb820+nvZvWJzwECu/kWU=";
 
 /**

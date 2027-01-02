@@ -160,6 +160,9 @@ const invitations = (graph: Graph): Invitation[] => {
 				? [{ id, role, page, visible }] : []));
 };
 
+/** The group build of the demo that has a drawing behind its title. */
+const DRAWN_BUILD = "shared-old-map";
+
 /** Both accounts of the demo have an address there. */
 const DEMO_DOMAIN = "example.org";
 
@@ -364,8 +367,11 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 		async team(page) {
 			const graph = await load();
-			return membersOf(graph, page).filter(m => manages(graph, page) || (m.visible && m.network !== "email"))
-				.map(({ identifier, previous: _previous, prior: _prior, ...m }) => ({ ...m, handle: identifier && m.network !== "email" ? "@" + identifier : null }));
+			return membersOf(graph, page).filter(m => manages(graph, page) || (m.visible && m.network !== "email" && m.network !== "site"))
+				.map(({ identifier, previous: _previous, prior: _prior, ...m }) => ({
+					...m, handle: !identifier || m.network === "email" ? null
+						: "@" + (m.network === "site" ? graph.items.get(identifier)?.text.original.title : identifier),
+				}));
 		},
 
 		async changeTeam(page, change) {
@@ -374,7 +380,8 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const members = membersOf(graph, page).map(m => ({ ...m }));
 			const { operation } = change;
 			if (change.member === null) {
-				if (operation === "owner" && change.network === "email") throw new DomainError("error.team.owner_handle");
+				if (operation === "owner" && (change.network === "email" || change.network === "site")) throw new DomainError("error.team.owner_handle");
+				if (change.network === "site" && members.some(m => m.profile === change.identifier)) throw new DomainError("error.team.member");
 				if (members.filter(m => m.network).length >= 100) throw new DomainError("error.team.limit");
 				// Only the two fictional demo addresses exist. Never put a typed email in a cookie.
 				const identifier = change.network !== "email" ? change.identifier
@@ -499,13 +506,13 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			);
 		},
 
-		async mentionSuggestions(query) {
+		async mentionSuggestions(query, peopleOnly) {
 			const wanted = fold(query);
 			const rank = (item: Item) => Math.min(...allFields(item).map(({ title }) => {
 				const name = fold(title);
 				return name === wanted ? 0 : name.startsWith(wanted) ? 1 : name.includes(wanted) ? 2 : 3;
 			}));
-			return cards(await load()).filter(item => rank(item) < 3)
+			return cards(await load()).filter(item => rank(item) < 3 && (!peopleOnly || item.type === "person"))
 				.toSorted((a, b) => rank(a) - rank(b) || b.createdAt.localeCompare(a.createdAt)).slice(0, 8);
 		},
 
@@ -682,8 +689,11 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 
 		backdrops: {
-			async get(spaceId, version) {
-				return spaceId === "maps" && version === "demo" ? RELIEF : null;
+			async version(build) {
+				return build === DRAWN_BUILD ? "demo" : null;
+			},
+			async get(build, version) {
+				return build === DRAWN_BUILD && version === "demo" ? RELIEF : null;
 			},
 		},
 

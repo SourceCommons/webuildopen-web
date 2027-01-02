@@ -14,7 +14,7 @@ export const LIMITS = {
 	query: 200,
 	/** A photo as it is sent, before the site makes it small. */
 	photoBytes: 5 * 1024 * 1024,
-	/** The drawing behind the name of a community. */
+	/** The drawing behind the title of a group build. */
 	backdropBytes: 500_000,
 } as const;
 

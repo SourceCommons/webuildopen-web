@@ -35,7 +35,7 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Design
 
-- **A very minimal wiki**: clear hierarchy, a few colours, nothing decorative.
+- **A very minimal wiki**: clear hierarchy, a few colours, nothing decorative. Only a group build may have a drawing.
 - **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions, sharing and the
   stages of a request.
 - **A topic looks like a small label to tie on**, with two cut corners and a small hole. It keeps one of ten pastel
@@ -182,12 +182,17 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The team moves a page from one stage to the next.** Without a team, the person who published the request does.
 - **Everyone in the team of a group build works on its sections**, contributors included: they add, edit, solve, reopen and take
   out. Only its owner and maintainers edit or close the group build itself. The people who look after a request can take it out.
+- **A group build can have a drawing behind its title.** Its whole team can add, replace or remove it: an SVG file of up to
+  500 KB, without scripts, photos or outside addresses. It is shown in the blue of the site, with white behind the title.
+- **People are invited with one field**: the name of an account here, suggested after the first letters, a GitHub or X handle,
+  or an email. "Invite" stands under the title of a group build, and in "Manage" on every page.
 - **A superadmin can edit, create and delete everything**, without joining the teams. Their changes are signed in the history.
 - **An agent draft needs an owner on GitHub or X.** Approval credits that account publicly and keeps the reviewer
   as a hidden maintainer. The same acceptance rules apply as for a manual ownership transfer.
 - **By default, a page shows its owner and its contributors.** The visibility of each member is set separately. The blue
   badge marks a confirmed account that has already been used and can receive private messages.
-- **Invitations appear in "News".** The email address stays private. The link to the X or GitHub profile carries the logo
+- **Invitations appear in "News"**, as soon as the person signs in with the account or the email that was invited. Until they
+  accept, an account invited by its name here is seen only by the people who manage the page. The email address stays private. The link to the X or GitHub profile carries the logo
   of the network and the handle with its @ sign. The named owner appears at once, without a badge or rights. They get their
   rights once the linked account is verified and they accept. The link then leads to their We Build Open profile. To make
   a social account that is still unknown a maintainer, the role is confirmed after it is accepted.

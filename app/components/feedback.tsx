@@ -74,7 +74,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	const controls = (
 		<>
 			{isEffort(item) ? (
-				<Choice choice="up" request={`tone-${toneOf(item)}`} selected={!!stats.mine} total={total} width={29} height={24} name={t("reaction.up")} next={next} />
+				<Choice choice="up" request={`tone-${toneOf(item)}`} selected={!!stats.mine} total={total} width={29} height={24} name={t(item.type === "build" ? "reaction.up_build" : "reaction.up")} next={next} />
 			) : (
 				<details className="reactions">
 					<summary>
