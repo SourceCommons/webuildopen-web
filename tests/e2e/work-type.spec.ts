@@ -15,8 +15,8 @@ test("data published on its own is a project, which can offer something else lat
 
 test("code published on its own can later offer something else", async ({ page }) => {
 	await signIn(page, "fr", "Émile", "/fr/lecteur-d-arbres/modifier");
-	await expect(page.getByLabel("Code", { exact: true })).toBeChecked();
-	await page.getByLabel("API", { exact: true }).check();
+	await expect(page.getByRole("checkbox", { name: "Code", exact: true })).toBeChecked();
+	await page.getByRole("checkbox", { name: "API", exact: true }).check();
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 	await expect(page.getByRole("row", { name: /À réutiliser/ })).toContainText("Code, API");
 	await page.goto("/fr/projets?type=api");

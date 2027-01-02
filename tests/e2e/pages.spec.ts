@@ -91,8 +91,8 @@ test("a list of projects says what each one is looking for", async ({ page }) =>
 	await expect(page).toHaveTitle(/^Projets qui cherchent de l’aide/);
 	await page.getByRole("navigation", { name: "Filtrer les projets" }).getByRole("link", { name: "tous les projets" }).click();
 	await expect(page).toHaveURL(/\/fr\/projets$/);
-	// Every project of the demo is looking for something: there is nothing to filter.
-	await expect(page.getByRole("navigation", { name: "Filtrer les projets" })).toHaveCount(0);
+	// Some projects look for nothing: the choice stays on the page.
+	await expect(page.getByRole("link", { name: "ceux qui cherchent de l’aide" })).toBeVisible();
 });
 
 test("a search that matches nothing word for word shows what comes closest, and still offers to ask", async ({ page }) => {
