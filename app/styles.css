@@ -466,7 +466,7 @@ a.missing {
 .language-choice button { display: block; width: 100%; min-height: var(--touch); padding: 10px 20px; border: 0; background: none; color: var(--second); font: inherit; text-align: left; }
 .language-choice button[aria-current] { font-weight: 700; }
 .language-choice button:is(:hover, :focus-visible) { text-decoration: underline; }
-.bottom a {
+.bottom :is(a, .as-link) {
 	padding-block: 4px;
 	color: var(--second);
 }
@@ -1876,6 +1876,7 @@ a.label:hover > span {
 	.top > .account {
 		align-self: start;
 	}
+	.top .search { max-width: none; }
 	.top > search {
 		flex-basis: 100%;
 		order: 3;
@@ -2099,6 +2100,7 @@ html:has(#audience:not([hidden])) {
 /* A group build: one section for each request, along one line with its state. */
 .part-of { display: grid; justify-items: start; gap: 4px; margin-top: 10px; }
 .part-of .as-link, .section-tools .remove-section { color: #687078; font-size: 15px; }
+.entries .meta:has(> .progress) { margin-top: 10px; }
 .progress progress {
 	appearance: none;
 	width: 96px;
