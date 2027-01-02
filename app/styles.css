@@ -608,7 +608,7 @@ section + p {
 }
 .filter-row:empty { display: none; }
 .filter-row > .filters { margin-top: 0; font: var(--small); }
-.filter-row .filters ul { gap: 0 16px; }
+.filter-row .filters ul { align-items: baseline; gap: 0 16px; }
 .filter-row .filters a { display: inline-block; padding-block: 5px; }
 
 .filters li:not(:has(a)) {
