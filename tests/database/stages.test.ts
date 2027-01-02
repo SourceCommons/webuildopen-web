@@ -207,3 +207,24 @@ describe("a superadmin", () => {
 		await expect(base.as(former.id, "select delete_item($1)", [project])).rejects.toThrow("error.edit.not_yours");
 	});
 });
+
+it.each([true, false])("counts two resources or a project and a resource (mixed=%s)", async mixed => {
+	const item = await request(author.id, "Atlas " + mixed);
+	const resource = (name: string) => publish(builder.id, name, { type: "data", url: "https://example.org/" + name });
+	const first = mixed ? await publish(builder.id, "City") : await resource("Contours");
+	const second = await resource("Water" + mixed);
+	const suggest = async (work: string) => (await base.as<{ id: string }>(passer.id,
+		"select add_solution($1,$2,'en','Try this') as id", [item, work]))[0]!.id;
+	if (mixed) await need(builder.id, first, item);
+	else await suggest(first);
+	await suggest(first);
+	await expect(open(author.id, item)).rejects.toThrow("error.stage.projects");
+	await expect(suggest(item)).rejects.toThrow("error.solution");
+	const message = await suggest(second);
+	await expect(open(passer.id, item)).rejects.toThrow("error.stage.not_yours");
+	await base.as(passer.id, "delete from messages where id=$1", [message]);
+	await expect(open(author.id, item)).rejects.toThrow("error.stage.projects");
+	await suggest(second);
+	await open(author.id, item);
+	expect((await card(item)).stage).toBe("build");
+});
