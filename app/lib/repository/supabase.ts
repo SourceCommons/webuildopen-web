@@ -151,8 +151,12 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return check(await client.from("agent_draft_refusals").select("id,title,rejected_at,reason")
 				.order("rejected_at", { ascending: false }).limit(20)) as { id: string; title: string; rejected_at: string; reason: string }[];
 		},
-		async approveDraft(id, revision) {
-			return requireCard(String(check(await client.rpc("approve_agent_draft", { target: id, expected: revision, maintain: true }))));
+		async approveDraft(id, revision, selection) {
+			const args = { target: id, expected: revision };
+			const response = selection
+				? await client.rpc("approve_tagged_draft", { ...args, ids: selection.tags, details: selection.tagDetails })
+				: await client.rpc("approve_agent_draft", { ...args, maintain: true });
+			return requireCard(String(check(response)));
 		},
 
 		async team(page) {
@@ -207,7 +211,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return new Map((await readCards(ids)).map((card) => [card.id, card]));
 		},
 
-		async listItems({ missing, types, space, stage, newest }) {
+		async listItems({ missing, types, space, anyTags, stage, newest }) {
 			let query = client.from("item_cards").select(CARD_COLUMNS);
 			if (stage === "closed") query = query.not("outcome", "is", null);
 			else if (stage !== "any") query = query.is("outcome", null);
@@ -215,9 +219,14 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			else if (stage === "build" || stage === "live") query = query.eq("stage", stage);
 			if (missing !== undefined) query = query.eq("is_missing", missing);
 			if (types) query = query.in("type", [...types]);
+			if (anyTags) query = query.overlaps("tags", anyTags);
 			if (space) query = query.contains("communities", [space]);
 			query = query.order("created_at", { ascending: false }).order("id");
 			return byInterest(cardRows.parse(check(await (newest ? query.limit(newest) : query))));
+		},
+
+		async matchingTagIds(query) {
+			return check(await client.rpc("matching_tags", { query })) as string[];
 		},
 
 		async searchItems(query, autocomplete) {
@@ -543,6 +552,11 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("delete_item", { item: itemId }));
 		},
 
+		async setTags(item, ids, details) {
+			requireUser();
+			check(await client.rpc("set_tags", { item, ids, details }));
+		},
+
 		async setSpaces(itemId, names, lang) {
 			requireUser();
 			check(await client.rpc("set_spaces", { item: itemId, names, lang }));
@@ -587,11 +601,13 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("claim", { item: itemId }), "error.link.has_maintainer");
 		},
 
-		async addMessage(itemId, { lang, text, parentId }) {
+		async addMessage(itemId, { lang, text, parentId, solution }) {
 			requireUser();
 			if (parentId && !UUID.test(parentId)) throw new DomainError("error.message.unknown");
 			const args = { item: itemId, lang, body: text };
-			const answer = parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
+			if (solution && (parentId || !UUID.test(solution))) throw new DomainError("error.solution");
+			const answer = solution ? await client.rpc("add_solution", { ...args, solution })
+				: parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
 			const id = String(check(answer, "error.item.unknown"));
 			if (parentId || text.includes("@")) await signalComment(id);
 			return id;

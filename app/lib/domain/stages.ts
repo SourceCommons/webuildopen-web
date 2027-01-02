@@ -11,8 +11,8 @@ export type Outcome = (typeof OUTCOMES)[number];
 export const MOVES = ["request", "closed", "open"] as const;
 export type Move = (typeof MOVES)[number];
 
-/** A group build needs at least two projects. */
-export const PROJECTS_TO_BUILD = 2;
+/** Count distinct projects and resources, even when proposed more than once. */
+export const WORKS_TO_BUILD = 2;
 
 type Staged = Pick<Item, "isMissing" | "stage" | "outcome">;
 

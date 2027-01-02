@@ -1,3 +1,4 @@
+import { tagDetails } from "../http/tags";
 import { githubLicense, publicHomepage } from "../importer/github";
 import { z } from "zod";
 import { slugify, wholeSentences } from "../domain/text";
@@ -63,13 +64,14 @@ const itemText = z.object({
 }));
 
 export const CARD_COLUMNS =
-	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url";
+	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url, tags, tag_details, solutions";
 
 export const cardRows = z.array(
 	z.object({
 		id: z.string(), type: z.enum(ITEM_TYPES), is_missing: z.boolean(), url: z.string().nullable(),
 		license: z.string().nullable(), created_by: author, created_at: date, texts: z.array(itemText),
-		communities: z.array(z.string()), needed_by: z.number(), used_by: z.number(), users: z.number(),
+		tag_details: tagDetails.optional(), solutions: z.array(z.string()).optional(),
+		tags: z.array(z.string()).optional(), communities: z.array(z.string()), needed_by: z.number(), used_by: z.number(), users: z.number(),
 		managed: z.boolean(), can_manage: z.boolean(), verified: z.boolean(),
 		stage: z.enum(["build", "live"]).nullable(), outcome: z.enum(OUTCOMES).nullable(), moved_url: z.string().nullable(),
 		visits: z.number(), likes: z.number(), thanks: z.number(), loves: z.number(), wows: z.number(), my_reaction: z.enum(REACTIONS).nullable(),
@@ -83,10 +85,10 @@ export const cardRows = z.array(
 		const item: Item = {
 			id: row.id, type: row.type, isMissing: row.is_missing, url: row.url, license: row.license,
 			...(row.stage && { stage: row.stage }), ...(row.outcome && { outcome: row.outcome }), ...(row.moved_url && { movedUrl: row.moved_url }),
-			spaces: row.communities, createdBy: row.created_by, createdAt: row.created_at,
+			tagDetails: row.tag_details, tags: row.tags, spaces: row.communities, createdBy: row.created_by, createdAt: row.created_at,
 			text: localized(row.texts), slugs: { fr: slug("fr"), en: slug("en") },
 		};
-		return { ...item, managed: row.managed, canManage: row.can_manage, verified: row.verified, neededBy: row.needed_by, usedBy: row.used_by, users: row.users,
+		return { ...item, solutions: row.solutions, managed: row.managed, canManage: row.can_manage, verified: row.verified, neededBy: row.needed_by, usedBy: row.used_by, users: row.users,
 			stats: { visits: row.visits, like: row.likes, thanks: row.thanks, love: row.loves, wow: row.wows, mine: row.my_reaction },
 			...(row.stars !== null && row.pushed_at && { github: {
 				stars: row.stars, pushedAt: row.pushed_at, owner: row.github_info?.owner, organization: !!row.github_info?.organization,

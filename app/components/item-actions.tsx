@@ -45,7 +45,7 @@ export function AlsoNeeded({
 	viewer: { openNeed: boolean; projects: number; canNeed: ItemRef[]; alreadyNeeds: { ref: ItemRef; link: string }[] } | null;
 	here: string;
 	request: string;
-	proposal: { query: string; projects: { id: string; title: string; href: string }[] };
+	proposal: { query: string; projects: { id: string; title: string; href: string; label: string }[] };
 	/** Where to write what one can bring. */
 	helpHref: string;
 	/** Where to open a group build, for the people who can. */
@@ -66,9 +66,9 @@ export function AlsoNeeded({
 					<summary>{t("solution.offer")}</summary>
 					<form action={here + "#propose"} className="row">
 						<div className="suggestions">
-							<label htmlFor="solution-search" className="visually-hidden">{t("add.project.search")}</label>
+							<label htmlFor="solution-search" className="visually-hidden">{t("solution.search")}</label>
 							<input id="solution-search" type="search" name="propose" autoComplete="off" required maxLength={200}
-								placeholder={t("add.project.search")} defaultValue={proposal.query}
+								placeholder={t("solution.search")} defaultValue={proposal.query}
 								data-endpoint={`/${lang}/actions/projects`} data-none={t("solution.none")} />
 						</div>
 						<button>{t("link.find")}</button>
@@ -76,9 +76,12 @@ export function AlsoNeeded({
 					<div className="project-results" role="status">
 						{proposal.query && !proposal.projects.length && t("solution.none")}
 						{proposal.projects.map(project =>
-							<a key={project.id} href={here + "?solution=" + encodeURIComponent(project.id) + "#reply"}>{project.title}</a>)}
+							<a key={project.id} href={here + "?solution=" + encodeURIComponent(project.id) + "#reply"}>{project.title} · {project.label}</a>)}
 					</div>
-					<a href={pagePath(lang, "add", { kind: "project", forRequest: request })}>{t("solution.new")}</a>
+					<div className="row">
+						<a href={pagePath(lang, "add", { kind: "project", forRequest: request })}>{t("solution.new")}</a>
+						<a href={pagePath(lang, "add", { kind: "resource", forRequest: request })}>{t("add.link.resource")}</a>
+					</div>
 				</details>
 			</div>
 			<div className="request-support">
@@ -111,7 +114,7 @@ export function AlsoNeeded({
 						<ErrorText error={removal} />
 					</details>
 				)}
-				<span className="total">{count ? plural("need.joined", count) : t("count.needed.none")}</span>
+				{count > 0 && <span className="total">{plural("need.joined", count)}</span>}
 				{buildHref && <a href={buildHref}>{t("stage.open")}</a>}
 			</div>
 			<EditorScript />

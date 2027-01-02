@@ -1,5 +1,4 @@
 import { markdownText } from "~/lib/views/markdown";
-import { isCommunity } from "~/lib/domain/spaces";
 import { acceptsImage, isLang } from "~/lib/domain/types";
 import { t } from "~/lib/i18n/messages";
 import { getServices, type Services } from "~/lib/services.server";
@@ -46,10 +45,9 @@ export async function loader({ params: { lang, id }, context, request }: Route.L
 	if (slug) {
 		const space = await services.repository.findSpace(slug);
 		if (!space) throw new Response(null, { status: 404 });
-		const active = isCommunity(space);
 		return shareCard({
-			lang, kind: active ? "community" : "topic", title: space.names[lang],
-			description: space.summaries?.[lang] ?? (active ? t(lang, "space.lead") : t(lang, "topic.intro", { name: space.names[lang] })),
+			lang, kind: "community", title: space.names[lang],
+			description: space.summaries?.[lang] ?? t(lang, "space.lead"),
 		});
 	}
 	return shareCard({ lang, kind: "site", title: t(lang, "home.sentence"), description: `${t(lang, "home.look")} ${t(lang, "home.intro")}` });

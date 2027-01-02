@@ -1,3 +1,4 @@
+import { resolveTags } from "../app/lib/wikidata.server";
 import { createClient } from "@supabase/supabase-js";
 import type { Config } from "../app/lib/config";
 import { LIMITS } from "../app/lib/domain/limits";
@@ -24,6 +25,12 @@ export async function receiveDraft(request: Request, config: Config) {
 	for (const [name, value] of Object.entries(fields)) form.set(name, Array.isArray(value) ? value.join(", ") : value);
 	const draft = readDraft(form, input.data.kind, LIMITS);
 	if (draft.errors) return answer(400, { error: "invalid draft", fields: draft.errors });
+	if (!fields.tags) draft.value.tags = undefined;
+	if (draft.value.tags?.length) {
+		const details = await resolveTags(draft.value.tags);
+		if (!details) return answer(400, { error: "invalid tags" });
+		draft.value.tagDetails = details;
+	}
 	const client = createClient(config.supabaseUrl, config.supabaseKey, { auth: { persistSession: false, autoRefreshToken: false } });
 	const { data, error } = await client.rpc("submit_agent_draft", { token, draft: image ? { ...draft.value, image } : draft.value });
 	if (error?.code === "42501") return answer(401, { error: "invalid key" });

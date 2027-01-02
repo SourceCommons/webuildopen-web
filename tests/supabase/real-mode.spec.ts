@@ -474,7 +474,8 @@ test("a resource can be illustrated after publication, even from its other langu
 	await page.locator("#url").fill("https://example.org/altitudes");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page).toHaveURL(/\/fr\/altitudes$/);
-	await page.getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await page.getByRole("link", { name: "Edit", exact: true }).click();
 	await page.getByLabel("Add an image").setInputFiles(landscape);
 	await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -531,7 +532,8 @@ test("a cancelled sign-in keeps a request private and a second attempt restores 
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.goto("/auth/callback?error=access_denied");
 	await expect(page.getByRole("status")).toContainText("Connexion annulée");
-	await page.getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await page.getByRole("button", { name: "Continue with Google" }).click();
 	await page.getByRole("link", { name: "Alice" }).click();
 	await expect(page).toHaveURL(/\/en\/add\?kind=missing&draft=/);

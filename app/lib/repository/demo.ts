@@ -1,6 +1,7 @@
+import { matchingTags } from "../domain/tags";
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
 import { RELIEF } from "~/content/demo/relief";
-import { PROJECTS_TO_BUILD, stageOf } from "../domain/stages";
+import { WORKS_TO_BUILD, stageOf } from "../domain/stages";
 import type { Invitation } from "../domain/team";
 import { DomainError } from "../domain/errors";
 import { DEMO_LIMITS } from "../domain/limits";
@@ -27,6 +28,13 @@ function countProjects(graph: Graph, verb: "needs" | "uses", itemId: string): nu
 	return projects.size;
 }
 
+function solutions(graph: Graph, item: string) {
+	return [...new Set(graph.messages.flatMap(message => {
+		const work = message.solution && graph.items.get(message.solution);
+		return message.itemId === item && work && isUsable(work) && !work.outcome ? [work.id] : [];
+	}))];
+}
+
 const card = (graph: Graph, item: Item): ItemCard => {
 	const choices = graph.state.reactions?.[item.id] ?? {};
 	const stats = { ...EMPTY_STATS, visits: graph.state.visits?.[item.id] ?? 0,
@@ -34,6 +42,7 @@ const card = (graph: Graph, item: Item): ItemCard => {
 	for (const choice of Object.values(choices)) if (choice) stats[choice]++;
 	return { ...item, stats, managed: hasMaintainer(graph, item.id), verified: item.type === "person" && graph.profiles.has(item.id),
 		canManage: graph.state.user === "emile" || graph.links.some(link => link.verb === "maintained_by" && link.from === item.id && link.to === graph.state.user),
+		solutions: item.isMissing ? solutions(graph, item.id) : [],
 		neededBy: countProjects(graph, "needs", item.id),
 		usedBy: countProjects(graph, "uses", item.id),
 		users: graph.state.uses?.filter((use) => use.item === item.id).length ?? 0,
@@ -58,7 +67,7 @@ const checkLinkCount = (state: DemoState) => {
 };
 
 const checkEditCount = (state: DemoState) => {
-	if (state.edits.length + state.addresses.length + Object.keys(state.tagged ?? {}).length >= DEMO_LIMITS.edits) {
+	if (state.edits.length + state.addresses.length + Object.keys(state.tagged ?? {}).length + Object.keys(state.tags ?? {}).length >= DEMO_LIMITS.edits) {
 		throw new DomainError("error.demo.edits", { max: DEMO_LIMITS.edits });
 	}
 };
@@ -288,14 +297,14 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			await session.setDemo({ ...session.demo, agentDraft: null,
 				draftRefusal: { id, title: draft.content.title, rejected_at: new Date().toISOString(), reason } });
 		},
-		async approveDraft(id, revision) {
+		async approveDraft(id, revision, selection) {
 			const draft = sample();
 			if (id !== sampleId || !draft || revision !== draft.revision) throw new DomainError("error.draft.changed");
 			const initial = session.demo;
 			try {
 				await session.setDemo({ ...initial, agentDraft: null });
 				const { ownerNetwork, ownerHandle, ...fields } = draft.content;
-				const item = await this.publish({ item: fields, maintain: true });
+				const item = await this.publish({ item: { ...fields, ...selection }, maintain: true });
 				await this.changeTeam(item.id, { member: null, operation: "owner", network: ownerNetwork, identifier: ownerHandle });
 				return item;
 			} catch (error) {
@@ -411,6 +420,11 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async listItems(filter) {
 			const found = cards(await load(), filter);
 			return byInterest(filter.newest ? found.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, filter.newest) : found);
+		},
+
+		async matchingTagIds(query) {
+			const tags = [...(await load()).items.values()].flatMap(item => item.tagDetails ?? []);
+			return matchingTags(query, tags).map(tag => tag.id);
 		},
 
 		async searchItems(query, autocomplete) {
@@ -716,6 +730,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const id = `a${state.items.length + 1}`;
 			state = {
 				...state, additions: state.additions + 1, items: [...state.items, stored(item, id)],
+				...(item.tags?.length && { tags: { ...state.tags, [id]: { ids: item.tags, details: item.tagDetails ?? [] } } }),
 			};
 			if (maintain) {
 				state = addLinks(graph, state, [{ from: id, verb: "maintained_by", to: pageId }]);
@@ -801,6 +816,17 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				graph.links.some((link) => link.to === itemId && !maintains(graph, link.from));
 			if (isCountedOn && user !== "emile") throw new DomainError("error.delete.needed");
 			await save({ ...session.demo, removed: [...(session.demo.removed ?? []), itemId] });
+		},
+
+		async setTags(itemId, ids, details) {
+			const graph = await load();
+			const { user } = requireUser(graph);
+			const item = requireItem(graph, itemId);
+			if (!isUsable(item) || !(manages(graph, itemId) || (item.createdBy === user && !hasMaintainer(graph, itemId)))) {
+				throw new DomainError("error.edit.not_yours");
+			}
+			checkEditCount(session.demo);
+			await save({ ...session.demo, tags: { ...session.demo.tags, [itemId]: { ids, details } } });
 		},
 
 		async setSpaces(itemId, names) {
@@ -890,7 +916,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const projects = new Set(graph.links.filter((link) => link.verb === "needs" && link.to === itemId).map((link) => link.from));
 			const owned = hasMaintainer(graph, itemId);
 			if (!leads(graph, item) && (owned || ![...projects].some((id) => maintains(graph, id)))) throw new DomainError("error.stage.not_yours");
-			if (user !== "emile" && projects.size < PROJECTS_TO_BUILD) throw new DomainError("error.stage.projects");
+			if (user !== "emile" && new Set([...projects, ...solutions(graph, itemId)]).size < WORKS_TO_BUILD) throw new DomainError("error.stage.projects");
 			let state = session.demo;
 			checkLinkCount(state);
 			if (!owned) {
@@ -930,10 +956,15 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			);
 		},
 
-		async addMessage(itemId, { lang, text, parentId }) {
+		async addMessage(itemId, { lang, text, parentId, solution }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
-			if (isPeople(requireItem(graph, itemId).type)) throw new DomainError("error.message.unknown");
+			const request = requireItem(graph, itemId);
+			if (isPeople(request.type)) throw new DomainError("error.message.unknown");
+			if (solution) {
+				const work = requireItem(graph, solution);
+				if (parentId || !request.isMissing || request.outcome || !isUsable(work) || work.outcome) throw new DomainError("error.solution");
+			}
 			const state = session.demo;
 			if (parentId && (!graph.messages.some(m => m.id === parentId && m.itemId === itemId && !m.parentId)
 				|| state.uses?.some(use => use.message === parentId))) throw new DomainError("error.message.unknown");
@@ -941,7 +972,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				throw new DomainError("error.demo.messages", { max: DEMO_LIMITS.messages });
 			}
 			await save({
-				...state, messages: [...state.messages, { item: itemId, parentId, lang, text, by: user, at: now() }],
+				...state, messages: [...state.messages, { item: itemId, parentId, solution, lang, text, by: user, at: now() }],
 			});
 			return `n${state.messages.length + 1}`;
 		},

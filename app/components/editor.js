@@ -90,7 +90,7 @@
 					if (signal.aborted || document.activeElement !== search) return;
 					for (const project of projects) {
 						const repeated = projects.some(other => other.id !== project.id && other.title === project.title);
-						options.push({ value: project.id, label: project.title + (repeated ? " (" + project.href + ")" : "") });
+						options.push({ value: project.id, label: project.title + " · " + project.label + (repeated ? " (" + project.href + ")" : "") });
 					}
 					if (!options.length) results.textContent = search.dataset.none;
 					else show();
@@ -198,6 +198,7 @@
 				if (key === "license") control.closest("details").open = true;
 			}
 			origin.value = [...filled].join(",");
+			form.dispatchEvent(new CustomEvent("repository-topics", { detail: page.topics || [] }));
 			form.dispatchEvent(new Event("change"));
 			status.replaceChildren();
 			if (page.owner) {

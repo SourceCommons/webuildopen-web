@@ -1,3 +1,4 @@
+import { tagDetails } from "../http/tags";
 import { draftContent } from "../http/agent-drafts";
 import { z } from "zod";
 import { DEMO_ACCOUNTS } from "~/content/demo/data";
@@ -66,7 +67,7 @@ export const demoStateSchema = z.object({
 	addresses: z.array(
 		z.object({ item: z.string(), type: z.enum(["project", ...RESOURCE_TYPES]).optional(), url: z.string().optional(), license: z.string().optional(), ...signed }),
 	),
-	messages: z.array(z.object({ item: z.string(), parentId: z.string().optional(), lang, text: z.string(), ...signed })),
+	messages: z.array(z.object({ item: z.string(), parentId: z.string().optional(), solution: z.string().optional(), lang, text: z.string(), ...signed })),
 	reworded: z.record(z.string(), z.union([z.string(), z.object({ text: z.string(), lang: lang.optional() })])).optional(),
 	direct: z.array(z.object({
 		id: z.string(), recipient: z.string(), lang, text: z.string(), edited: z.boolean(), read: z.boolean().optional(), ...signed,
@@ -85,6 +86,7 @@ export const demoStateSchema = z.object({
 	/** The sentence of each space in both languages, and the members who help to run it. */
 	described: z.record(z.string(), z.object({ fr: z.string(), en: z.string() })).optional(),
 	admins: z.record(z.string(), z.array(z.enum(DEMO_ACCOUNTS))).optional(),
+	tags: z.record(z.string(), z.object({ ids: z.array(z.string()), details: tagDetails })).optional(),
 	tagged: z.record(z.string(), z.array(z.string())).optional(),
 	/** Pages deleted by this visitor. */
 	removed: z.array(z.string()).optional(),
@@ -111,6 +113,6 @@ export function isEmptyDemoState(state: DemoState): boolean {
 		!state.user && state.agentDraft === undefined && !state.teams && !state.reactions && !state.messageVotes && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
 		state.addresses.length === 0 &&
 		state.confirmed.length === 0 && state.built.length === 0 && state.messages.length === 0 &&
-		state.reports.length === 0 && !state.drawings && !state.stages?.length && !state.described && !state.admins && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
+		state.reports.length === 0 && !state.drawings && !state.stages?.length && !state.described && !state.admins && !state.tags && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
 	);
 }

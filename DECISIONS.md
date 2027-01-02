@@ -11,7 +11,7 @@ one sentence: "Let’s build it in common", « Construisons en commun ».
 - **Build together to specialise better.** Each product focuses on what it does best. It contributes to the ones that
   have already found their speciality, and makes them stronger.
 - **Four kinds of pages, one for each thing people come to say.** A request: "I need this". A group build: "we are building it
-  together". A project: "I am building it". A resource: "help yourself". A group build needs several projects to succeed and ends
+  together". A project: "I am building it". A resource: "help yourself". A group build brings projects and resources together and ends
   one day. A community gathers the people of one field and lasts.
 - **Communities set the site apart.** They bring the critical mass that makes people want to post their projects and
   their questions. A choice that helps a community live comes before the others.
@@ -109,7 +109,9 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The stages are in the History tab**, with their dates. Other changes unfold under the stage they belong to, and what can
   still come is grey, with the three ways to end. What a person can do stands next to the stage it leads to. The page itself
   only names its stage, and "About" explains the four once.
-- **A group build needs two projects and a goal**, "Done when". The goal says how everyone will know it has succeeded.
+- **A group build needs two distinct projects or resources and a goal**, "Done when". Count projects that need the
+  request and projects or resources suggested in published replies. Count each page once. The goal says how everyone
+  will know it has succeeded.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
   the length.
 - **Requests ask the same writing questions when published and edited.** The overview, what already exists and
@@ -137,6 +139,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **Keep the creator’s description when it is clear.** Translate faithfully, shorten it or explain a term when needed.
   A concrete example should never replace what the project actually is.
 - **Agent submissions are private drafts.** Only the receiving superadmin can review, edit, decline or publish them.
+  At 50 pending drafts for that recipient, agents pause research until there is room again.
   Declining needs a reason. The recipient and their editorial agents use past decisions to avoid repeated suggestions.
   Reasons, sources and agent notes stay private. A project or resource may show a clear screenshot or visualization
   from its creator. Omit the image if none is suitable. The reviewer can remove it before publication.
@@ -154,8 +157,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A search with no exact result shows the closest pages**, then offers to edit the query or publish a request.
 - **"Share" opens when a page is published**, except when the person goes back to a request to link the project to it or to
   suggest it as an answer.
-- **A request puts the answer first.** "Comment" opens the reply. "Suggest a project" searches for an existing project or
-  adds one. The link is offered in the discussion, where the person confirms it. "My project needs this" is a separate step.
+- **A request puts the answer first.** "Comment" opens the reply. "Suggest a project or resource" searches for
+  an existing page or adds one. The link is offered in the discussion, where the person confirms it. "My project needs this" is a separate step.
   The discussion follows the request and its tasks, before other pages from the community.
   The instructions for an assistant sit with the facts about the request.
 - **No invented content online.** The projects of the demo only exist on the computer of whoever runs it.
@@ -200,10 +203,13 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Communities
 
-- **The community directory shows names, descriptions and popular links.** Leave out the line of totals. A community exists from
-  its first request or group build, so "Start a community" opens a request. Before that, it is a topic: a label on the pages
-  that carry it, left out of the directory, the front page, the choices of a form, the sitemap and the text for assistants.
-  Its page stays open at its own address, without a button to join.
+- **The community directory shows names, descriptions and popular links.** Leave out the line of totals. List a community from
+  its first request or group build. Its name is free and people can join it at its own address.
+- **Tags describe a subject independently of communities.** Projects and resources can have up to five.
+  Offer removable suggestions from the title, summary and repository topics. Once a person chooses, keep their choices.
+  Use one Wikidata item per subject. Match English and French names and aliases, keep the English name on the label
+  and the same slug in both languages. Link to the source at the bottom of the tag page.
+- **The language menu sits at the right end of the footer.** Write “English” and “Français” in full.
 - **The creator looks after the community with the members they name.** They write its sentence, choose its drawing and take out
   pages that do not belong there, which stay online. Only the creator and superadmins name the others. Anyone can step down.
 - **The drawing behind the name is an SVG of 500 KB at most**, shown in the blue of the site whatever its colours. It fills
@@ -260,8 +266,8 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Writing
 
-- **Everything is translated** into the language of the reader, including what others write. Only the name of a community
-  stays as it was given. A sentence that contains it must work with every name, in both languages. Otherwise, the name
+- **Everything is translated** into the language of the reader, including what others write. Community names
+  stay as given and tags keep their English names. A sentence that contains it must work with every name, in both languages. Otherwise, the name
   stands alone.
 - **Write in French first.** Read the answer aloud before adapting it into idiomatic English. Keep the same facts in
   both versions. Leave out anything cut from the French.

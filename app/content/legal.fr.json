@@ -69,6 +69,7 @@
 				"title": "Qui les traite ?",
 				"text": [
 					"Supabase garde les comptes, les textes et les photos envoyées, sur des serveurs au Canada.",
+					"Pour vous proposer des étiquettes, le site envoie à Wikidata les mots saisis dans la recherche d’étiquettes et les identifiants choisis. Le texte de votre brouillon reste sur le site.",
 					"Cloudflare héberge le site, traduit les textes publiés et les messages privés et redimensionne les photos, sur ses serveurs dans le monde entier. Cloudflare s’engage à ne pas entraîner de modèles avec ces textes.",
 					"Si vous passez par GitHub, Google ou X, le service choisi est informé de votre connexion au site. Ses propres règles s’appliquent."
 				]

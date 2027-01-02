@@ -1,3 +1,4 @@
+import type { TagInfo } from "../domain/tags";
 import type { AgentDraft, DraftContent } from "../http/agent-drafts";
 import { type Move, type Outcome, type Stage, stageOf } from "../domain/stages";
 import type { Invitation, TeamMember, TeamChange } from "../domain/team";
@@ -11,6 +12,7 @@ export interface ItemFilter {
 	missing?: boolean;
 	types?: readonly ItemType[];
 	space?: string;
+	anyTags?: string[];
 	/** Where the page stands. What is closed is left out unless this asks for it. */
 	stage?: Stage | "any";
 	/** Only the newest ones, when a page needs a few. */
@@ -22,6 +24,7 @@ export function matches(item: Item, filter: ItemFilter): boolean {
 		(filter.stage === "any" || (filter.stage ? stageOf(item) === filter.stage : !item.outcome)) &&
 		(filter.missing === undefined || item.isMissing === filter.missing) &&
 		(filter.types === undefined || filter.types.includes(item.type)) &&
+		(filter.anyTags === undefined || filter.anyTags.some(id => item.tags?.includes(id))) &&
 		(filter.space === undefined || item.spaces.includes(filter.space))
 	);
 }
@@ -39,6 +42,8 @@ export interface NewItem {
 	license: string | null;
 	/** Names as typed. The ones that nobody used yet become new spaces. */
 	spaces: string[];
+	tags?: string[];
+	tagDetails?: TagInfo[];
 }
 
 /** What the add page publishes, in one go. */
@@ -96,7 +101,7 @@ export interface Repository {
 	removeDraftImage(id: string, revision: string): Promise<void>;
 	rejectDraft(id: string, revision: string, reason: string): Promise<void>;
 	recentRefusals(): Promise<{ id: string; title: string; rejected_at: string; reason: string }[]>;
-	approveDraft(id: string, revision: string): Promise<ItemCard>;
+	approveDraft(id: string, revision: string, selection?: { tags: string[]; tagDetails: TagInfo[] }): Promise<ItemCard>;
 	team(page: string): Promise<TeamMember[]>;
 	changeTeam(page: string, change: TeamChange): Promise<void>;
 	invitations(): Promise<Invitation[]>;
@@ -108,6 +113,8 @@ export interface Repository {
 	getItems(ids: string[]): Promise<Map<string, ItemCard>>;
 	/** What most projects need or use first, then the newest. */
 	listItems(filter: ItemFilter): Promise<ItemCard[]>;
+	matchingTagIds(query: string): Promise<string[]>;
+	setTags(itemId: string, ids: string[], details: TagInfo[]): Promise<void>;
 	/** Missing pieces and existing things together, best match first. */
 	searchItems(query: string, autocomplete?: boolean): Promise<ItemCard[]>;
 	/** Close names to check before publishing, in any language. */
@@ -217,7 +224,7 @@ export interface Repository {
 	/** Takes the use back, with its review. */
 	withdrawUse(itemId: string): Promise<void>;
 	/** Returns the id of the new message. */
-	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string }): Promise<string>;
+	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string; solution?: string }): Promise<string>;
 	/** Deletes a message of the signed-in person, or any message for a superadmin. */
 	deleteMessage(messageId: string): Promise<void>;
 	editMessage(messageId: string, text: string, lang?: WritingLang): Promise<void>;

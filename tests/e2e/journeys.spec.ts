@@ -21,7 +21,8 @@ test("two languages meet on the same missing piece", async ({ page }) => {
 	await expect(page.getByText("Your message is published.")).toBeVisible();
 
 	// The French page shows the same piece, and her message as she wrote it.
-	await page.getByRole("banner").getByRole("link", { name: "fr", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "Français", exact: true }).click();
 	await expect(page).toHaveURL(/\/fr\/raccord-entre-tuiles-de-relief$/);
 	await expect(page.getByRole("table", { name: "En bref" }).getByRole("row", { name: /Demandé par/ })).toContainText(
 		"Petit Relief et Vieux papiers",
@@ -401,7 +402,8 @@ test("guest search preserves ordinary URLs and the language switch preserves the
 	await page.goto("/fr/recherche?q=https%3A%2F%2Fexample.org%2Fannuaire");
 	await page.getByRole("link", { name: "Ajouter cette adresse" }).click();
 	await expect(page.locator("#url")).toHaveValue("https://example.org/annuaire");
-	await page.getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await expect(page.locator("#url")).toHaveValue("https://example.org/annuaire");
 });
 
@@ -426,7 +428,8 @@ test("a search engine finds a community in each language", async ({ page, baseUR
 	for (const lang of ["en", "x-default"]) await expect(link(`alternate][hreflang=${lang}]`)).toHaveAttribute("href", `${baseURL}/cartes`);
 	// People still share the short address, and the switch still changes the language.
 	await expect(page.locator(".community-actions .share-options .to-copy")).toHaveText(`${baseURL}/cartes`);
-	await page.getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await expect(page).toHaveURL("/cartes");
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await expect(link("canonical]")).toHaveAttribute("href", `${baseURL}/cartes`);
@@ -452,7 +455,8 @@ test("a community shares one root URL across languages and sign-in", async ({ pa
 	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", baseURL + "/cartes");
 	await expect(page.locator(".brand")).toHaveText("we build open");
 	await expect(page).toHaveTitle("Cartes : projets, demandes et ressources – we build open");
-	await page.getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
 	await expect(page.locator("h1")).toHaveText("Maps");
 	await expect(page.locator(".site-name")).toHaveAttribute("href", "/en");
@@ -704,7 +708,8 @@ test("first keystroke survives navigation and the community choices follow the l
 	await page.locator("#summary").fill("À suivre");
 	await page.getByLabel("Cartes", { exact: true }).check();
 	await page.getByLabel("D’autres communautés").fill("Oiseaux");
-	await page.getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await expect(page.locator("#summary-count")).toHaveText("8/320");
 	await expect(page.getByLabel("Maps", { exact: true })).toBeChecked();
 	await expect(page.locator("#spaces")).toHaveValue("Oiseaux");
@@ -899,7 +904,7 @@ test("a project suggestion complements a reply without closing the request", asy
 	await page.locator("#propose summary").click();
 	const search = page.locator("#solution-search");
 	await search.fill("racines");
-	await expect(page.locator("#propose [role=option]").first()).toHaveText("Racines");
+	await expect(page.locator("#propose [role=option]").first()).toHaveText("Racines · projet");
 	await search.press("ArrowDown");
 	await search.press("Enter");
 	await expect(page.locator("#reply-text")).toHaveValue(/Cela pourrait aider\.\n\nJe propose .*\/fr\/racines$/);
@@ -920,7 +925,7 @@ test("a project suggestion complements a reply without closing the request", asy
 test("adding a solution returns to the request for an explicit reply", async ({ page }) => {
 	await page.goto("/en/join-between-relief-tiles");
 	await page.locator("#propose summary").click();
-	await page.locator("#propose a").click();
+	await page.locator("#propose a[href*=project]").click();
 	await page.fill("#title", "Contour joiner");
 	await page.fill("#summary", "Join map contours.");
 	await page.locator(".publish-row .primary").click();

@@ -1,3 +1,4 @@
+import type { TagInfo } from "../domain/tags";
 import type { Move, Outcome } from "./stages";
 
 /** Languages the interface is written in. People may write in any language. */
@@ -69,6 +70,9 @@ export interface Item {
 	/** Null means unknown, never "open". */
 	license: string | null;
 	spaces: string[];
+	/** Wikidata IDs shared by all translations. */
+	tags?: string[];
+	tagDetails?: TagInfo[];
 	createdBy: string;
 	createdAt: string;
 	text: Localized<ItemFields>;
@@ -83,6 +87,7 @@ export const EMPTY_STATS: Stats = { visits: 0, like: 0, thanks: 0, love: 0, wow:
 
 export interface ItemCard extends Item {
 	stats?: Stats;
+	solutions?: string[];
 	/** What GitHub says of the repository, read once a day. */
 	github?: {
 		stars: number; pushedAt: string; owner?: string | null; organization: boolean;
@@ -110,6 +115,7 @@ export interface MessageVotes {
 }
 
 export interface Message {
+	solution?: string;
 	parentId?: string;
 	id: string;
 	edited?: boolean;
@@ -128,7 +134,7 @@ export interface Space {
 	canName?: boolean;
 	/** The version of the drawing behind its name, when there is one. */
 	backdrop?: string | null;
-	/** How many requests and group builds it holds, or held. Without any, it is a plain topic. */
+	/** How many requests and group builds it holds, or held. */
 	efforts: number;
 	id: string;
 	slugs: Record<Lang, string>;

@@ -12,7 +12,7 @@ import { langFromPath, draftsPath, messagesPath, pagePath, homePath, itemPath, S
 import { visitorLang } from "./lib/http/lang";
 import { getServices } from "./lib/services.server";
 import { isEmptyDemoState } from "./lib/session/demo-state";
-import { alternateOf, HOME_ALTERNATES, structuredData } from "./lib/views/page";
+import { HOME_ALTERNATES, structuredData } from "./lib/views/page";
 import font from "@fontsource-variable/bricolage-grotesque/files/bricolage-grotesque-latin-opsz-normal.woff2?url";
 import drafts from "./components/drafts.js?raw";
 import live from "./components/live.js?raw";
@@ -161,7 +161,6 @@ function TopBar() {
 	const shell = useShell();
 	const page = usePageInfo();
 	const { lang, t } = useTexts();
-	const other = alternateOf(lang, page?.alternates ?? HOME_ALTERNATES);
 	const here = shell?.here ?? homePath(lang);
 	// The thread loader has the up-to-date total after marking the displayed messages.
 	const inbox = useRouteLoaderData<typeof import("./routes/messages").loader>(`${lang}/messages`);
@@ -185,10 +184,6 @@ function TopBar() {
 			{/* The front page shows it in large, under its introduction. */}
 			{!isSignIn && shell?.path !== homePath(lang) && <SearchForm />}
 			<div className="account">
-				<span>
-					{lang === "fr" ? <b>fr</b> : <a href={other} hrefLang="fr" lang="fr" title="Français">fr</a>}{" "}
-					{lang === "en" ? <b>en</b> : <a href={other} hrefLang="en" lang="en" title="English">en</a>}
-				</span>
 				{!isSignIn && (shell?.user ? (
 					<>
 						<a href={pagePath(lang, "news")} data-news={t("nav.news")} aria-live="polite" aria-current={here === pagePath(lang, "news") ? "page" : undefined}>
@@ -242,6 +237,7 @@ function Menu() {
 export function Layout({ children }: { children: ReactNode }) {
 	const shell = useShell();
 	const { lang, t } = useTexts();
+	const languages = usePageInfo()?.alternates ?? HOME_ALTERNATES;
 	const main = (
 		<main id="main" tabIndex={-1}>
 			{shell?.flash && shell.path !== pagePath(lang, "signIn") && (
@@ -278,6 +274,13 @@ export function Layout({ children }: { children: ReactNode }) {
 							<WebLink href={SOURCE_CODE} trusted>{t("nav.source")}</WebLink>
 							{shell?.audience && <button type="button" className="as-link" id="audience-settings" hidden>{t("audience.title")}</button>}
 						</p>
+						<details className="language-choice">
+							<summary title={t("nav.language")}>{lang === "fr" ? "Français" : "English"}</summary>
+							<div>
+								<a href={languages.en} hrefLang="en" lang="en" aria-current={lang === "en" ? "true" : undefined}>English</a>
+								<a href={languages.fr} hrefLang="fr" lang="fr" aria-current={lang === "fr" ? "true" : undefined}>Français</a>
+							</div>
+						</details>
 					</footer>
 				</div>
 				{shell?.writing && <script dangerouslySetInnerHTML={{ __html: drafts }} />}

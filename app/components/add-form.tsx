@@ -1,3 +1,4 @@
+import { TagField } from "./tag-field";
 import type { TextLimits } from "~/lib/domain/limits";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import type { FormErrors } from "~/lib/http/forms";
@@ -132,7 +133,7 @@ export function AddForm(props: AddFormProps) {
 				<CsrfField />
 				{takesRepository && <AddressField {...props} />}
 				<input type="hidden" name="kind" value={kind} />
-				{kind === "project" && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
+				{takesRepository && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
 				{isRequest ? (
 					<RequestFields values={values} errors={errors} limits={limits} focusTitle={focusTitle} typeField={typeField} />
 				) : <>
@@ -153,6 +154,7 @@ export function AddForm(props: AddFormProps) {
 						<ProjectField id="project" projects={projects} value={values.project} optional />
 					</div>
 				)}
+				{takesRepository && <TagField value={values.tags} data={values.tagData} suggest={!props.fromAction && !props.hasDraft} topics={values.topics} error={errors.tags} />}
 				<CommunityField label={t("add.spaces")} known={spaces} ids={props.spaceIds} value={values.spaces} error={errors.spaces} />
 				<details className="more" open={Boolean(values.license || errors.license || (values.lang && values.lang !== lang && values.lang !== "auto"))}>
 					<summary>{t(takesRepository ? "add.details" : "form.language")}</summary>

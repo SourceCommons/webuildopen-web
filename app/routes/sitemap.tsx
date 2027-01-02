@@ -2,6 +2,7 @@ import { type ItemCard, isPeople, LANGS } from "~/lib/domain/types";
 import {
 	type Alternates, bothLangs, communityAddresses, homePath, itemPath, type PageKey, pagePath,
 } from "~/lib/i18n/paths";
+import { tagById, tagPath } from "~/lib/domain/tags";
 import { isCommunity } from "~/lib/domain/spaces";
 import { matches } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
@@ -49,6 +50,10 @@ export async function loader({ context }: Route.LoaderArgs) {
 		entries.push({ addresses: bothLangs((lang) => pagePath(lang, "communities")), changed: newest(items.filter((item) => item.spaces.length > 0)) });
 		for (const { id, slugs } of spaces.filter(isCommunity)) {
 			entries.push({ addresses: communityAddresses(slugs.en), changed: newest(items.filter((item) => item.spaces.includes(id))) });
+		}
+		for (const id of new Set(items.flatMap(item => item.tags ?? []))) {
+			const tag = tagById.get(id) ?? items.find(item => item.tags?.includes(id))?.tagDetails?.find(one => one.id === id);
+			if (tag) entries.push({ addresses: bothLangs(lang => tagPath(lang, tag)) });
 		}
 		for (const item of items) {
 			if (isBareProfile(item, works(item))) continue;
