@@ -309,8 +309,9 @@ button, a menu, a search or a form works as it does everywhere else.
   They are then checked on the live site.
 - **A new important feature** starts with a draft pull request that describes it in a few lines, and waits for the agreement
   of the owner of the site. So does a change that departs from a choice on this page.
-- **Spending, accounts, secrets, access rights, the substance of the legal texts and removing content** are decided by the
-  owner of the site.
+- **Spending, accounts, secrets, access rights and removing content** are decided by the owner of the site.
+- **The legal texts follow the site.** A change that makes one of their lines outdated corrects it in both languages, with
+  the date in `app/routes/legal.tsx`, in the same pull request.
 - **Test the whole journey** from a signed-out window: changing the language before sending, finding a draft again, deleting
   it, and publishing only once.
 - **A document only says what is true today.** History is in Git. This repository does not use issues. A change that makes a
