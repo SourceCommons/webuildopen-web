@@ -50,11 +50,16 @@ export interface ItemFields {
 	goal?: string;
 }
 
+export type Expertise = Record<Lang,string>;
+
 export interface Item {
 	/** Rights are independent of the public team list. */
 	managed?: boolean;
 	canManage?: boolean;
 	verified?: boolean;
+	/** Present for a verified expert, even before the first field is named. */
+	expertise?: Expertise[];
+	openCall?: boolean;
 	id: string;
 	type: ItemType;
 	isMissing: boolean;

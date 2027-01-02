@@ -1,5 +1,5 @@
 import { type ItemCard, isPeople, LANGS } from "~/lib/domain/types";
-import { HOME, inLang, itemPath, type PageKey, pagePath } from "~/lib/i18n/paths";
+import { EXPERT_CALLS, HOME, inLang, itemPath, type PageKey, pagePath } from "~/lib/i18n/paths";
 import { tagPath, topicFor } from "~/lib/domain/tags";
 import { matches } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
@@ -40,6 +40,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 		const newest = (some: ItemCard[]) => some.flatMap(({ id }) => changes.get(id) ?? []).toSorted().at(-1);
 
 		entries.push({ path: HOME, changed: newest(items) });
+		if (items.some(item=>item.openCall)) entries.push({path:EXPERT_CALLS});
 		for (const key of Object.keys(LISTS) as ListKey[]) {
 			const listed = items.filter((item) => matches(item, LISTS[key]));
 			if (listed.length > 0) entries.push({ path: pagePath(key), changed: newest(listed) });

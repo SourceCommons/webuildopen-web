@@ -2,7 +2,13 @@ import { isWriteIn, otherKey } from "../domain/expert-logic";
 import { PROFILES, DEMO_ACCOUNTS } from "~/content/demo/data";
 import { DomainError } from "../domain/errors";
 import { invitees, initialSettings, nobody, socialProof, type Experts, type ExpertPage, type Opinion, type Settings } from "../domain/experts";
+import type { DemoState } from "../session/demo-state";
 import type { Session } from "../session/session";
+
+export function demoExpert(state:DemoState,person:string) {
+	return state.expertNotices?.some(n=>n.by===person && !state.removed?.includes(n.build) &&
+		state.experts?.[n.build]?.opinions.some(o=>o.id===n.entry && o.state==="published"));
+}
 
 export function demoExperts(session: Session, rights: (build: string) => Promise<{ manager: boolean; member: boolean; closed: boolean }>): Experts {
 	const get = (id: string) => session.demo.experts?.[id] ?? { settings: initialSettings, opinions: [] };
@@ -27,9 +33,18 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 			}
 			return news;
 		},
+		async changeExpertise(person,field,remove) {
+			if (session.demo.user!=="emile" || (!remove && !demoExpert(session.demo,person)))
+				throw new DomainError("error.edit.not_yours");
+			const fields = session.demo.expertFields?.[person] ?? [];
+			if (!remove && (fields.length>=12 || fields.some(f=>f.fr.toLowerCase()===field.fr.toLowerCase() || f.en.toLowerCase()===field.en.toLowerCase())))
+				throw new DomainError("expert.field_error");
+			const updated = remove ? fields.filter(f=>f.fr!==field.fr || f.en!==field.en) : [...fields,field];
+			await session.setDemo({...session.demo,expertFields:{...session.demo.expertFields,[person]:updated}});
+		},
 		async directory() {
 			if (session.demo.user !== "emile") throw new DomainError("error.edit.not_yours");
-			return PROFILES.map(p => ({ id: p.id, name: p.name, page: p.itemId, email: p.id + "@example.org", verified: true }));
+			return PROFILES.map(p => ({ id: p.id, name: p.name, page: p.itemId, email: p.id + "@example.org", verified: true, fields: session.demo.expertFields?.[p.id] ?? [] }));
 		},
 		async photo() { return null; },
 		async read(build, mode) {
@@ -92,7 +107,7 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 			const verified = !!entry.email || entry.proof === socialProof(identity(), "github") || entry.proof === socialProof(identity(), "x");
 			const state = !invited(settings) || entry.organization ? "pending" : "published";
 			const questions = settings.questions.map(({ rules:_rules,any:_any,...q })=>({...q,reply:entry.replies?.[q.id]}));
-			const item: Opinion = { ...entry, id: crypto.randomUUID(), photo: false, questions, verified, state };
+			const item: Opinion = { ...entry, accountVerified:true, id: crypto.randomUUID(), photo: false, questions, verified, state };
 			await session.setDemo({ ...session.demo, experts: { ...session.demo.experts,
 				[build]: { settings, opinions:[item,...opinions] } },
 				expertNotices:[{ build, entry:item.id, by:session.demo.user, at:Math.floor(Date.now()/1000) }, ...(session.demo.expertNotices ?? [])],

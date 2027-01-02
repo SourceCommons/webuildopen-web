@@ -145,7 +145,10 @@ test("one typeface everywhere, the name in the header, and only links in the foo
 		expect(families).toEqual(['"Bricolage Grotesque"']);
 		expect(await page.evaluate(() => document.fonts.check('25px "Bricolage Grotesque"', "éœç«"))).toBe(true);
 		const footer = page.getByRole("contentinfo");
-		await expect(footer.getByRole("link")).toHaveCount(5);
+		await expect(footer.getByRole("link")).toHaveCount(6);
+		const call = footer.locator('a[href="/roadmap"] + a');
+		await expect(call).toHaveAttribute("href","/group-builds/experts");
+		await expect(call).toHaveText(path.startsWith("fr:") ? "Apportez votre expertise" : "Share your expertise");
 		await expect(footer.getByRole("link", { name: /^(Code source|Source code)$/ })).toHaveAttribute("href", /^https:\/\/github\.com\//);
 		await expect(footer).not.toContainText("We Build Open");
 	}
@@ -154,7 +157,7 @@ test("one typeface everywhere, the name in the header, and only links in the foo
 });
 
 test("the icons of the site are served", async ({ request }) => {
-	for (const icon of ["/favicon.ico", "/mark.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]) {
+	for (const icon of ["/favicon.ico", "/mark.svg", "/verified.svg", "/expert.svg", "/apple-touch-icon.png", "/icon-192.png", "/icon-512.png"]) {
 		const response = await request.get(icon);
 		expect(response.status(), icon).toBe(200);
 		expect(response.headers()["content-type"], icon).toMatch(/^image\//);

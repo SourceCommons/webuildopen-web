@@ -121,7 +121,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		const author = profile?.itemId ? authors.get(profile.itemId) : undefined;
 		return {
 			name: profile?.name ?? t(lang, "author.gone"), picture: profile ? picturePath(profile) : null,
-			verified: !!author?.verified, href: author ? itemPath(author.slugs.en) : null,
+			verified: !!author?.verified, expert:!!author?.expertise, href: author ? itemPath(author.slugs.en) : null,
 		};
 	};
 	const references = (texts: string[]) => namesIn(texts).flatMap((name) => {
@@ -132,7 +132,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		const author = authorOf(message.by);
 		return {
 			id: message.id, parentId: message.parentId, at: message.at, edited: message.edited, author: author.name, picture: author.picture,
-			verified: author.verified, authorHref: author.href, domain: uses.find((use) => use.messageId === message.id)?.domain ?? null,
+			verified: author.verified, expert:author.expert, authorHref: author.href, domain: uses.find((use) => use.messageId === message.id)?.domain ?? null,
 			lang: shown.lang, state: shown.state, from: shown.from, provenance: shown.provenance,
 			text: shown.fields.text, original: shown.original?.text ?? null,
 			names: references([shown.fields.text, shown.original?.text ?? ""]),
@@ -325,8 +325,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		reviews: isUsable(item) && (uses.length > 0 || !isOnTeam) ? {
 			reviews,
 			users: uses.filter((use) => !use.messageId).map((use) => {
-				const { name, href, verified } = authorOf(use.by);
-				return { id: use.by, name, href, verified, domain: use.domain };
+				const { name, href, verified, expert } = authorOf(use.by);
+				return { id: use.by, name, href, verified, expert, domain: use.domain };
 			}),
 			mine: !isOnTeam
 				? { declared: !!myUse, reviewed: !!myUse?.messageId, domain: myDomain, isShown: !!myUse?.domain }

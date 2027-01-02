@@ -19,6 +19,7 @@ export interface MessageView {
 	at: string;
 	author: string;
 	verified?: boolean;
+	expert?: boolean;
 	/** The domain of a confirmed email, next to a review. */
 	domain?: string | null;
 	picture: string | null;
@@ -71,7 +72,7 @@ export function MessageItem({ message, canReport, limit, revision, isReview, ord
 		<li id={`message-${message.id}`} data-order={order} data-votes={message.votes?.total}>
 			<div className="message-head">
 				{message.picture && <img src={message.picture} alt="" width="32" height="32" loading="lazy" />}
-				<b>{message.authorHref ? <a href={message.authorHref}>{message.author}</a> : message.author}{message.verified && <Verified />}</b>{" "}
+				<b>{message.authorHref ? <a href={message.authorHref}>{message.author}</a> : message.author}{message.verified && <Verified expert={message.expert} />}</b>{" "}
 				{message.domain && <VerifiedDomain domain={message.domain} />}
 				<time className="meta" dateTime={message.at}>
 					{date(message.at)}{message.edited && ` · ${t("discussion.edited")}`}

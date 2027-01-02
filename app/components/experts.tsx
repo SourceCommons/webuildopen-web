@@ -1,3 +1,4 @@
+import { Verified } from "./items";
 import { isWriteIn, otherKey } from "~/lib/domain/expert-logic";
 import { choiceLabel, rowLabels, TranslationSwitch, wording } from "./expert-fields";
 import { choices, rowNames, type ExpertPage, type Opinion } from "~/lib/domain/experts";
@@ -11,6 +12,7 @@ export function Signature({ opinion }: { opinion: Opinion }) {
 		{opinion.photo && <img width="48" height="48" src={`/images/experts/${opinion.id}`} alt="" />}
 		<span>
 			<strong>{proof ? <WebLink href={proof}>{opinion.name}</WebLink> : opinion.name}</strong>
+			{opinion.accountVerified && opinion.state==="published" && <Verified expert />}
 			{opinion.organization && <span> · {opinion.organization}</span>}
 			{opinion.verified && proof && <span className="meta"> · {t("expert.social")}</span>}
 		</span>

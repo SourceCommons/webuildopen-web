@@ -100,6 +100,9 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 
 	return {
 		experts: {
+			async changeExpertise(person, field, remove) {
+				check(await client.rpc("change_expertise", { person_id:person, french:field.fr, english:field.en, removing:remove }));
+			},
 			async directory() {
 				return directory.parse(check(await client.rpc("account_directory")));
 			},

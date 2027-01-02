@@ -8,7 +8,7 @@ import { CsrfField, useLang, usePageInfo, useShell, useTexts, WebLink } from "./
 import { picturePath } from "./lib/domain/drawings";
 import { LIMITS } from "./lib/domain/limits";
 import { COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "./lib/http/security";
-import { inLang, draftsPath, messagesPath, pagePath, HOME, itemPath, SOURCE_CODE } from "./lib/i18n/paths";
+import { inLang, draftsPath, messagesPath, pagePath, HOME, itemPath, EXPERT_CALLS, SOURCE_CODE } from "./lib/i18n/paths";
 import { requestLang } from "./lib/http/lang";
 import { getServices } from "./lib/services.server";
 import { isEmptyDemoState } from "./lib/session/demo-state";
@@ -258,6 +258,7 @@ export function Layout({ children }: { children: ReactNode }) {
 						<p>
 							<a href={pagePath("about")}>{t("nav.about")}</a>{" "}
 							<a href={pagePath("roadmap")}>{t("nav.roadmap")}</a>{" "}
+							<a href={EXPERT_CALLS}>{t("expert.share")}</a>{" "}
 							<a href={pagePath("privacy")}>{t("nav.privacy")}</a>{" "}
 							<a href={pagePath("terms")}>{t("nav.terms")}</a>{" "}
 							<WebLink href={SOURCE_CODE} trusted>{t("nav.source")}</WebLink>

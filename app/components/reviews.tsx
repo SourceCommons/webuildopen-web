@@ -11,7 +11,7 @@ export interface ReviewsData {
 	/** Uses that come with a review. */
 	reviews: MessageView[];
 	/** The others: only a name. */
-	users: { id: string; name: string; href: string | null; verified: boolean; domain: string | null }[];
+	users: { id: string; name: string; href: string | null; verified: boolean; expert?: boolean; domain: string | null }[];
 	/** Null for the people who look after the page. */
 	mine: { declared: boolean; reviewed: boolean; domain: string | null; isShown: boolean } | null;
 }
@@ -88,7 +88,7 @@ export function Reviews({ data, here, limit, signedIn, failed, revision, error }
 		if (!user) return part.value;
 		return (
 			<span key={`${user.id}-${index}`}>
-				{user.href ? <a href={user.href}>{user.name}</a> : user.name}{user.verified && <Verified />}
+				{user.href ? <a href={user.href}>{user.name}</a> : user.name}{user.verified && <Verified expert={user.expert} />}
 				{user.domain && <> (<VerifiedDomain domain={user.domain} />)</>}
 			</span>
 		);

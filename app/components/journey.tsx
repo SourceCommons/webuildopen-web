@@ -100,7 +100,7 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 						{at && (
 							<p className="meta">
 								<time dateTime={at}>{date(at)}</time>
-								{author && <>{" · "}{author.href ? <a href={author.href}>{author.name}</a> : author.name}{author.verified && <Verified />}</>}
+								{author && <>{" · "}{author.href ? <a href={author.href}>{author.name}</a> : author.name}{author.verified && <Verified expert={author.expert} />}</>}
 							</p>
 						)}
 						{step === 0 && goal && (

@@ -2637,7 +2637,7 @@ main blockquote > :last-child { margin-bottom: 0; }
 .account-panel .sign-in, .account-panel #delete-account { max-width: 480px; }
 .account-panel .identity img, .expert-signature img { border-radius: 50%; }
 .account-list { padding: 0; list-style: none; }
-.account-list li { display: grid; grid-template-columns: minmax(120px, 2fr) minmax(160px, 3fr) auto; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
+.account-list li { display: grid; grid-template-columns: minmax(120px, 2fr) minmax(160px, 3fr) 9rem; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .account-list div:first-child { font-weight: 650; }
 .account-list div:nth-child(2) a { color: var(--soft); }
 .expert-tabs { margin: 18px 0 26px; border-bottom: 1px solid var(--line); }
@@ -2870,3 +2870,32 @@ main blockquote > :last-child { margin-bottom: 0; }
 	.question-editor .logic > button, .question-editor .expert-links button.as-link, .expert-question .choice { min-height: var(--touch); }
 	.expert-question .scale label { min-width: 0; }
 }
+
+/* Keep the account and expert seals together, including on wrapped names. */
+.profile-marks { white-space: nowrap; }
+.expert-seal { display: inline-block; background: url("/expert.svg") center / contain no-repeat; width: .8em; height: .8em; vertical-align: -.05em; margin-left: .15em; }
+h1 .expert-seal { width: .52em; height: .52em; vertical-align: baseline; }
+.expertise-tags, .admin-expertise { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; font: var(--small); }
+.expertise-tags { margin: 12px 0 18px; padding: 0; list-style: none; }
+.expertise-tags li, .expertise-field { background: #f1f3f5; color: var(--ink); font-weight: 650; border-radius: 5px; overflow-wrap: anywhere; }
+.expertise-tags li { padding: 4px 9px; }
+.expertise-tags li span { color: var(--soft); font-weight: 400; margin-right: 4px; }
+.account-list li { scroll-margin-top: 16px; overflow-wrap: anywhere; }
+.admin-expertise { grid-column: 1/-1; }
+.expertise-field { display: inline-flex; align-items: center; padding-left: 10px; max-width: 100%; }
+.expertise-field button.as-link { display: grid; place-items: center; min-width: 36px; min-height: 36px; color: var(--soft); font-size: 19px; text-decoration: none; }
+.expertise-field button.as-link:hover { color: var(--ink); background: var(--line); }
+.admin-expertise details { min-width: 0; }
+.admin-expertise details[open] { flex-basis: 100%; }
+.admin-expertise summary { list-style: none; color: var(--link); cursor: pointer; padding: 6px 0; text-decoration: underline; }
+.admin-expertise summary::-webkit-details-marker { display: none; }
+.add-expertise { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px; margin-top: 8px; }
+.add-expertise .field { flex: 1 1 205px; min-width: 0; }
+.add-expertise input { width: 100%; }
+.expert-calls { max-width: 44rem; margin-inline: auto; }
+.expert-calls .expert-seal { margin-left: 0; height: 1.1em; width: 1.1em; vertical-align: -.18em; }
+.expert-calls ul { list-style: none; padding: 0; margin-top: 24px; }
+.expert-calls li { border-top: 1px solid var(--line); padding: 20px 0; }
+.expert-calls h2 { margin: 0; border: 0; padding: 0; font-size: 22px; }
+.expert-calls li p { margin: 6px 0 10px; }
+.expert-calls li > a { font-size: 16px; }

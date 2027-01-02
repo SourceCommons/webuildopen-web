@@ -61,6 +61,7 @@ export function fieldKey({ type }: Pick<Item, "type">, field: keyof ItemFields):
 /** What a link to an item needs: its name, its tags, and its colour. */
 export interface ItemRef {
 	verified?: boolean;
+	expertise?: string[];
 	stats?: Stats;
 	id: string;
 	href: string;
@@ -79,7 +80,7 @@ export function itemRef(lang: Lang, item: Item & { stats?: Stats }): ItemRef {
 	const stage = stageOf(item);
 	return {
 		...(stage && { stage }), ...(item.outcome && { outcome: item.outcome }),
-		...(item.verified && { verified: true }), ...(item.stats && { stats: item.stats }), id: item.id, href: itemPath(item.slugs.en), title: passage.fields.title,
+		...(item.verified && { verified: true }), ...(item.expertise && {expertise:item.expertise.map(field=>field[lang])}), ...(item.stats && { stats: item.stats }), id: item.id, href: itemPath(item.slugs.en), title: passage.fields.title,
 		titleLang: passage.lang === lang ? null : passage.lang, type: item.type, missing: item.isMissing,
 	};
 }

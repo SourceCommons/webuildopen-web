@@ -1,5 +1,6 @@
 /** What the demo translator knows: the demonstration texts, and nothing else. */
 export const TRANSLATIONS: ReadonlyArray<{ fr: string; en: string }> = [
+	{ fr:"Histoire", en:"History" }, { fr:"Généalogie", en:"Genealogy" },
 	{ fr:"Cartographes du monde", en:"Cartographers worldwide" },
 	{ fr:"Quels documents utilisez-vous ?", en:"Which documents do you use?" },
 	{ fr:"Plusieurs réponses possibles.", en:"Select all that apply." },
