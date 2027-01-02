@@ -2745,6 +2745,7 @@ main blockquote > :last-child { margin-bottom: 0; }
 .section-index ul { margin: 0; padding: 0; list-style: none; }
 .section-index li { font-size: 15px; line-height: 1.45; margin: 6px 0; overflow-wrap: anywhere; }
 .more-requesters, .more-requesters summary { display: inline; }
+.more-requesters summary { color: var(--link); text-decoration: underline; text-underline-offset: 3px; }
 .more-requesters[open] summary { display: block; }
 
 .question-editor:not(:has(.question-type option[value="stars"]:checked)) .star-hint { display: none; }

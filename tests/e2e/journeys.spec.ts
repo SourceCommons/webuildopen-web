@@ -68,7 +68,10 @@ test("asking for something proposes the missing piece that already exists", asyn
 	await page.getByRole("button", { name: "Continuer" }).click();
 
 	await expect(page).toHaveURL(/\/dated-old-place-names$/);
-	await expect(page.getByRole("table", { name: "En bref" }).getByRole("link", { name: "Cadastre parlant" })).toBeVisible();
+	const requesters = page.getByRole("row", { name: /Demandé par/ });
+	await expect(requesters.getByRole("link")).toHaveCount(3);
+	await requesters.getByText("1 autre projet").click();
+	await expect(requesters.getByRole("link", { name: "Cadastre parlant" })).toBeVisible();
 	await visit(page, "fr:/projects");
 	await expect(page.getByRole("link", { name: "Cadastre parlant" })).toBeVisible();
 	await visit(page, "fr:/requests");

@@ -74,7 +74,7 @@ function AnswerField({ q, values }: { q: Question; values: string[] }) {
 	const label = q.label || t("expert.default");
 	const visibility = q.team ? "expert.team" : q.show ? "expert.public" : q.stats ? "expert.anonymous_stats" : "expert.internal";
 	return <fieldset className="expert-question">
-		<legend>{label} {q.required && <span aria-label={t("expert.required")}>*</span>}</legend>
+		<legend>{label}{q.required && <span aria-label={t("expert.required")}>&nbsp;*</span>}</legend>
 		<p className="meta">{t(visibility)}{!q.required && " · " + t("expert.optional")}</p>
 		{q.type === "text" && <textarea rows={5} name={q.id} aria-label={label} defaultValue={values[0]} required={q.required} maxLength={4000} />}
 		{q.type === "rank" && <>
