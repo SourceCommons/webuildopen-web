@@ -53,21 +53,25 @@ export function licenseText(lang: Lang, license: string, name = license): string
 
 const LOCALES: Record<Lang, string> = { fr: "fr", en: "en-GB" };
 
+/** "2026-12-27", the day it was where the reader is. */
+export function localDay(iso: string | Date, timeZone = "UTC"): string {
+	return new Intl.DateTimeFormat("sv-SE", { dateStyle: "short", timeZone }).format(new Date(iso));
+}
+
 /** "December 27", with the year only when it is not the current one. */
-export function formatDate(lang: Lang, iso: string, now = new Date()): string {
-	const date = new Date(iso);
+export function formatDate(lang: Lang, iso: string, now = new Date(), timeZone = "UTC"): string {
 	const text = new Intl.DateTimeFormat(LOCALES[lang], {
-		day: "numeric", month: "long", timeZone: "UTC",
-		...(date.getUTCFullYear() === now.getUTCFullYear() ? {} : { year: "numeric" }),
-	}).format(date);
+		day: "numeric", month: "long", timeZone,
+		...(localDay(iso, timeZone).slice(0, 4) === localDay(now, timeZone).slice(0, 4) ? {} : { year: "numeric" }),
+	}).format(new Date(iso));
 	return lang === "fr" ? text.replace(/^1 /, "1er ") : text;
 }
 
-const calendarDay = (date: Date) => Math.floor(date.getTime() / 86_400_000);
+const calendarDay = (date: string | Date, timeZone: string) => Date.parse(localDay(date, timeZone)) / 86_400_000;
 
 /** "hier", "il y a 3 semaines": counted in calendar days, in the largest unit that fits. */
-export function formatAgo(lang: Lang, iso: string, now = new Date()): string {
-	const days = Math.max(0, calendarDay(now) - calendarDay(new Date(iso)));
+export function formatAgo(lang: Lang, iso: string, now = new Date(), timeZone = "UTC"): string {
+	const days = Math.max(0, calendarDay(now, timeZone) - calendarDay(iso, timeZone));
 	const [count, unit] = days < 7 ? [days, "day" as const] : days < 30 ? [days / 7, "week" as const]
 		: days < 365 ? [days / 30.4, "month" as const] : [days / 365, "year" as const];
 	return new Intl.RelativeTimeFormat(LOCALES[lang], { numeric: unit === "day" ? "auto" : "always" }).format(-Math.max(count && 1, Math.floor(count)), unit);

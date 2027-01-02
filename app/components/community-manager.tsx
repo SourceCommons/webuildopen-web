@@ -109,8 +109,7 @@ export function CommunityManager({ management, failed }: {
 					<Part title={t("space.leave_out")} intent="leave_out">
 						<div className="field">
 							<label htmlFor="left-page">{t("space.leave_out_page")}</label>
-							<p className="hint" id="left-page-hint">{t("space.leave_out_hint")}</p>
-							<select id="left-page" name="page" required defaultValue="" aria-describedby="left-page-hint">
+							<select id="left-page" name="page" required defaultValue="">
 								<option value="" disabled>{t("space.leave_out_pick")}</option>
 								{pages.map(({ id, title }) => <option key={id} value={id}>{title}</option>)}
 							</select>

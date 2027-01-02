@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { OUTCOMES, type Outcome, type Stage, STAGES } from "~/lib/domain/stages";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import type { TextLimits } from "~/lib/domain/limits";
-import { formatDate } from "~/lib/i18n/messages";
 import type { stageRights } from "~/lib/views/item-page";
 import type { JourneyStep } from "~/lib/views/journey";
 import type { ItemActionResult } from "~/routes/item";
@@ -50,7 +49,7 @@ function Reach({ stage, rights, failed: last, limits }: GestureProps & { stage: 
 			<details className="more" open={Boolean(error)}>
 				<summary>{t("stage.open")}</summary>
 				<Gesture intent="open">
-					<Field id="goal" name="goal" label={t("field.goal")} hint={t("stage.goal_hint")} required maxLength={limits.goal} rows={2}
+					<Field id="goal" name="goal" label={t("field.goal")} required maxLength={limits.goal} rows={2}
 						error={error?.errors.goal} defaultValue={error?.values.goal} />
 					<button className="primary">{t("stage.open_button")}</button>
 				</Gesture>
@@ -72,7 +71,7 @@ function Reach({ stage, rights, failed: last, limits }: GestureProps & { stage: 
 							<option value="project">{t("type.project")}</option>
 						</select>
 					</div>
-					<Field id="built-license" name="license" label={t("form.license")} hint={t("form.license_hint")}
+					<Field id="built-license" name="license" label={t("form.license")}
 						error={error?.errors.license} defaultValue={error?.values.license} maxLength={limits.license} />
 					<button>{t("built.button")}</button>
 				</Gesture>
@@ -109,7 +108,7 @@ function Reach({ stage, rights, failed: last, limits }: GestureProps & { stage: 
 export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 	steps: JourneyStep[]; goal: string; goalLang?: string;
 }) {
-	const { lang, t, plural } = useTexts();
+	const { date, t, plural } = useTexts();
 	const { rights } = gestures;
 	return (
 		<ol className="journey">
@@ -120,7 +119,7 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 						<h2>{t(`stage.${stage}`)}{outcome && <span className="ending"><StageIcon name={outcome} size={18} /> {t(`outcome.${outcome}`)}</span>}</h2>
 						{at && (
 							<p className="meta">
-								<time dateTime={at}>{formatDate(lang, at)}</time>
+								<time dateTime={at}>{date(at)}</time>
 								{author && <>{" · "}{author.href ? <a href={author.href}>{author.name}</a> : author.name}{author.verified && <Verified />}</>}
 							</p>
 						)}

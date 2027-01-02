@@ -109,10 +109,7 @@ export function PhotoForm({ hasOwn, error }: { hasOwn: boolean; error?: FormErro
 					<input type="hidden" name="intent" value="photo" />
 					<div className="field">
 						<label htmlFor="photo" className="visually-hidden">{t("profile.send_label")}</label>
-						<p className="hint" id="photo-hint">
-							{t("profile.send_hint")}
-						</p>
-						<input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required aria-describedby="photo-hint" />
+						<input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp" required />
 					</div>
 					<ErrorText error={error} />
 					<button>{t("profile.send_button")}</button>

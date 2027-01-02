@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { WRITING_LANGS, type WritingLang } from "~/lib/domain/types";
-import { SPACES_PER_ITEM } from "~/lib/domain/spaces";
 import { slugify } from "~/lib/domain/text";
 import type { TextLimits } from "~/lib/domain/limits";
 import type { FormError, FormErrors } from "~/lib/http/forms";
@@ -88,17 +87,17 @@ export function RequestFields({ values, limits, errors, lang, focusTitle, typeFi
 }) {
 	const { t } = useTexts();
 	const questions = [
-		["title", "add.title.missing", 1, limits.title, t("add.title.missing_hint")],
+		["title", "add.title.missing", 1, limits.title],
 		["summary", "add.summary.missing", 3, limits.summary],
-		["body", "field.body", 3, limits.body, t("edit.body_hint")],
+		["body", "field.body", 3, limits.body],
 		["already", "field.already", 2, limits.listField],
 		["todo", "field.todo", 2, limits.listField],
 	] as const;
-	const fields = questions.map(([name, label, rows, maxLength, hint]) => {
+	const fields = questions.map(([name, label, rows, maxLength]) => {
 		const required = name === "title" || name === "summary";
 		return (
 			<Field key={name} id={name} name={name} label={required ? t(label) : t("form.optional", { label: t(label) })}
-				hint={hint} lang={lang} rows={rows} maxLength={maxLength} required={required}
+				lang={lang} rows={rows} maxLength={maxLength} required={required}
 				{...{ autoFocus: name === "title" && focusTitle }}
 				defaultValue={values[name]} error={errors[name]} />
 		);
@@ -132,9 +131,8 @@ export function CommunityField({ label, known, ids, value = "", error }: {
 	const input = { id: "spaces", name: "spaces", maxLength: 240, defaultValue: others.join(", ") };
 	if (known.length === 0) return <Field {...input} label={label} hint={t("add.spaces_hint")} error={error} />;
 	return (
-		<fieldset className="communities" aria-describedby="communities-hint">
+		<fieldset className="communities">
 			<legend>{label}</legend>
-			<p className="hint" id="communities-hint">{t("add.spaces_limit", { max: SPACES_PER_ITEM })}</p>
 			<div className="picks">
 				{known.map((name) => (
 					<label key={name}>

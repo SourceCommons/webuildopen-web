@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { LIMITS } from "~/lib/domain/limits";
 import type { MessageVotes, Provenance, WritingLang } from "~/lib/domain/types";
 import type { FormError } from "~/lib/http/forms";
-import { languageName, formatDate } from "~/lib/i18n/messages";
+import { languageName } from "~/lib/i18n/messages";
 import type { ItemRef } from "~/lib/views/present";
 import type { ItemActionResult } from "~/routes/item";
 import { CommentUp } from "./feedback";
@@ -66,7 +66,7 @@ export function MessageItem({ message, canReport, limit, revision, isReview, ord
 	/** Deleting a review also takes the use back. */
 	isReview?: boolean;
 }) {
-	const { lang, t } = useTexts();
+	const { date, lang, t } = useTexts();
 	return (
 		<li id={`message-${message.id}`} data-order={order} data-votes={message.votes?.total}>
 			<div className="message-head">
@@ -74,7 +74,7 @@ export function MessageItem({ message, canReport, limit, revision, isReview, ord
 				<b>{message.authorHref ? <a href={message.authorHref}>{message.author}</a> : message.author}{message.verified && <Verified />}</b>{" "}
 				{message.domain && <VerifiedDomain domain={message.domain} />}
 				<time className="meta" dateTime={message.at}>
-					{formatDate(lang, message.at)}{message.edited && ` · ${t("discussion.edited")}`}
+					{date(message.at)}{message.edited && ` · ${t("discussion.edited")}`}
 				</time>
 			</div>
 			{message.state === "translated" && message.original ? <>
@@ -176,7 +176,7 @@ function ReplyForm({ here, parent, limit, failed, solution }: {
 			</label>}
 			<Field
 				id={id + "-text"} mentions name="text" label={parent ? t("discussion.reply_to", { name: parent.author }) : t("discussion.label")}
-				hint={t("discussion.hint")} rows={parent ? 3 : 4} maxLength={limit} required
+				rows={parent ? 3 : 4} maxLength={limit} required
 				error={failed?.errors.text} defaultValue={initial}
 			/>
 			<details className="more" open={Boolean(failed?.values.lang && failed.values.lang !== "auto" && failed.values.lang !== lang)}>

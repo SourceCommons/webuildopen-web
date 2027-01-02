@@ -94,6 +94,8 @@ describe("wording", () => {
 		const now = new Date("2026-12-28T12:00:00Z");
 		expect(formatDate("fr", "2026-12-27T15:00:00Z", now)).toBe("27 décembre");
 		expect(formatDate("en", "2025-12-27T15:00:00Z", now)).toBe("27 December 2025");
+		// It is still the evening before in Montréal.
+		expect(formatDate("fr", "2027-01-02T01:30:00Z", new Date("2027-01-02T02:00:00Z"), "America/Toronto")).toBe("1er janvier");
 	});
 
 	it("says how long ago in words", () => {

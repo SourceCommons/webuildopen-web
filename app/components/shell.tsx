@@ -1,7 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 import { useLocation, useMatches, useRouteLoaderData } from "react-router";
 import type { Lang, WritingLang } from "~/lib/domain/types";
-import { languageName, message, type MessageKey, type Params, plural, type PluralKey, t } from "~/lib/i18n/messages";
+import { formatAgo, formatDate, languageName, localDay, message, type MessageKey, type Params, plural, type PluralKey, t } from "~/lib/i18n/messages";
 import { langFromPath } from "~/lib/i18n/paths";
 import type { PageInfo } from "~/lib/views/page";
 import { type CommunityRef, labelColours } from "~/lib/views/present";
@@ -34,8 +34,12 @@ export function useLang(): Lang {
 /** Interface texts in the reader's language. */
 export function useTexts() {
 	const lang = useLang();
+	const timeZone = useShell()?.timeZone;
 	return {
 		lang,
+		date: (iso: string) => formatDate(lang, iso, undefined, timeZone),
+		ago: (iso: string) => formatAgo(lang, iso, undefined, timeZone),
+		day: (iso: string) => localDay(iso, timeZone),
 		t: (key: MessageKey, params?: Params) => t(lang, key, params),
 		plural: (key: PluralKey, count: number) => plural(lang, key, count),
 	};

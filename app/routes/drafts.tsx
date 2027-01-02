@@ -17,7 +17,7 @@ import { RESOURCE_TYPES } from "~/lib/domain/types";
 import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts";
 import { attempt, checkRate, joinPickedSpaces, parseForm, readForm, spaceNames, typedValues, type FormErrors } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
-import { formatDate, languageName, t } from "~/lib/i18n/messages";
+import { languageName, t } from "~/lib/i18n/messages";
 import { bothLangs, draftsPath, itemPath } from "~/lib/i18n/paths";
 import { getServices, type Services } from "~/lib/services.server";
 import { findLookAlikes } from "~/lib/views/addition";
@@ -175,7 +175,7 @@ function Editor({ item, revision, limits, communities, actionData }: {
 		return <Field key={name} id={name} name={name} label={t(fieldKey(item, name))} defaultValue={values?.[name] ?? item[name]}
 			error={errors[name]} required={name === "title" || name === "summary"}
 			maxLength={limits[name === "already" || name === "todo" ? "listField" : name]}
-			rows={name === "title" ? undefined : name === "body" ? 7 : 3} hint={name === "body" ? t("edit.body_hint") : null} />;
+			rows={name === "title" ? undefined : name === "body" ? 7 : 3} />;
 	};
 	return <form method="post" className="draft-editor">
 		<CsrfField />
@@ -229,7 +229,7 @@ function Editor({ item, revision, limits, communities, actionData }: {
 }
 
 export default function Drafts({ loaderData, actionData }: Route.ComponentProps) {
-	const { lang, t } = useTexts();
+	const { date, lang, t } = useTexts();
 	const { page, draft, inbox, rows, edit, limits, names, similar } = loaderData;
 	if (!draft) return <div className="draft-inbox">
 		<h1>{page.title}</h1>
@@ -240,7 +240,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 				<a href={draftsPath(lang, row.id)} className={row.isMissing ? "missing" : undefined} lang={row.lang}>{row.title}</a>
 				<Tags type={row.type} missing={row.isMissing} />
 			</div>
-			<time className="meta" dateTime={row.created}>{formatDate(lang, row.created)}</time>
+			<time className="meta" dateTime={row.created}>{date(row.created)}</time>
 			<div className="draft-excerpt" lang={row.lang}><Markdown value={row.summary} /></div>
 			<span className="meta draft-author">
 				<NetworkIcon site={row.ownerNetwork === "github" ? "GitHub" : "X"} />@{row.ownerHandle}
@@ -273,7 +273,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 		<section id="refusals">
 			<h2>{t("drafts.history")}</h2>
 			{loaderData.refusals.length ? loaderData.refusals.map(row => <details key={row.id} className="draft-disclosure">
-				<summary>{row.title} <time className="meta" dateTime={row.rejected_at}>{formatDate(lang, row.rejected_at)}</time></summary>
+				<summary>{row.title} <time className="meta" dateTime={row.rejected_at}>{date(row.rejected_at)}</time></summary>
 				<div className="refusal-reason"><Markdown value={row.reason} /></div>
 			</details>) : <p className="meta">{t("drafts.no_refusals")}</p>}
 		</section>
@@ -364,7 +364,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 				<form method="post" className="stack wide">
 					<CsrfField />
 					<input type="hidden" name="revision" value={revision} />
-					<Field id="reason" name="reason" label={t("drafts.reason")} hint={t("drafts.reason_hint")}
+					<Field id="reason" name="reason" label={t("drafts.reason")}
 						defaultValue={actionData?.values?.reason ?? ""} required maxLength={1000} rows={3} error={actionData?.errors.reason} />
 					<button name="intent" value="reject">{t("drafts.confirm_reject")}</button>
 				</form>

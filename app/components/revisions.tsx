@@ -1,4 +1,4 @@
-import { languageName, formatDate, verbBefore } from "~/lib/i18n/messages";
+import { languageName, verbBefore } from "~/lib/i18n/messages";
 import { fieldKey } from "~/lib/views/present";
 import type { RevisionView } from "~/lib/views/revisions";
 import { ExternalLink, ItemLink, Verified } from "./items";
@@ -81,10 +81,10 @@ function RevisionChanges({ revision }: { revision: RevisionView }) {
 
 /** Who changed what and when, most recent first. Each day is written once. */
 export function RevisionList({ revisions }: { revisions: RevisionView[] }) {
-	const { lang } = useTexts();
+	const { date, day: dayOf } = useTexts();
 	const days: { day: string; revisions: RevisionView[] }[] = [];
 	for (const revision of revisions) {
-		const day = revision.at.slice(0, 10);
+		const day = dayOf(revision.at);
 		const last = days.at(-1);
 		if (last?.day === day) last.revisions.push(revision);
 		else days.push({ day, revisions: [revision] });
@@ -93,7 +93,7 @@ export function RevisionList({ revisions }: { revisions: RevisionView[] }) {
 		<ol className="days">
 			{days.map(({ day, revisions: ofDay }) => (
 				<li key={ofDay[0]?.id}>
-					<time dateTime={day}>{formatDate(lang, day)}</time>
+					<time dateTime={day}>{date(ofDay[0]?.at ?? day)}</time>
 					<ol className="revisions">
 						{ofDay.map((revision) => (
 							<li key={revision.id}>

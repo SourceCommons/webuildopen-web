@@ -30,7 +30,7 @@ import {
 } from "~/lib/http/forms";
 import { tagRefs } from "~/lib/domain/tags";
 import { requestLang } from "~/lib/http/lang";
-import { formatAgo, formatDate, formatNumber, languageName, licenseText, t, verbBefore } from "~/lib/i18n/messages";
+import { formatNumber, languageName, licenseText, t, verbBefore } from "~/lib/i18n/messages";
 import { communityPath, itemPath, itemTextPath, messagesPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import type { Flash } from "~/lib/session/session";
@@ -487,7 +487,7 @@ function TranslationNote({ text }: { text: Route.ComponentProps["loaderData"]["t
 }
 
 function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"], "item" | "facts" | "viewer">) {
-	const { lang, t } = useTexts();
+	const { ago, date, lang, t } = useTexts();
 	const isWork = item.type === "project" || isResource(item.type);
 	return (
 		<table className={`facts tone-${toneOf(item)}`}>
@@ -533,7 +533,7 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						<tr>
 							<th scope="row">{t("facts.last_commit")}</th>
 							<td>
-								<time dateTime={facts.github.pushedAt} title={formatDate(lang, facts.github.pushedAt)}>{formatAgo(lang, facts.github.pushedAt)}</time>
+								<time dateTime={facts.github.pushedAt} title={date(facts.github.pushedAt)}>{ago(facts.github.pushedAt)}</time>
 							</td>
 						</tr>
 					</>
