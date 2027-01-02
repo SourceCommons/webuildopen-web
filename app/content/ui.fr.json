@@ -817,5 +817,6 @@
 	"backdrop.hint": "500 Ko maximum. Le dessin prend la couleur du site.",
 	"backdrop.add_button": "Ajouter",
 	"backdrop.replace_button": "Remplacer",
-	"backdrop.remove": "Retirer le dessin"
+	"backdrop.remove": "Retirer le dessin",
+	"reaction.up_build": "Soutenir ce chantier"
 }

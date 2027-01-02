@@ -106,7 +106,7 @@ export function TeamEditor({ members, open, error }: { members: Member[]; open: 
 					)}
 				</div>
 			))}
-			<h3>{t("team.add")}</h3>
+			<h2>{t("team.add")}</h2>
 			<InviteForm owner />
 		</details>
 	);
