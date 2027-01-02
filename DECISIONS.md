@@ -118,9 +118,11 @@ button, a menu, a search or a form works as it does everywhere else.
   tasks and discussion. A request belongs to one group build at a time. A group build opens from a request or from the list.
   Each request task has a permanent UUID and its own discussion, with a path back to the request and group build.
   Lists count distinct solutions. On a group build, solutions appear only under their own section. Expert opinions
-  follow the description, then the sections. A short list of requesters and a section index sit beside them.
+  follow the description, then the sections. Tasks and solutions unfold independently. A short list of requesters and a section index sit beside them.
 - **Expert opinions belong to a group build.** Owners and maintainers set selection criteria, questions, visibility and statistics.
-  Public submissions wait for their review. A targeted invitation matches a confirmed account email or a linked GitHub or X handle.
+  Anyone can be invited by their site profile, confirmed email or linked GitHub or X account. An open call can also have invitees.
+  Personal opinions from invitees appear immediately. Other submissions wait for review. Invitations arrive in Messages,
+  including after a later sign-in. A new opinion alerts the people managing the build in News.
   An organisation always needs a separate check by the team. Only the team sees the address submitted for that check.
   Superadmins have a private account directory with email addresses and links to direct messages.
 - **Everything about a section is done on the page of the group build**: edit its description, its goal and its tasks, tick a
@@ -194,6 +196,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A superadmin can edit, create and delete everything**, without joining the teams. Their changes are signed in the history.
 - **An agent draft needs an owner on GitHub or X.** Approval credits that account publicly and keeps the reviewer
   as a hidden maintainer. The same acceptance rules apply as for a manual ownership transfer.
+  Instead, the reviewer can put a project on hold for a confirmed email or linked social account. A limited grey preview
+  can be attached to a request. Only the designated account can confirm ownership and publish it as a solution.
 - **By default, a page shows its owner and its contributors.** The visibility of each member is set separately. The blue
   badge marks a confirmed account that has already been used and can receive private messages.
 - **Invitations appear in "News"**, as soon as the person signs in with the account or the email that was invited. Until they
