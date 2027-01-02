@@ -145,3 +145,39 @@ it("enforces conditional answers at the database boundary and never publishes wr
 	const another = await base.signUp("Researcher");
 	expect(await submit(another.id,{version,answers:{[firstId]:["Books"],[branch]:["Team"],[region]:["City"]}})).toBe("pending");
 });
+
+it("only grants the expert badge after publication and lets only superadmins assign fields", async () => {
+	const person = await base.signUp("Research");
+	build = String(await run(editor,"publish($1)", [{item:newItem("Research area",{type:"build",goal:"Compare"}),maintain:true}]));
+	const badges = () => run(null,"(select expertise from item_cards where id=$1)",[person.page]);
+	const change = (who:string|null,fr="Histoire",en="History",remove=false) =>
+		run(who,"change_expertise($1,$2,$3,$4)",[person.id,fr,en,remove]);
+	expect(await run(null,"(select open_call from item_cards where id=$1)",[build])).toBe(true);
+	await submit(person.id);
+	const entry = (await read(editor,"manage")).opinions[0]!.id;
+	expect(await badges()).toBeNull();
+	await expect(change(admin)).rejects.toThrow("error.edit.not_yours");
+	await review(editor,entry);
+	expect(await badges()).toEqual([]);
+	await expect(change(null)).rejects.toThrow(/permission denied/);
+	await expect(change(editor)).rejects.toThrow("error.edit.not_yours");
+	await expect(change(person.id)).rejects.toThrow("error.edit.not_yours");
+	await expect(change(admin,"  ")).rejects.toThrow("expert.field_error");
+	await change(admin);
+	await expect(change(admin,"histoire")).rejects.toThrow("expert.field_error");
+	await change(admin,"Généalogie","Genealogy");
+	expect(await badges()).toHaveLength(2);
+	await change(admin,"Histoire","History",true);
+	expect(await badges()).toEqual([{fr:"Généalogie",en:"Genealogy"}]);
+	const page = JSON.stringify(await run(null,"expert_page($1,'public')",[build]));
+	expect(page).toContain('"accountVerified":true');
+	expect(page).not.toContain(person.id);
+	expect(page).not.toContain("Genealogy");
+	await base.db.query("update auth.users set banned_until=now()+interval '1 hour' where id=$1",[person.id]);
+	expect(await badges()).toBeNull();
+	await base.db.query("update auth.users set banned_until=null where id=$1",[person.id]);
+	await run(editor,"review_opinion($1,$2,'rejected',false)",[build,entry]);
+	expect(await badges()).toBeNull();
+	await save(editor,{...initialSettings,open:false,targets:{...initialSettings.targets,github:"research"}});
+	expect(await run(null,"(select open_call from item_cards where id=$1)",[build])).toBe(false);
+});
