@@ -41,7 +41,10 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A topic looks like a small label to tie on**, with two cut corners and a small hole. It keeps one of ten pastel
   colours, with its name in a darker shade. Two labels side by side never share a colour.
 - **The black logo** is the favicon and stands next to "we build open" in the header. A small blue W marks
-  verified accounts that can be reached.
+  verified accounts that can be reached. Add a black E beside it while the account has a published
+  opinion on a public group build. Only superadmins can name the person's fields of expertise.
+  Show the fields on the profile without linking the person's account to a signed opinion or a build.
+  A footer link leads to the group builds accepting opinions from everyone.
 - **A link keeps its colour after a visit**, in the menu too. Links to external websites open a new tab.
   Navigation within the site stays in the current tab.
 - **Reactions are public as totals**, in lists and on pages. The number of views is on the page, and in a list only when
