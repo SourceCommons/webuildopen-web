@@ -20,12 +20,14 @@ import { requestLang } from "./http/lang";
 import { visitKey } from "./http/visit.server";
 import { applySecurityHeaders } from "./http/security";
 import { demoTranslator } from "./translator/demo";
-import { translateWaiting } from "./translator/jobs";
+import { demoExpertEngine } from "./translator/experts";
+import { translateWaiting, type TranslationEngine } from "./translator/jobs";
 import type { ImageEditor } from "./photos/resize";
 import type { TextModel } from "./translator/workers-ai";
 
 /** Everything a page needs to answer one request. */
 export interface Services {
+	expertEngine?: TranslationEngine;
 	config: Config;
 	session: Session;
 	auth: Auth;
@@ -86,6 +88,7 @@ export async function createServices(request: Request, config: Config, { model, 
 			...common,
 			auth,
 			user: await auth.currentUser(),
+			expertEngine: demoExpertEngine,
 			repository: createDemoRepository(session, demoTranslator),
 			importer: createDemoImporter(lang),
 			ownRepositories: demoRepositories,
@@ -122,6 +125,7 @@ export async function createServices(request: Request, config: Config, { model, 
 		auth,
 		user,
 		notify,
+		expertEngine: model ? (await import("./translator/workers-ai")).createWorkersAiEngine(model) : undefined,
 		repository: createSupabaseRepository(client, user, (page) => visitKey(page, request, config.sessionSecret), notify),
 		importer: createLiveImporter(fetch, authSession?.provider_token),
 		ownRepositories: createSupabaseRepositories(client, user?.id ?? null),

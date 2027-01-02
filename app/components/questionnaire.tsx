@@ -1,52 +1,29 @@
+import { defaultCriteria } from "~/lib/i18n/expert-criteria";
+import { QuestionEditor } from "./expert-editor";
+import { AnswerFields } from "./expert-fields";
 import { NETWORKS } from "~/lib/domain/team";
-import { choices, invitees, firstId, kinds, rowNames, type Answers, type ExpertPage, type Question, type Settings } from "~/lib/domain/experts";
+import { invitees, type Answers, type ExpertPage, type Settings } from "~/lib/domain/experts";
 import { CsrfField, TextToCopy, useShell, useTexts } from "./shell";
-
-function QuestionEditor({ q, i, count }: { q: Question; i: number; count: number }) {
-	const { t } = useTexts();
-	return <fieldset className="question-editor" id={"question-" + i}>
-		<legend>{t("expert.label", { number: i + 1 })}</legend>
-		<input type="hidden" name="question" value={q.id} />
-		<div className="question-fields">
-			<input name={"label" + i} aria-label={t("expert.label", { number: i + 1 })} maxLength={300}
-				defaultValue={q.label} placeholder={q.id === firstId ? t("expert.default") : undefined} />
-			<select className="question-type" aria-label={t("expert.type")} name={"kind" + i} defaultValue={q.type}>
-				{kinds.map(type => <option key={type} value={type}>{t(`expert.type.${type}`)}</option>)}
-			</select>
-		</div>
-		<div className="question-fields">
-			<label className="field question-rows">{t("expert.rows")}<span className="star-hint"> {t("expert.optional")}</span>
-				<textarea rows={3} name={"rows" + i} defaultValue={q.rows.join("\n")} /></label>
-			<label className="field question-options">
-				<span className="options-default">{t("expert.options")}</span>
-				<span className="options-columns">{t("expert.columns")}</span>
-				<span className="options-scale">{t("expert.ends")}</span>
-				<textarea rows={3} name={"options" + i} defaultValue={q.options.join("\n")} />
-			</label>
-		</div>
-		<div className="question-flags">
-			{(["required","show","card","stats","team"] as const).map(flag => <label key={flag} className={"choice flag-" + flag}>
-				<input name={flag + i} type="checkbox" defaultChecked={flag === "stats" && q.type === "text" || q[flag]} />{t(`expert.${flag}`)}
-			</label>)}
-		</div>
-		{count > 1 && <div className="expert-links">
-			{i > 0 && <button className="as-link" name="action" value={"up:" + i} formNoValidate>{t("expert.up")}</button>}
-			<button className="as-link" name="action" value={"remove:" + i} formNoValidate>{t("expert.remove")}</button>
-		</div>}
-	</fieldset>;
-}
 
 export function QuestionnaireEditor({ config, message }: { config: Settings; message: string }) {
 	const people = invitees(config);
 	if (!people.length) people.push({ network:"site", identifier:"" });
-	const { t } = useTexts();
-	return <form method="post" className="questionnaire editor">
+	const { t,lang } = useTexts();
+	const defaults = defaultCriteria(lang);
+	return <form method="post" className="questionnaire editor" id="form-editor"
+		data-add={t("expert.add_option")} data-option={t("expert.option",{number:"#"} )} data-remove={t("expert.remove")} data-list={t("expert.bulk")}>
 		<CsrfField />
 		<input type="hidden" name="version" value={config.version} />
 		{config.publish && <input type="hidden" name="publish" value="yes" />}
-		<label className="field">{t("expert.criteria")}
-			<textarea name="criteria" rows={3} maxLength={1500} defaultValue={config.criteria} placeholder={t("expert.placeholder")} />
-		</label>
+		<div className="field criteria-editor" id="criteria">
+			<div className="row">
+				<label htmlFor="criteria-text">{t("expert.criteria")}</label>
+				<button name="action" type="submit" value="defaults" formNoValidate formAction="#criteria"
+					className="as-link" hidden={!config.criteria || !config.open}>{t("expert.reset_criteria")}</button>
+			</div>
+			<textarea id="criteria-text" name="criteria" rows={config.open && !config.criteria ? 6 : 3} maxLength={1500}
+				data-default={defaults} defaultValue={config.criteria || (config.open ? defaults : "")} placeholder={t("expert.placeholder")} />
+		</div>
 		<fieldset className="expert-access">
 			<legend>{t("expert.access")}</legend>
 			<div className="row">
@@ -76,7 +53,22 @@ export function QuestionnaireEditor({ config, message }: { config: Settings; mes
 				</details>
 			</div>
 		</fieldset>
-		{config.questions.map((q, i) => <QuestionEditor key={q.id} q={q} i={i} count={config.questions.length} />)}
+		<div className="expert-toolbar">
+			<label className="field">{t("expert.form_lang")}
+				<select name="language" defaultValue={config.language ?? "auto"}>
+					<option value="auto">{t("expert.auto")}</option>
+					<option value="fr">Français</option><option value="en">English</option>
+				</select>
+			</label>
+			<div className="field">
+				<span>{t("expert.preview")}</span>
+				<div className="row">
+					{(["fr","en"] as const).map(code=><button key={code} formNoValidate name="action" className="as-link"
+						value={"preview:"+code} formAction="#preview">{code==="fr" ? "Français" : "English"}</button>)}
+				</div>
+			</div>
+		</div>
+		{config.questions.map((q,i)=><QuestionEditor key={q.id} q={q} i={i} questions={config.questions} />)}
 		<div className="row">
 			<button name="action" value="save" className="primary"><span className="save-invites">{t("expert.invite_save")}</span><span className="save-questions">{t("edit.button")}</span></button>
 			{config.questions.length < 24 && <button className="as-link" name="action" formNoValidate value="append"
@@ -85,63 +77,20 @@ export function QuestionnaireEditor({ config, message }: { config: Settings; mes
 	</form>;
 }
 
-function AnswerField({ q, values }: { q: Question; values: string[] }) {
-	const { t } = useTexts();
-	const rows = rowNames(q);
-	const options = choices(q);
-	const label = q.label || t("expert.default");
-	const visibility = q.team ? "expert.team" : q.show ? "expert.public" : q.stats ? "expert.anonymous_stats" : "expert.internal";
-	return <fieldset className="expert-question">
-		<legend>{label}{q.required && <span aria-label={t("expert.required")}>&nbsp;*</span>}</legend>
-		<p className="meta">{t(visibility)}{!q.required && " · " + t("expert.optional")}</p>
-		{q.type === "text" && <textarea rows={5} name={q.id} aria-label={label} defaultValue={values[0]} required={q.required} maxLength={4000} />}
-		{q.type === "rank" && <>
-			<p>{t("expert.rank")}</p>
-			{rows.map((row,i) => <label className="rank" key={row}>
-				<select name={q.id + "." + i} required={q.required} defaultValue={values[i] ?? ""}>
-					<option value="">–</option>
-					{options.map(value => <option key={value}>{value}</option>)}
-				</select>{row}
-			</label>)}
-		</>}
-		{q.type === "matrix" && <div className="matrix">
-			<table><thead><tr><td aria-label={label} />{options.map(column => <th scope="col" key={column}>{column}</th>)}</tr></thead>
-				<tbody>{rows.map((row,i) => <tr key={row}>
-					<th scope="row">{row}</th>
-					{options.map(column => <td key={column}><label><input type="radio" aria-label={row + " · " + column}
-						name={q.id + "." + i} required={q.required} value={column} defaultChecked={values[i] === column} /></label></td>)}
-				</tr>)}</tbody>
-			</table>
-		</div>}
-		{q.type === "stars" && rows.map((row,i) => <fieldset key={row} className="rating">
-			<legend className={row ? undefined : "visually-hidden"}>{row || label}</legend>
-			{options.map(value => <label key={value}><input type="radio" name={q.id + "." + i} value={value}
-				aria-label={value + " / 5"} required={q.required} defaultChecked={values[i] === value} /><span aria-hidden="true">★</span></label>)}
-		</fieldset>)}
-		{q.type === "scale" && <div className="scale">
-			<div>{options.map(value => <label key={value}>
-				<input type="radio" name={q.id} value={value} required={q.required} defaultChecked={values.includes(value)} /><span>{value}</span>
-			</label>)}</div>
-			<div className="meta"><span>{q.options[0]}</span><span>{q.options[1]}</span></div>
-		</div>}
-		{(q.type === "single" || q.type === "multiple") && options.map(value => <label key={value} className="choice">
-			<input type={q.type === "single" ? "radio" : "checkbox"} name={q.id} value={value}
-				required={q.type === "single" && q.required} defaultChecked={values.includes(value)} />{value}
-		</label>)}
-	</fieldset>;
-}
-
 export function Questionnaire({ data, values, answers, photos, here }: {
 	data: ExpertPage; values: Record<string,string>; answers: Answers; photos: boolean; here: string;
 }) {
-	const { t } = useTexts();
+	const { t, lang } = useTexts();
 	const user = useShell()?.user;
 	const networks = (["github","x"] as const).filter(provider => data.identity[provider]);
 	const professional = values.identity === "organization";
 	return <form className="questionnaire" method="post" encType="multipart/form-data">
 		<CsrfField />
 		<input type="hidden" name="version" value={data.settings.version} />
-		{data.settings.questions.map(q => <AnswerField key={q.id} q={q} values={answers[q.id] ?? []} />)}
+		<AnswerFields settings={data.settings} answers={answers} lang={lang} />
+		{data.settings.questions.some(q=>q.rules?.length) && <noscript>
+			<button name="action" value="refresh" formNoValidate>{t("expert.update")}</button>
+		</noscript>}
 		<fieldset className="expert-sign">
 			<legend>{t("expert.sign")}</legend>
 			<label className="field">{t("expert.name")}<input name="name" maxLength={80} required defaultValue={values.name ?? user?.name} /></label>

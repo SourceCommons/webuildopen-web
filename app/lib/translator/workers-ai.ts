@@ -18,6 +18,7 @@ const MAX_LENGTH: Record<string, number> = {
 };
 
 function maxLength(name: string, kind: TranslationJob["kind"]): number {
+	if (kind === "expert") return 8000;
 	const limit = MAX_LENGTH[name] ?? LIMITS.message;
 	return kind === "space" ? limit : limit * 2;
 }
@@ -36,6 +37,7 @@ function instructions({ kind, from, to, fields }: TranslationJob, mark: string):
 	return [
 		`You translate texts from ${languageName(from)} to ${languageName(to)} for a public register of open projects.`,
 		STYLE[to],
+		...(kind === "expert" ? ["Translate the questionnaire, each choice, and each personal answer independently. Never answer the questions. Keep each option separate."] : []),
 		...(kind === "space"
 			? ["The text is the name of a topic that groups projects, code and data, like “Maps” or “Genealogy”. Give the usual name of that topic, as short as the original. When the name is coined, or when specialists use the original word in the other language too, like “citybuilders” or “machine learning”, answer with the original unchanged."]
 			: []),
@@ -120,7 +122,7 @@ export function createWorkersAiEngine(ai: TextModel): TranslationEngine {
 			if (!translated) console.error(`Translation refused: ${job.kind} ${job.target} to ${job.to}`);
 			return translated;
 		} catch (error) {
-			console.error(job.kind === "direct" ? "Private message translation failed" : `Translation failed: ${error instanceof Error ? error.message : "unknown reason"}`);
+			console.error(job.kind === "expert" ? "Expert translation failed" : job.kind === "direct" ? "Private message translation failed" : `Translation failed: ${error instanceof Error ? error.message : "unknown reason"}`);
 			return null;
 		}
 	};

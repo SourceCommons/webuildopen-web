@@ -1,3 +1,4 @@
+import { translateExpertPage } from "~/lib/translator/experts";
 import { LIMITS, translationLimits } from "~/lib/domain/limits";
 import { isbot } from "isbot";
 import { MentionList } from "~/components/mention-list";
@@ -61,7 +62,7 @@ const LISTED_VERBS: ReadonlySet<string> = new Set(["verb.needs.out", "verb.maint
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
-	const { repository, user, origin, limits, session } = getServices(context);
+	const { repository, user, origin, limits, session, expertEngine } = getServices(context);
 	const item = await requireItem(repository, request, params.slug);
 	if (new URL(request.url).searchParams.has("team")) throw redirect(itemPath(item.slugs.en, "manage") + "#team");
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
@@ -188,7 +189,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		arranges ? requestsToGather(repository, user, []) : [],
 		canMove && user ? repository.listItems({ stage: "build" }) : [],
 		repository.getItems([...new Set([...needs, ...linked("solves", "to")].flatMap((one) => one.buildId ?? []))]),
-		isBuild ? repository.experts.read(item.id, "public") : null,
+		isBuild ? repository.experts.read(item.id, "public").then(page=>
+			translateExpertPage(expertEngine,page,lang,item.text.lang==="fr" ? "fr" : "en","cards")) : null,
 		isOpenRequest ? repository.heldProjects(item.id) : [],
 	]);
 	const solutions = parts ? [] : solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id);

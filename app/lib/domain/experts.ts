@@ -1,10 +1,22 @@
 import { z } from "zod";
+import { criteriaValue } from "../i18n/expert-criteria";
+import { formats, hiddenChoices, isShown, isWriteIn, otherKey, readRules, ruleSchema, validateLogic, validText } from "./expert-logic";
+import { LANGS } from "./types";
 import { NETWORKS, teamChange } from "./team";
 import { DomainError } from "./errors";
 import { completeUrl, parseHttpsUrl } from "./urls";
 
 export const kinds = ["text", "single", "multiple", "rank", "matrix", "stars", "scale"] as const;
+const translatedText = z.object({ to:z.enum(LANGS), text:z.string() });
+const translatedQuestion = z.object({
+	to:z.enum(LANGS), label:z.string(), hint:z.string(), options:z.array(z.string()), rows:z.array(z.string()),
+});
+const translatedValues = z.object({ to:z.enum(LANGS), values:z.array(z.string()) });
 export const question = z.object({
+	hint:z.string().max(500).optional(), format:z.enum(formats).optional(),
+	other:z.boolean().optional(), min:z.number().int().min(1).max(25).optional(), max:z.number().int().min(1).max(25).optional(),
+	rules:z.array(ruleSchema).max(26).optional(), any:z.boolean().optional(),
+	translated:translatedQuestion.optional(), reply:translatedValues.optional(),
 	id: z.uuid(), label: z.string().max(300), type: z.enum(kinds),
 	options: z.array(z.string().trim().min(1).max(120)).max(20),
 	rows: z.array(z.string().trim().min(1).max(120)).max(20),
@@ -26,6 +38,7 @@ export const expertNotice = z.object({
 	build: z.string(), entry: z.string(), author_name: z.string(), stamp: z.string(), pending: z.boolean(),
 });
 export const settings = z.object({
+	language:z.enum(LANGS).optional(), translatedCriteria:translatedText.optional(),
 	version: z.uuid(), open: z.boolean(), targets: identities.extend({ people: z.array(invitee).max(50).optional() }), criteria: z.string().max(1500),
 	publish: z.boolean(), questions: z.array(question).min(1).max(24),
 });
@@ -47,6 +60,7 @@ export const expertPage = z.object({
 });
 export type ExpertPage = z.infer<typeof expertPage>;
 export type Submission = {
+	replies?:Record<string,z.infer<typeof translatedValues>>;
 	version: string; name: string; organization: string; proof: string; email: string; answers: Answers;
 };
 export const directory = z.array(z.object({
@@ -103,22 +117,29 @@ export function parseSettings(form: FormData, draft = false): Settings {
 	const open = text("access") === "open";
 	if (!draft && !open && !people.length) throw new DomainError("expert.invite_error");
 	const result = settings.safeParse({
-		version: text("version"), open, targets: { ...nobody, people }, criteria: text("criteria"), publish: form.has("publish"),
+		language: z.enum(LANGS).safeParse(text("language")).data,
+		version: text("version"), open, targets: { ...nobody, people }, criteria: criteriaValue(text("criteria")), publish: form.has("publish"),
 		questions: form.getAll("question").map((value, i) => {
 			const type = text("kind" + i);
 			const label = text("label" + i);
 			const options = ["text", "stars"].includes(type) ? [] : lines(text("options" + i));
 			const rows = ["matrix", "stars"].includes(type) ? lines(text("rows" + i)) : [];
 			const show = form.has("show" + i);
-			return { id: value, label, type, options, rows, required: form.has("required" + i),
+			const other = ["single","multiple"].includes(type) && form.has("other"+i);
+			const bound = (name:string) => type === "multiple" && text(name+i) ? Number(text(name+i)) : undefined;
+			return { id: value, label, type, options, rows, hint:text("hint"+i) || undefined,
+				format:type === "text" && text("format"+i) !== "long" ? text("format"+i) || undefined : undefined,
+				other:other || undefined, min:bound("min"), max:bound("max"),
+				rules:readRules(form,i), any:text("join"+i) === "any" || undefined, required: form.has("required" + i),
 				show, card: show && form.has("card" + i), team: form.has("team" + i), stats: type !== "text" && form.has("stats" + i) };
 		}),
 	});
 	if (!result.success || new Set(result.data.questions.map(q => q.id)).size !== result.data.questions.length)
 		throw new DomainError("expert.question_error");
 	if (draft) return result.data;
+	validateLogic(result.data.questions,choices);
 	for (const q of result.data.questions) {
-		if ((!q.label && q.id !== firstId) || (q.type !== "text" && q.type !== "stars" && q.options.length < 2)
+		if ((!q.label && q.id !== firstId) || (q.type !== "text" && q.type !== "stars" && q.options.length < (q.other ? 1 : 2))
 			|| (q.type === "scale" && q.options.length !== 2) || (q.type === "matrix" && !q.rows.length)
 			|| new Set(q.options).size !== q.options.length || new Set(q.rows).size !== q.rows.length)
 			throw new DomainError("expert.question_error");
@@ -129,26 +150,42 @@ export function parseSettings(form: FormData, draft = false): Settings {
 /** Store rank, matrix and rating values in the order of the items. */
 export function readAnswers(form: FormData, questions: Question[]): Answers {
 	const result: Answers = {};
+	const visible = new Set<string>();
 	for (const q of questions) {
+		if (!isShown(q,result,visible)) continue;
+		visible.add(q.id);
+		const unavailable = hiddenChoices(q,result,visible);
 		const rows = rowNames(q);
 		const values = rows.length ? rows.map((_, index) => String(form.get(q.id + "." + index) ?? ""))
-			: form.getAll(q.id).map(v => String(v).trim());
+			: form.getAll(q.id).map(v => String(v).trim()).filter(v=>!unavailable.has(v));
+		if (q.other && values.includes(otherKey)) {
+			const custom = lines(String(form.get(q.id+".other") ?? ""));
+			values.splice(values.indexOf(otherKey),1,...(custom.length ? custom : [""]).map(v=>otherKey+v));
+		}
 		if (values.some(Boolean)) result[q.id] = values;
 	}
 	return result;
 }
 
 export function validateAnswers(questions: Question[], answers: Answers) {
+	const visible = new Set<string>();
 	for (const q of questions) {
+		if (!isShown(q,answers,visible)) continue;
+		visible.add(q.id);
 		const values = answers[q.id];
 		if (!values && !q.required) continue;
 		const unique = new Set(values);
-		if (!values?.length || (q.type !== "multiple" && values.length !== (rowNames(q).length || 1))
+		const unavailable = hiddenChoices(q,answers,visible);
+		const extra = values?.filter(v=>isWriteIn(q,v)).map(v=>v.slice(otherKey.length).trim().toLowerCase()) ?? [];
+		if (extra.length > 5 || new Set(extra).size !== extra.length ||
+			extra.some(v=> !v || v.length > 160 || q.options.some(o=>o.toLowerCase()===v)))
+			throw new DomainError("expert.other_error");
+		if (!values?.length || values.length < (q.min ?? 1) || values.length > (q.max ?? 25) || (q.type !== "multiple" && values.length !== (rowNames(q).length || 1))
 			|| (["multiple","rank"].includes(q.type) && unique.size !== values.length)
-			|| values.some(v => !v.trim() || (q.type === "text" ? v.length > 4000 : !choices(q).includes(v))))
+			|| values.some(v => !v.trim() || unavailable.has(v) || (q.type === "text" ? !validText(q,v) : !isWriteIn(q,v) && !choices(q).includes(v))))
 			throw new DomainError("expert.answer_error");
 	}
-	if (!Object.keys(answers).length) throw new DomainError("expert.answer_error");
+	if (!Object.keys(answers).length || Object.keys(answers).some(id=>!visible.has(id))) throw new DomainError("expert.answer_error");
 }
 
 export function socialProof(identity: Settings["targets"], provider: "github" | "x") {

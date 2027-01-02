@@ -1,5 +1,16 @@
 /** What the demo translator knows: the demonstration texts, and nothing else. */
 export const TRANSLATIONS: ReadonlyArray<{ fr: string; en: string }> = [
+	{ fr:"Cartographes du monde", en:"Cartographers worldwide" },
+	{ fr:"Quels documents utilisez-vous ?", en:"Which documents do you use?" },
+	{ fr:"Plusieurs réponses possibles.", en:"Select all that apply." },
+	{ fr:"Cartes", en:"Maps" }, { fr:"Registres", en:"Registers" },
+	{ fr:"Archives", en:"Archives" }, { fr:"Photographies", en:"Photographs" },
+	{ fr:"Pourquoi ?", en:"Why?" },
+	{ fr:"Je compare les sources.", en:"I compare the sources." },
+	{ fr:"Il faut garder les noms originaux.", en:"We need to keep the original names." },
+	{ fr:"Faible", en:"Low" }, { fr:"Forte", en:"High" },
+	{ fr:"Priorité", en:"Priority" }, { fr:"Quel territoire ?", en:"Which area?" },
+	{ fr:"Oui", en:"Yes" }, { fr:"Non", en:"No" },
 	{ fr: "Carte commune des paroisses", en: "Shared map of parishes" },
 	{ fr: "Une seule carte en relief, que chaque projet complète avec ses lieux.", en: "One relief map, which each project completes with its own places." },
 	{ fr: "On passe d’une paroisse à sa voisine sans quitter la carte.", en: "You go from one parish to the next without leaving the map." },

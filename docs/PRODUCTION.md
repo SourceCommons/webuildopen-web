@@ -148,7 +148,7 @@ languages. Draft text stays in the browser until submission.
 
 ## Expert opinions and the account directory
 
-Apply the migrations ending in `build_experts.sql`, `project_holds.sql` and `expert_invitations.sql` before deploying the Worker.
+Apply the migrations ending in `build_experts.sql`, `project_holds.sql`, `expert_invitations.sql` and `conditional_experts.sql` before deploying the Worker.
 They add the private questionnaire and opinion tables, the account directory, ownership confirmation,
 invitations and support for longer translations. No service key is required.
 Check both invited and open submissions with separate accounts before enabling them on a live site.
@@ -165,6 +165,21 @@ always requires a separate affiliation check. An invited personal response is pu
 count published opinions. The team can preview them before publication. The questionnaire defaults to one open question.
 Keep question wording consistent when collecting results. Removing a question hides its answers. Changing choices or rows
 starts a new breakdown for that question.
+
+Open calls show bilingual eligibility criteria by default. Managers can edit or restore the text.
+Only unchanged lines keep their email, GitHub or X icon. Signing in can verify the address, but
+managers still check the person's affiliation.
+
+A condition can only refer to an earlier question. All or any of up to six conditions can make a question
+visible. Individual choices can also depend on an earlier answer. Leave enough unconditional choices
+to meet the minimum. The browser hides inactive questions and choices, the server discards stale values and the database checks each
+branch again. For single or multiple choice, the editor can enable **Other**. A person can supply one choice,
+or up to five for multiple choice. In statistics these count once per respondent under **Other**.
+
+Workers AI translates criteria, hints, labels, rows and options on save. It translates written answers at submission
+so that reviewers also see them in their language. Sources, scores and option keys remain unchanged. The site
+also translates missing fields of older questionnaires and opinions when a reader needs them. Without AI it
+keeps the original. The demo uses a small dictionary. Previewing a form in either language never sends invitations.
 
 **My account → Super admin** reads the directory through a role-checked function using an active session.
 The existing superadmin role is sufficient. The directory links to profiles and the existing private inbox.
