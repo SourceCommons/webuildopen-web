@@ -1,6 +1,5 @@
 import { TagField } from "./tag-field";
 import type { TextLimits } from "~/lib/domain/limits";
-import { RESOURCE_TYPES } from "~/lib/domain/types";
 import type { FormErrors } from "~/lib/http/forms";
 import { pagePath } from "~/lib/i18n/paths";
 import { ADD_KINDS, type AddKind } from "~/lib/views/addition";
@@ -9,6 +8,8 @@ import { EditorScript, PageField } from "./suggestions";
 import { ErrorText, Field, LanguageField, OffersField, RequestFields } from "./forms";
 import { ImageField } from "./item-image";
 import { ItemLink, ItemSeries } from "./items";
+import { KINDS } from "./kinds";
+import { StageIcon } from "./stage-icon";
 import { CsrfField, Rich, TextToCopy, useShell, useTexts } from "./shell";
 
 interface AddFormProps {
@@ -36,19 +37,19 @@ interface AddFormProps {
 }
 
 /** One address for importing and publishing. Only clicking the grey suggestion accepts it. */
-function AddressField({ kind, values, imported, known, repositories, limits, errors, hasDraft }: AddFormProps) {
+function AddressField({ values, imported, known, repositories, limits, errors, hasDraft }: AddFormProps) {
 	const { lang, t } = useTexts();
 	const recent = repositories[0];
-	const focus = { autoFocus: !!errors.url || (kind === "resource" && !values.url && !Object.keys(errors).length) };
+	const focus = { autoFocus: !!errors.url };
 	return (
 		<div className="field repository-field" data-endpoint={`/${lang}/actions/import`}
 			data-filled={t("add.import.filled")} data-unknown={t("add.import.unknown")} data-example={t("add.import.example")}
 			data-owner={t("facts.github_owner")} data-org={t("facts.github_org")} data-loading={t("add.import.loading")}>
 			<input type="hidden" name="importedFields" value={values.importedFields ?? (hasDraft ? "legacy" : "")} />
-			<label htmlFor="url">{t(kind === "project" ? "add.project.url" : "form.address")}</label>
+			<label htmlFor="url">{t("add.project.url")}</label>
 			<div className="suggestions">
 				<input id="url" name="url" inputMode="url" autoCapitalize="none" spellCheck={false}
-					autoComplete="off" maxLength={limits.url} required={kind !== "project"} defaultValue={values.url}
+					autoComplete="off" maxLength={limits.url} defaultValue={values.url}
 					{...focus} aria-invalid={errors.url ? true : undefined}
 					aria-describedby={errors.url ? "url-error" : "url-hint import-status"} placeholder=" "
 					list={recent ? "repositories" : undefined} />
@@ -75,29 +76,20 @@ function AddressField({ kind, values, imported, known, repositories, limits, err
 	);
 }
 
+/** What each kind of page is, in the same words as the lists. */
+const KIND_TEXTS = { missing: "missing", build: "builds", project: "projects", standard: "standards" } as const;
+
 /** The usual fields of a repository, nothing more. */
 export function AddForm(props: AddFormProps) {
 	const { kind, values, errors, projects, limits } = props;
 	const { lang, t } = useTexts();
-	const takesRepository = kind === "project" || kind === "resource";
+	const takesRepository = kind === "project";
 	const isRequest = kind === "missing";
 	const isBuild = kind === "build";
 	const { purpose } = props;
 	const sections = (values.sections ?? "").split(",");
 	const user = useShell()?.user;
-	const focusTitle = !values.title && (kind !== "resource" || !!values.url) && !Object.keys(errors).length;
-	const typeField = (
-		<div className="field resource-type">
-			<label htmlFor="type">{t("built.type")}</label>
-			<select id="type" name="type" defaultValue={values.type || ""} required
-				aria-invalid={errors.type ? true : undefined} aria-describedby={errors.type ? "type-error" : undefined}
-				{...{ autoFocus: !!errors.type }}>
-				<option value="">{t("add.type_choose")}</option>
-				{RESOURCE_TYPES.map(type => <option key={type} value={type}>{t(`add.example.${type}`)}</option>)}
-			</select>
-			<ErrorText error={errors.type} id="type-error" />
-		</div>
-	);
+	const focusTitle = !values.title && !Object.keys(errors).length;
 	return (
 		<>
 			<h1>{t(`add.link.${kind}`)}</h1>
@@ -106,12 +98,13 @@ export function AddForm(props: AddFormProps) {
 					{ADD_KINDS.filter((other) => other !== "standard" || kind === other).map((other) => (
 						<li key={other}>
 							<a href={pagePath(lang, "add", { kind: other })} aria-current={other === kind ? "page" : undefined}>
-								{t(`add.kind.${other}`)}
+								{KINDS.filter(({ add }) => add === other).map(({ icon }) => <StageIcon key={icon} name={icon} size={18} />)} {t(`add.kind.${other}`)}
 							</a>
 						</li>
 					))}
 				</ul>
 			</nav>
+			{!purpose && <p className="tagline">{t(`kind.${KIND_TEXTS[kind]}`)}</p>}
 			{purpose && <p className="tagline"><Rich k={`add.for.${purpose.kind}`} page={<ItemLink item={purpose.ref} newTab />} /></p>}
 			{props.expired && <p role="alert" className="error">{t("add.expired")}</p>}
 			{!props.hasDraft && (
@@ -139,7 +132,7 @@ export function AddForm(props: AddFormProps) {
 				{takesRepository && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
 				{isRequest && <input type="hidden" name="forBuild" value={values.forBuild ?? ""} />}
 				{isRequest ? (
-					<RequestFields isSection={purpose?.kind === "section"} values={values} errors={errors} limits={limits} focusTitle={focusTitle} typeField={typeField} />
+					<RequestFields isSection={purpose?.kind === "section"} values={values} errors={errors} limits={limits} focusTitle={focusTitle} folded />
 				) : <>
 					<Field id="title" name="title" rows={1} {...{ autoFocus: focusTitle }} maxLength={limits.title}
 						required error={errors.title} defaultValue={values.title} label={t(isBuild ? "add.title.build" : "add.title.default")} />
@@ -162,7 +155,6 @@ export function AddForm(props: AddFormProps) {
 					</fieldset>
 				)}
 				{kind === "project" && <OffersField value={values.offers} />}
-				{kind === "resource" && typeField}
 				{props.canIllustrate && <ImageField guest={!user} draftKey={values.imageKey ?? ""} error={errors.image} reselect={props.reselect && !values.imageKey} />}
 				{kind === "standard" && (
 					<Field id="url" name="url" type="url" maxLength={limits.url} error={errors.url}
@@ -187,10 +179,12 @@ export function AddForm(props: AddFormProps) {
 						<LanguageField id="lang" value={values.lang} />
 					</div>
 				</details>
-				{kind === "resource" && (
+				{takesRepository && purpose?.kind !== "need" && (
 					<label className="choice">
+						{/* Says that the box was shown, even when it is not ticked. */}
+						<input type="hidden" name="asksMaintain" value="yes" />
 						<input type="checkbox" name="maintain" value="yes" defaultChecked={values.maintain === "yes"} />
-						<span>{t("add.resource.maintain")}</span>
+						<span>{t("add.maintain")}</span>
 					</label>
 				)}
 				<ErrorText error={errors.form} />

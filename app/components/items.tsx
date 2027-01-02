@@ -9,43 +9,20 @@ import { Markdown } from "./markdown";
 import { Feedback } from "./feedback";
 import { useLang, useTexts, WebLink } from "./shell";
 
-/**
- * Small tags after a name: where a request stands first, then the only type. The
- * colour says the type; it is filled when the thing exists, and only outlined when
- * it is still missing. The word always says it too. A person needs none.
- */
-export function Tags({ type, missing, stage, outcome, offers = [], listed }: {
+/** One word after a name: the kind of page in a mixed list, or how a closed page ended. The colour repeats the word. */
+export function Tags({ type, missing, stage, outcome, listed }: {
 	type: ItemType;
 	missing: boolean;
 	stage?: Stage;
 	outcome?: Outcome;
-	/** What a project lets others reuse. */
-	offers?: ItemType[];
-	/** In a list of requests, projects or standards, whose title already says so. */
+	/** In a list whose title already says the kind. */
 	listed?: boolean;
 }) {
 	const { t } = useTexts();
 	const tone = toneOf({ type, missing, stage });
-	// A list of closed pages mixes the endings: each line says its own.
-	const standing = tone === "closed" ? t(outcome ? `outcome.${outcome}` : "tag.closed")
-		: !listed && (tone === "missing" || tone === "build") ? t(`tag.${tone}`) : null;
-	// The stage of a group build already says what it is.
-	const kind = type === "build" || (listed && !missing && (type === "project" || type === "standard")) ? null : type;
-	if (type === "person" || (!standing && !kind && !offers.length)) return null;
-	return (
-		<>
-			{" "}
-			<span className="tags">
-				{standing && (
-					<>
-						<span className={`tag tag-${tone} tone-${tone}`}>{standing}</span>{" "}
-					</>
-				)}
-				{kind && <span className={`tag tone-${kind}${missing ? " tag-open" : ""}`}>{t(`tag.${kind}`)}</span>}
-				{offers.map((one) => <Fragment key={one}>{" "}<span className={`tag tag-open tone-${one}`}>{t(`tag.${one}`)}</span></Fragment>)}
-			</span>
-		</>
-	);
+	if (type === "person" || (listed && tone !== "closed")) return null;
+	const word = tone === "closed" ? t(outcome ? `outcome.${outcome}` : "tag.closed") : t(`tag.${tone}`);
+	return <>{" "}<span className="tags"><span className={`tag tone-${tone}`}>{word}</span></span></>;
 }
 
 export function Verified() {
@@ -53,7 +30,7 @@ export function Verified() {
 	return <span className="verified" role="img" aria-label={t("verified")} title={t("verified")} />;
 }
 
-/** Blue when the thing exists, red and dotted for a request, green for a group build, grey once closed. */
+/** Blue when the thing exists, red and dotted for a request, grey once closed. */
 export function ItemLink({
 	item, label, tags, listed, newTab,
 }: {

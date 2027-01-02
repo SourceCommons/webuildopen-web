@@ -26,14 +26,14 @@ import { allFields, byVisits } from "~/lib/domain/search";
 import { DomainError } from "~/lib/domain/errors";
 import { mark, withCurrent } from "~/lib/domain/edits";
 import { stageOf } from "~/lib/domain/stages";
-import { acceptsImage, isPeople, isLang, isResource, isUsable, type ItemFields, type ItemType } from "~/lib/domain/types";
+import { acceptsImage, isPeople, isLang, isResource, isUsable, reusable, type ItemFields, type ItemType } from "~/lib/domain/types";
 import {
 	attempt, checkRate, type FormErrors, line, paragraphs, parseForm, readForm,
 	typedValues, languageChoice, textLanguage,
 } from "~/lib/http/forms";
 import { tagRefs } from "~/lib/domain/tags";
 import { requestLang } from "~/lib/http/lang";
-import { formatNumber, languageName, licenseText, t, verbBefore } from "~/lib/i18n/messages";
+import { languageName, licenseText, t, verbBefore } from "~/lib/i18n/messages";
 import { itemPath, itemTextPath, messagesPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import type { Flash } from "~/lib/session/session";
@@ -245,7 +245,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			movedUrl: item.movedUrl,
 			url: item.url, repository: repositoryPath(item.url ?? ""), github: item.github, license: item.license ?? item.github?.license,
 			githubOwner: item.github?.owner ?? (item.url && openIssues(item.url) ? repositoryPath(item.url)?.split("/")[1] : null),
-			offers: item.offers?.map((type) => t(lang, `type.${type}`)).join(", "),
+			offers: reusable(item).map((type) => t(lang, `type.${type}`)).join(", "),
 			builds: [...helped.values()].filter((one) => !one.outcome).map((one) => itemRef(lang, one)),
 			neededBy: parts?.neededBy ?? neededBy.map((one) => itemRef(lang, one)),
 			usedBy: usedBy.map((one) => itemRef(lang, one)),
@@ -569,13 +569,16 @@ function TranslationNote({ text }: { text: Route.ComponentProps["loaderData"]["t
 }
 
 function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"], "item" | "facts" | "viewer">) {
-	const { ago, date, lang, t } = useTexts();
+	const { ago, date, lang, t, plural } = useTexts();
 	const isWork = item.type === "project" || isResource(item.type);
+	const owner = facts.githubOwner?.toLowerCase();
+	// The same account is not written twice: once for the repository, once for the person.
+	const ownerShown = facts.members.some(({ visible, handle }) => visible && owner && handle?.toLowerCase() === "@" + owner);
 	return (
 		<table className={`facts tone-${toneOf(item)}`}>
 			<caption className="visually-hidden">{t("facts.caption")}</caption>
 			<tbody>
-				{facts.stage && (
+				{facts.stage && facts.stage.name !== "request" && facts.stage.name !== "build" && (
 					<tr>
 						<th scope="row">{t("facts.state")}</th>
 						<td><a className="standing" href={facts.stage.href}><StageIcon name={facts.stage.name} size={18} /> {facts.stage.text}</a></td>
@@ -595,7 +598,7 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						</td>
 					</tr>
 				)}
-				{isWork && facts.githubOwner && (
+				{isWork && facts.githubOwner && !ownerShown && (
 					<tr>
 						<th scope="row">{t(facts.github?.organization ? "facts.github_org" : "facts.github_owner")}</th>
 						<td><ExternalLink href={`https://github.com/${facts.githubOwner}`} /></td>
@@ -604,22 +607,15 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 				{facts.github?.homepage && (
 					<tr><th scope="row">{t("facts.github_home")}</th><td><ExternalLink href={facts.github.homepage} /></td></tr>
 				)}
-				{facts.github?.language && (
-					<tr><th scope="row">{t("facts.github_language")}</th><td>{facts.github.language}</td></tr>
-				)}
 				{facts.github && (
-					<>
-						<tr>
-							<th scope="row">{t("facts.stars")}</th>
-							<td>{formatNumber(lang, facts.github.stars)}</td>
-						</tr>
-						<tr>
-							<th scope="row">{t("facts.last_commit")}</th>
-							<td>
-								<time dateTime={facts.github.pushedAt} title={date(facts.github.pushedAt)}>{ago(facts.github.pushedAt)}</time>
-							</td>
-						</tr>
-					</>
+					<tr>
+						<th scope="row">{t("facts.activity")}</th>
+						<td>
+							{facts.github.language && <>{facts.github.language} · </>}
+							{plural("count.stars", facts.github.stars)} · {t("count.last_commit")}{" "}
+							<time dateTime={facts.github.pushedAt} title={date(facts.github.pushedAt)}>{ago(facts.github.pushedAt)}</time>
+						</td>
+					</tr>
 				)}
 				{facts.builds.length > 0 && (
 					<tr><th scope="row">{t(facts.builds.length === 1 ? "stage.build" : "nav.builds")}</th><td><ItemSeries items={facts.builds} /></td></tr>
@@ -668,10 +664,10 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						</td>
 					</tr>
 				)}
-				{isWork && (
+				{isWork && !item.missing && (
 					<tr>
 						<th scope="row">{t("facts.license")}</th>
-						<td>{facts.license ? licenseText(lang, facts.license) : t(item.missing ? "facts.license_open" : "facts.license_unknown")}</td>
+						<td>{facts.license ? licenseText(lang, facts.license) : t("facts.license_unknown")}</td>
 					</tr>
 				)}
 			</tbody>
@@ -776,17 +772,19 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					)}
 					{loaderData.contact && (
 						<p className="row">
-							<a className="button" href={signedIn ? loaderData.contact : pagePath(lang, "signIn", { next: loaderData.contact })}>{t("profile.write")}</a>
+							<a className="gesture" href={signedIn ? loaderData.contact : pagePath(lang, "signIn", { next: loaderData.contact })}><StageIcon name="talk" size={17} /> {t("profile.write")}</a>
 						</p>
 					)}
 					{!text.summary && !text.body && !completeProfile && !picture && <p className="empty">{t("item.no_text")}</p>}
-					{(canOpen || canUse) && (
+					{(canOpen || canUse || asksHelp || issues) && (
 						<div className="open-row" id={canUse ? "use" : undefined}>
 							{canOpen && <WebLink className={viewer?.toConfirm.length ? "button" : "button primary"} href={canOpen}>
 								{facts.githubOwner && <NetworkIcon site="GitHub" />}
 								{t(facts.repository ? "item.open_repository" : `item.open.${item.type as Exclude<ItemType, "person" | "organization" | "build">}`)}
 							</WebLink>}
-							{canUse && <ReviewForm here={tabs.page} mine={canUse} kind={isProject ? "project" : "resource"} limit={limits.message} failed={failed("use")} />}
+							{canUse && <ReviewForm here={tabs.page} mine={canUse} limit={limits.message} failed={failed("use")} />}
+							{asksHelp && <a className="gesture" href="#reply"><StageIcon name="talk" size={17} /> {t("item.offer")}</a>}
+							{issues && <WebLink className="gesture" href={issues}><StageIcon name="tasks" size={17} /> {t("item.issues")}</WebLink>}
 						</div>
 					)}
 					{item.stage === "request" && <RequestActions request={item.id} here={tabs.page} viewer={viewer} offering={loaderData.offering}
@@ -820,7 +818,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 				<div className="item-more">
 					{!item.missing && details}
 					{!item.missing && details && !text.todo.lines && translation}
-					{(asksHelp || issues || (!item.missing && text.todo.lines.length > 0) || canSpecialise) && (
+					{((!item.missing && text.todo.lines.length > 0) || canSpecialise) && (
 						<section>
 							<h2 id="contribute">{t("item.contribute")}</h2>
 							{!item.missing && text.todo.lines.length > 0 && (
@@ -829,11 +827,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 									{translation}
 								</>
 							)}
-							<p className="row">
-								{canSpecialise && <a className="button" href={`${tabs.edit}#already`}>{t("item.add_strength")}</a>}
-								{asksHelp && <a className="button" href="#reply">{t("item.offer")}</a>}
-								{issues && <WebLink className="button" href={issues}>{t("item.issues")}</WebLink>}
-							</p>
+							{canSpecialise && <p><a className="gesture" href={`${tabs.edit}#already`}><StageIcon name="add" size={17} /> {t("item.add_strength")}</a></p>}
 						</section>
 					)}
 					{(needs.length > 0 || viewer?.askFor) && (
@@ -842,8 +836,8 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							<ItemList listed entries={needs} empty={t("item.needs_empty")} />
 							{viewer?.askFor && (
 								<p>
-									<a className="button" href={viewer.askFor}>
-										{t("item.ask")}
+									<a className="gesture" href={viewer.askFor}>
+										<StageIcon name="add" size={17} /> {t("item.ask")}
 									</a>
 								</p>
 							)}
@@ -865,7 +859,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						</form>
 					)}
 					{loaderData.reviews && <Reviews
-						data={loaderData.reviews} here={tabs.page} kind={isProject ? "project" : "resource"} limit={limits.message} signedIn={signedIn}
+						data={loaderData.reviews} here={tabs.page} limit={limits.message} signedIn={signedIn}
 						failed={failed("use")} revision={failed("revise")} error={(failed("domain") ?? failed("withdraw") ?? (loaderData.reviews.mine?.reviewed === false ? undefined : failed("use")))?.errors.form}
 					/>}
 					{!item.missing && !isBuild && (sentences.length > 0 || signedIn) && <h2 id="links">{t("item.links")}</h2>}

@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { OUTCOMES, type Outcome, type Stage, STAGES } from "~/lib/domain/stages";
-import { RESOURCE_TYPES } from "~/lib/domain/types";
 import type { TextLimits } from "~/lib/domain/limits";
 import type { stageRights } from "~/lib/views/item-page";
 import type { JourneyStep } from "~/lib/views/journey";
@@ -51,13 +50,7 @@ function Reach({ stage, rights, failed: last, limits }: GestureProps & { stage: 
 				<Gesture intent="built">
 					<Field id="built-url" name="url" type="url" label={t("built.url")} error={error?.errors.url}
 						defaultValue={error?.values.url} maxLength={limits.url} required />
-					<div className="field">
-						<label htmlFor="built-type">{t("built.type")}</label>
-						<select id="built-type" name="type" defaultValue={error?.values.type}>
-							{RESOURCE_TYPES.map((type) => <option key={type} value={type}>{t(`type.${type}`)}</option>)}
-							<option value="project">{t("type.project")}</option>
-						</select>
-					</div>
+					<input type="hidden" name="type" value="project" />
 					<Field id="built-license" name="license" label={t("form.license")}
 						error={error?.errors.license} defaultValue={error?.values.license} maxLength={limits.license} />
 					<button>{t("built.button")}</button>

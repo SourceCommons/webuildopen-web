@@ -10,7 +10,6 @@ export const SEGMENTS = {
 	missing: { fr: "demandes", en: "requests" },
 	builds: { fr: "chantiers", en: "group-builds" },
 	projects: { fr: "projets", en: "projects" },
-	resources: { fr: "ressources", en: "resources" },
 	standards: { fr: "standards", en: "standards" },
 	people: { fr: "personnes", en: "people" },
 	communities: { fr: "communautes", en: "communities" },
@@ -37,8 +36,8 @@ export function messagesPath(lang: Lang, partner?: string, offset = 0): string {
 
 /** Former addresses, which still lead to the page. */
 export const MOVED: Record<Lang, Record<string, PageKey>> = {
-	fr: { espaces: "communities", manques: "missing", gens: "people", changements: "changes" },
-	en: { spaces: "communities", missing: "missing" },
+	fr: { espaces: "communities", manques: "missing", gens: "people", changements: "changes", ressources: "projects" },
+	en: { spaces: "communities", missing: "missing", resources: "projects" },
 };
 
 /** What follows an item's address. */

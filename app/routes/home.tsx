@@ -1,4 +1,5 @@
 import { ItemList } from "~/components/items";
+import { Kinds } from "~/components/kinds";
 import { SearchForm } from "~/components/search-form";
 import { useTexts } from "~/components/shell";
 import { requestLang } from "~/lib/http/lang";
@@ -12,17 +13,16 @@ import type { Route } from "./+types/home";
 
 /** How many lines of each list the front page shows. */
 const SHOWN = 5;
-const SHOWN_LISTS = ["missing", "builds", "projects", "resources"] as const;
+const SHOWN_LISTS = ["missing", "builds", "projects"] as const;
 
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, origin } = getServices(context);
 	const name = t(lang, "site.name");
-	const [missing, builds, projects, resources] = await Promise.all([
+	const [missing, builds, projects] = await Promise.all([
 		repository.listItems(LISTS.missing),
 		repository.listItems(LISTS.builds),
 		repository.listItems(LISTS.projects),
-		repository.listItems(LISTS.resources),
 	]);
 	return {
 		page: pageInfo(lang, {
@@ -38,7 +38,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		missing: missing.map((item) => listEntry(lang, item)),
 		builds: builds.map((item) => listEntry(lang, item)),
 		projects: projects.map((item) => listEntry(lang, item)),
-		resources: resources.map((item) => listEntry(lang, item)),
 	};
 }
 
@@ -54,35 +53,17 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 					<p>{t("home.intro")}</p>
 				</div>
 				<SearchForm large />
-				<p className="row">
-					<a className="button primary" href={pagePath(lang, "add")}>{t("add.link.project")}</a>
-					<a className="button" href={pagePath(lang, "add", { kind: "missing" })}>{t("add.link.missing")}</a>
-				</p>
 			</div>
+			<Kinds />
 			{/* Keep search snippets about the site. Each entry has its own page. */}
-			{/* A list with nothing yet is left out: the buttons above already invite to fill it. */}
+			{/* A list with nothing yet is left out: the links above already invite to fill it. */}
 			{SHOWN_LISTS.filter((key) => loaderData[key].length > 0).map((key) => (
 				<section data-nosnippet="" className={key === "missing" ? "main-section" : undefined} key={key}>
 					<h2>{t(`nav.${key}`)}</h2>
-					<ItemList listed={key !== "resources"} entries={loaderData[key].slice(0, SHOWN)} />
+					<ItemList listed entries={loaderData[key].slice(0, SHOWN)} />
 					{loaderData[key].length > SHOWN && <p><a href={pagePath(lang, key)}>{t(`home.all.${key}`)}</a></p>}
 				</section>
 			))}
-			<section className="example" data-nosnippet="">
-				<h2>{t("home.example")}</h2>
-				<ol>
-					{([1, 2, 3] as const).map((step) => (
-						<li key={step}>
-							<h3>{t(`home.step.${step}`)}</h3>
-							<p>{t(`home.story.${step}`)}</p>
-						</li>
-					))}
-				</ol>
-			</section>
-			<p className="share">
-				{t("home.share")}{" "}
-				<a href={pagePath(lang, "add", { kind: "resource" })}>{t("add.link.resource")}</a>
-			</p>
 			<ul className="aside">
 				<li><a href={pagePath(lang, "changes")}>{t("nav.changes")}</a></li>
 				<li><a href={feedPath(lang)}>{t("feed.link")}</a></li>

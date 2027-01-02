@@ -10,11 +10,11 @@ one sentence: "Let’s build it in common", « Construisons en commun ».
 
 - **Build together to specialise better.** Each product focuses on what it does best. It contributes to the ones that
   have already found their speciality, and makes them stronger.
-- **Four kinds of pages, one for each thing people come to say.** A request: "I need this". A group build: "we are building it
-  together". A project: "I am building it". A resource: "help yourself". A group build
-  brings several requests together and ends one day.
-- **A project uses, a resource is used.** A project says what it needs. A project that also lets others reuse its code, its data,
-  its API or its model ticks them: it keeps one page, which then shows among the resources too.
+- **Three kinds of pages, in the order that a need goes through them.** A request: something a project is missing. A group
+  build: several requests, built together until one day it is done. A project: what already exists, to use or improve.
+  The front page says it in three lines, and each list and form repeats its own line under the title.
+- **Code, data, an API or a model is a project that others reuse.** It has the same page, in the same list, which can be
+  filtered by what is reused.
 - **Trust is built in steps**: basic measures, then reviews verified by the domain of an email address, then reviews by
   people recognised in their field.
 
@@ -61,7 +61,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A language icon goes with "View original"** on pages and in discussions. Show it in grey after the last
   translated text, above the comment actions. It turns blue on hover or keyboard focus. The original takes the place of
   the translation, title included, and "View translation" goes back. One switch turns a whole page, and each message has its own.
-- **A project or a resource can have an image above its description.** The preview is centred, in 16:9. People choose a
+- **A project can have an image above its description.** The preview is centred, in 16:9. People choose a
   file or paste an image. A click enlarges the image in place and Escape closes it. It follows the same rights as the page.
 - **Profile photos and drawings are round.** The choice starts with four available drawings, then goes on by groups of
   sixteen, in four columns.
@@ -72,28 +72,32 @@ button, a menu, a search or a form works as it does everywhere else.
   character when large. The site serves it itself. Messages to copy use the fixed-width typeface of the system.
 - **Four levels, always in this order**: the title of the page, very large; names and section titles, in bold; the text;
   the details, smaller and grey.
-- **One colour for each type**, with the word always written: colour never says anything alone. A person is recognised by
+- **One colour for each kind**, with the word always written: colour never says anything alone. A person is recognised by
   their picture. Mention lists also label people so they can be told apart from pages with the same name.
 - **Requests are recognised by the red `#b94646`, with dotted links.** Group builds have blue links.
-  Their page uses the usual dark title, a grey group build icon and label, and a green Open status.
-  A closed page is grey and its tag says how it ended.
+  Above the title of a page, its kind is written small, with its icon and its colour, and leads to the list.
+  An open page says nothing more. A closed page is grey and a tag says how it ended.
+- **At most one word after a name in a mixed list**, for its kind, and none in a list whose title already says it.
+  What can be reused is written in the details, in grey.
 - **In a group build, the name of a section is a blue link, with its status next to it and no type**: red "to start", yellow
   "in progress", green "solved". A section is in progress once a task is done or a solution is suggested. A finished task is green.
-- **One blue button on each page**, for the main action. In the add form, "Publish" takes the full width on a phone.
+- **One blue button on each page**, for the main action. What sends a form is a small white button. Everything that leads
+  somewhere else is a small underlined blue link, with an icon when it helps. In the add form, "Publish" takes the full width on a phone.
 - **The same menu everywhere**, on one line and in the same order, on a phone too.
 - **The search stays visible in the header.** On a phone, it goes under the logo and the account. On the front page, the
   same search is shown large, under the introduction.
 - **In "People", the three most viewed pages of each profile come first.** The number of remaining pages leads to the
   full list on the profile.
-- **A page shows the name of the repository alone.** The GitHub account has its own line. When the address does not
+- **A page shows the name of the repository alone.** The GitHub account has its own line, unless the owner is the same account. When the address does not
   identify a repository for certain, it is shown in full. For GitHub, the page adds the stars and the last commit, read
   once a day. The account of the repository is distinct from the person who manages the page.
-- **No slogan next to a title**, on the front page, in the lists or in the forms.
+- **No slogan next to a title.** In the lists and in the forms, one line defines the kind of page.
 - **A list does not repeat what its title says.** What most projects are looking for, or what most projects and people
   use, comes first.
 - **Usage comes first.** Under its title, a page says how many projects and people use it, with the email domains these
-  people agreed to show. In a list, usage and licence follow the description.
-- **"I use this project" is a button, next to the one that opens the repository.** The form opens right below.
+  people agreed to show. In a list, what can be reused, usage and licence follow the description.
+  A section with nothing to show is left out.
+- **"I use this project" is a link, next to the button that opens the repository.** The form opens right below.
 
 ## Journeys
 
@@ -131,11 +135,10 @@ button, a menu, a search or a form works as it does everywhere else.
 - **Typing @ in public text suggests published pages.** A mention uses the same handle across languages and follows
   a renamed page. Lists show three pages and three discussions, then open all results. A discussion links to its
   latest matching public message. Private messages and unpublished drafts never appear.
-- **Owners and maintainers can switch between projects and resources on the edit page.** A resource needs an
-  address. Only a project can need a request, so remove those links before switching to a resource.
+- **Someone can add a project that they do not look after.** They untick one box, and the page waits for its owner.
 - **Except on requests, pages can be linked from the page or its edit form.** As soon as a name is typed, suggestions
   show the title and the type of each page. Adding or removing a link does not change the text being written.
-- **A single field takes the address of a project or a resource.** It suggests, in grey, the repository of the person’s
+- **A single field takes the address of a project.** It suggests, in grey, the repository of the person’s
   latest public commit on GitHub, or else the most recently updated one. Licence and language unfold. When the address
   changes, imported fields follow the new repository. Manual corrections are kept, even after reopening the form.
 - **The licence typed on a page comes first.** When GitHub gives a clearly different open source licence, the edit form
@@ -145,7 +148,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **Agent submissions are private drafts.** Only the receiving superadmin can review, edit, decline or publish them.
   At 50 pending drafts for that recipient, agents pause research until there is room again.
   Declining needs a reason. The recipient and their editorial agents use past decisions to avoid repeated suggestions.
-  Reasons, sources and agent notes stay private. A project or resource may show a clear screenshot or visualization
+  Reasons, sources and agent notes stay private. A project may show a clear screenshot or visualization
   from its creator. Omit the image if none is suitable. The reviewer can remove it before publication.
 - **Publishing is direct**, unless a similar page exists: joining it is then offered first.
   A duplicate warning needs the same address or a continuous match of more than 80% of the longer name
@@ -160,7 +163,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A search with no exact result shows the closest pages**, then offers to edit the query or publish a request.
 - **"Share" opens when a page is published**, except when the person goes back to a request to link the project to it or to
   suggest it as an answer.
-- **Two gestures answer a request: "Suggest a solution" and "I need it too".** The first links a project or a resource: one’s own
+- **Two gestures answer a request: "Suggest a solution" and "I need it too".** The first links a project: one’s own
   pages come first, then a search, then a new page. The second links the person’s own project. One click confirms, with no
   message: the link shows on both pages, in the History tab and in News. The discussion is only for talking.
   It follows the request and its tasks.
@@ -192,7 +195,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The email address and the full name given by Google are never published.** The photo of a Google account is not read.
 - **Everyone can link GitHub and X to their account.** They choose which link to publish on their profile. Linking alone
   gives no right on a project.
-- **A review comes from someone who uses the project or the resource.** The team of the page cannot write one. Each person
+- **A review comes from someone who uses the project.** The team of the page cannot write one. Each person
   gives one review, which they can edit or withdraw. It is a message like the others: translated, reportable, moderated.
 - **The domain of an email address is shown only with the person’s consent**, review by review. Google or GitHub must have
   confirmed the address, and the consent falls when the domain changes. Mailboxes open to everyone are left out by
@@ -210,10 +213,11 @@ button, a menu, a search or a form works as it does everywhere else.
 ## Tags
 
 - **Tags come from one short list**, in `app/content/tags.json`: about twenty broad topics, in small letters, in the language
-  of the reader. The form shows them all, and a project or a resource takes up to three. A narrower subject belongs to the
+  of the reader. The form shows them all, and a project takes up to three. A narrower subject belongs to the
   topic that covers it, so the list grows only when a real group of pages has nowhere to go.
   The site ticks the topics that an imported repository mentions. Once a person chooses, keep their choices.
 - **The language menu sits at the right end of the footer.** Write “English” and “Français” in full.
+
 ## Translation and AI
 
 - **The text decides the language**, whatever the account. When a page or a message is published, the site recognises
@@ -222,7 +226,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A version written by a person is never replaced** by an automatic translation, and a doubtful translation is dropped.
 - **The site does not choose an assistant for people.** It gives them a message to copy into their own, and they read again
   before publishing.
-- **Every project, request, group build and resource exists as text**, at the same address followed by `.md`. So does the
+- **Every project, request and group build exists as text**, at the same address followed by `.md`. So does the
   search, so that an assistant can check what exists before building: `/en/search.md?q=map`. An assistant that prefers
   Markdown gets it at the usual address of the page. Follow the site at `/feed.atom`.
 - **The share icon, left of the reactions, opens the links in place**, in lists and on pages. No script or button from

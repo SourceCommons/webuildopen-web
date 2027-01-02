@@ -1,7 +1,7 @@
 import { socialProfile, type TeamMember } from "../domain/team";
 import type { AddKind } from "./addition";
 import type { Repository } from "../repository/types";
-import { isPeople, isReusable, type Item, type ItemCard, type Lang, type Link, type Verb } from "../domain/types";
+import { isPeople, isUsable, kindOf, reusable, type Item, type ItemCard, type Lang, type Link, type Verb } from "../domain/types";
 import { formatNumber, languageName, licenseText, type MessageKey, t, verbBefore } from "../i18n/messages";
 import { itemPath, itemTextPath, pagePath, searchTextPath } from "../i18n/paths";
 import { findItems } from "./find";
@@ -101,8 +101,8 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		["facts.state", stageText(lang, item)],
 		["field.goal", goal ?? null],
 		["facts.moved_to", item.movedUrl ?? null],
-		["built.type", item.type === "person" ? null : t(lang, `tag.${item.type}`)],
-		["facts.offers", item.offers?.map((type) => t(lang, `type.${type}`)).join(", ") ?? null],
+		["built.type", item.type === "person" ? null : t(lang, `tag.${kindOf(item)}`)],
+		["facts.offers", reusable(item).map((type) => t(lang, `type.${type}`)).join(", ") || null],
 		["facts.url", item.url],
 		["facts.stars", item.github ? formatNumber(lang, item.github.stars) : null],
 		["facts.last_commit", item.github?.pushedAt.slice(0, 10) ?? null],
@@ -114,7 +114,7 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		["team.maintainers", around.team?.maintainer ?? null],
 		["team.contributors", around.team?.contributor ?? null],
 		["facts.maintained_by", isWork && !around.team ? names(around.maintainers) || t(lang, "facts.nobody") : null],
-		["facts.license", isWork ? (license ? licenseText(lang, license) : t(lang, item.isMissing ? "facts.license_open" : "facts.license_unknown")) : null],
+		["facts.license", isWork && !item.isMissing ? (license ? licenseText(lang, license) : t(lang, "facts.license_unknown")) : null],
 		[around.topics.length === 1 ? "facts.topic" : "facts.topics", around.topics.join(", ")],
 		["plain.original", state === "original" ? null : languageName(lang, from)],
 		["plain.page", origin + itemPath(lang, item.slugs[lang])],
@@ -150,8 +150,7 @@ export function assistantMessage(lang: Lang, item: ItemCard, around: Surrounding
 /** What an assistant can fill in, by kind of page. */
 const SUGGESTED = {
 	project: ["title", "summary", "url", "license"],
-	resource: ["title", "summary", "type", "url", "license"],
-	missing: ["title", "summary", "type"],
+	missing: ["title", "summary"],
 } as const;
 export type SuggestedKind = keyof typeof SUGGESTED;
 export const isSuggested = (kind: AddKind): kind is SuggestedKind => kind in SUGGESTED;
@@ -189,8 +188,8 @@ function catalogue(lang: Lang, items: ItemCard[], origin: string): [MessageKey, 
 	return [
 		["nav.missing", list((item) => stageOf(item) === "request")],
 		["nav.builds", list((item) => stageOf(item) === "build")],
-		["nav.projects", list((item) => !item.isMissing && item.type === "project")],
-		["nav.resources", list((item) => isReusable(item) || item.type === "standard")],
+		["nav.projects", list(isUsable)],
+		["nav.standards", list((item) => item.type === "standard")],
 	];
 }
 

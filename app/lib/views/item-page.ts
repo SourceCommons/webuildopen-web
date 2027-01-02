@@ -6,7 +6,7 @@ import { repositoryPath } from "../domain/mentions";
 import { fold } from "../domain/text";
 import { allFields } from "../domain/search";
 import { stageOf } from "../domain/stages";
-import { isPeople, isResource, isUsable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
+import { isPeople, isUsable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
 import { type Alternates, bothLangs, itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
 import type { Repository } from "../repository/types";
@@ -74,7 +74,6 @@ export function itemTabs(lang: Lang, item: Item, messageCount: number, links: Li
 function listOf(item: Item): PageKey {
 	if (item.isMissing) return "missing";
 	if (item.type === "build") return "builds";
-	if (isResource(item.type)) return "resources";
 	if (item.type === "standard") return "standards";
 	return isPeople(item.type) ? "people" : "projects";
 }

@@ -1,10 +1,11 @@
 import { StageIcon } from "./stage-icon";
-import { type ItemRef, linkClass } from "~/lib/views/present";
-import type { WritingLang } from "~/lib/domain/types";
+import { type ItemRef, linkClass, toneOf } from "~/lib/views/present";
+import { kindOf, type WritingLang } from "~/lib/domain/types";
 import { Translated } from "./original";
 import { useShell, useTexts } from "./shell";
 import type { Segment } from "~/lib/views/rich-text";
 import { Tags, Verified, RichText } from "./items";
+import { KINDS } from "./kinds";
 import { pagePath } from "~/lib/i18n/paths";
 
 export interface TabsData {
@@ -55,15 +56,21 @@ export function ItemTabs({ tabs, current }: { tabs: TabsData; current: "page" | 
 	);
 }
 
-function BuildStatus() {
-	const { t } = useTexts();
-	return <> <span className="tags">
-		<span className="tag build-label"><StageIcon name="build" size={17} /> {t("stage.build")}</span>{" "}
-		<span className="tag tag-build tone-build">{t("build.open_status")}</span>
-	</span></>;
+/** What kind of page this is, above its title: a link to the list of the others. */
+function Kind({ item }: { item: ItemRef }) {
+	const { lang, t } = useTexts();
+	const found = KINDS.find(({ tone }) => tone === kindOf({ type: item.type, isMissing: item.missing }));
+	if (!found && item.type !== "standard") return null;
+	return (
+		<p className={`kind tone-${toneOf(item)}`}>
+			{found ? <a href={pagePath(lang, found.key)}><StageIcon name={found.icon} size={19} /> {t(`add.kind.${found.add}`)}</a>
+				: <a href={pagePath(lang, "standards")}>{t("add.kind.standard")}</a>}
+			<Tags {...item} listed />
+		</p>
+	);
 }
 
-/** The page's title with its tags, and the picture of a person. */
+/** The kind of a page, its title, and the picture of a person. */
 export function ItemHeading({ item, picture, heading, original }: {
 	item: ItemRef;
 	heading?: Segment[] | null;
@@ -72,13 +79,13 @@ export function ItemHeading({ item, picture, heading, original }: {
 	original?: { title: string; from: WritingLang } | null;
 }) {
 	const title = heading ? <RichText segments={heading} tags={false} /> : item.title;
-	return (
+	return <>
+		<Kind item={item} />
 		<h1 className={picture ? "with-picture" : undefined}>
 			{picture && <img src={picture} alt="" width="96" height="96" />}
 			<span className={linkClass(item) && `tone-${linkClass(item)}`} lang={item.titleLang ?? undefined}>
 				{original ? <Translated ofPage inline from={original.from} original={original.title}>{title}</Translated> : title}{item.verified && <Verified />}
 			</span>
-			{linkClass(item) === "build" ? <BuildStatus /> : <Tags {...item} />}
 		</h1>
-	);
+	</>;
 }

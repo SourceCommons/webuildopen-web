@@ -6,8 +6,8 @@ import type { ItemFilter } from "../repository/types";
 export const LISTS = {
 	missing: { stage: "request" },
 	builds: { stage: "build" },
-	projects: { missing: false, types: ["project"] },
-	resources: { missing: false, types: RESOURCE_TYPES },
+	// Code, data, an API or a model on its own is a project that others reuse.
+	projects: { missing: false, types: ["project", ...RESOURCE_TYPES] },
 	standards: { missing: false, types: ["standard"] },
 	people: { missing: false, types: ["person", "organization"] },
 } as const satisfies Record<string, ItemFilter>;

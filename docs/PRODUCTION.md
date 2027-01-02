@@ -167,7 +167,7 @@ Approval credits the account publicly and keeps the reviewer as a hidden maintai
 requires a verified account and acceptance of the invitation. Include the source in private notes when available.
 
 Use `project`, `resource` or `request`. The last two require `type` set to `code`, `data`, `api` or `model`.
-A resource needs an address. Omit address and licence on requests. Optional fields include `license`, `body`,
+A resource is code, data, an API or a model on its own: the site shows it among the projects. It needs an address. Omit address and licence on requests. Optional fields include `license`, `body`,
 `already` and `todo` (projects and requests only). The usual page limits apply.
 Projects and resources also accept up to three topics in `tags`, by their item in `app/content/tags.json`, for example `["Q4006"]`.
 Omit tags on requests.

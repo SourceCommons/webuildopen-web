@@ -13,7 +13,7 @@ import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/e
 import { DomainError } from "~/lib/domain/errors";
 import { differingLicense } from "~/lib/domain/licenses";
 import { guessLang } from "~/lib/domain/text";
-import { acceptsImage, isPeople, isUsable, RESOURCE_TYPES, type ItemCard, type ItemFields } from "~/lib/domain/types";
+import { acceptsImage, isPeople, isResource, isUsable, reusable, type ItemCard, type ItemFields } from "~/lib/domain/types";
 import {
 	address, attempt, checkRate, type FormErrors, joinBoxes, line, paragraphs, parseForm, readIllustratedForm, resourceTypes, typedValues,
 } from "~/lib/http/forms";
@@ -54,7 +54,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	// Only the people who look after an item change its address.
 	const looksAfter = !!item.canManage || maintained.some((one) => one.id === item.id);
 	const about = looksAfter && !item.isMissing && item.type !== "build"
-		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { type: item.type }), ...(item.type === "project" && { offers: (item.offers ?? []).toSorted().join() }) }
+		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { offers: reusable(item).toSorted().join() }) }
 		: null;
 	const tags = (item.tags ?? []).toSorted().join();
 	const canTag = !isMe && ((isOpen && item.createdBy === user.id) || looksAfter);
@@ -83,7 +83,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 					},
 				}
 			: null,
-		missing: item.isMissing, type: item.type, isBuild: item.type === "build",
+		missing: item.isMissing, type: item.type, isWork: isUsable(item), isBuild: item.type === "build",
 		address: about,
 		// What GitHub says of the licence, to compare with the one typed.
 		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
@@ -177,16 +177,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const fields: Partial<ItemFields> = Object.fromEntries(names.filter((name) => form.has(name) && touched(name)).map((name) => [name, typed[name]]));
 	const url = touched("url") ? typed.url : item.url;
 	const license = touched("license") ? typed.license || null : item.license;
-	const selected = form.has("type") && touched("type") ? form.get("type") : undefined;
-	const choice = z.enum(["project", ...RESOURCE_TYPES]).optional().safeParse(selected);
-	if (!choice.success || (selected && !isUsable(item))) return refuse({ type: { key: "error.type" } });
-	const type = choice.data === item.type ? undefined : choice.data;
-	if (type && type !== "project") {
-		if (!url) return refuse({ url: { key: "error.edit.resource_url" } });
-		if ((await repository.linksOf([item.id])).some(link => link.from === item.id && link.verb === "needs")) {
-			return refuse({ type: { key: "error.edit.needs" } });
-		}
-	}
 
 	// The text goes last, since a new name may change the address of the page.
 	const changes: { save: () => Promise<ItemCard | void>; shown: Record<string, string> }[] = [];
@@ -208,11 +198,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	if (form.has("tags") && touched("tags", ids) && ids !== (item.tags ?? []).toSorted().join()) {
 		changes.push({ save: () => repository.setTags(item.id, tags), shown: { tags: ids } });
 	}
-	const offers = form.has("asksOffers") && (type ?? item.type) === "project" && touched("offers", ticked.toSorted().join()) ? ticked : undefined;
+	const chosen = form.has("asksOffers") && isUsable(item) && touched("offers", ticked.toSorted().join()) ? ticked : undefined;
+	// Code or data published on its own becomes a project once it offers something else, or has no address left.
+	const type = isResource(item.type) && (chosen || !url) ? "project" : undefined;
+	const offers = chosen ?? (type && reusable(item));
 	if (type || offers || (form.has("url") && (url !== item.url || license !== item.license))) {
 		changes.push({
 			save: () => repository.editAddress(item.id, { url, license, type, offers }),
-			shown: { ...(type && { type }), ...(offers && { offers: offers.toSorted().join() }), url: String(form.get("url") ?? ""), license: String(form.get("license") ?? "") },
+			shown: { ...(offers && { offers: offers.toSorted().join() }), url: String(form.get("url") ?? ""), license: String(form.get("license") ?? "") },
 		});
 	}
 	if (Object.keys(fields).length > 0) {
@@ -245,7 +238,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 	const { lang, t } = useTexts();
 	const { page, tabs, fields, state, from, textLang, profile, missing, address: current, github: source, shown, limits } = loaderData;
 	const failed = actionData?.intent === "text" ? actionData : undefined;
-	const isProject = loaderData.type === "project";
+	const isProject = loaderData.isWork;
 	const goal = loaderData.isBuild && <Field id="goal" name="goal" label={t("field.goal")} rows={2} maxLength={limits.goal} required
 		lang={textLang === lang ? undefined : textLang} error={failed?.errors.goal} defaultValue={failed?.values.goal ?? fields.goal} />;
 	const field = (name: keyof ItemFields, max: number, rows?: number) => (
@@ -321,20 +314,6 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						lang={textLang === lang ? undefined : textLang} />
 				) : <>
 					{field("title", limits.title, 1)}
-					{current?.type && <div className="field">
-						<label htmlFor="type">{t("edit.type")}</label>
-						<select id="type" name="type" defaultValue={failed?.values.type ?? current.type}
-							aria-invalid={failed?.errors.type ? true : undefined} aria-describedby="type-info">
-							<option value="project">{t("type.project")}</option>
-							<optgroup label={t("nav.resources")}>
-								{RESOURCE_TYPES.map(type => <option value={type} key={type}>{t("edit.resource", { type: t(`type.${type}`) })}</option>)}
-							</optgroup>
-						</select>
-						<div id="type-info">
-							<ErrorText error={failed?.errors.type} />
-							{loaderData.mine.some(link => link.id.startsWith("needs:")) && <a className="hint" href="#links">{t("edit.needs")}</a>}
-						</div>
-					</div>}
 					{loaderData.canIllustrate && <ImageField current={loaderData.image} error={failed?.errors.image} reselect={failed?.reselect} />}
 					{field("summary", limits.summary, 3)}
 					{goal}
@@ -346,7 +325,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 					<>
 						{isProject && <OffersField value={failed?.values.offers ?? current.offers} />}
 						<Field
-							id="url" name="url" type="url" label={t(current.type ? "form.address" : "add.project.url")}
+							id="url" name="url" type="url" label={t(isProject ? "add.project.url" : "form.address")}
 							maxLength={limits.url} error={failed?.errors.url} defaultValue={failed?.values.url ?? current.url}
 						/>
 						<Field

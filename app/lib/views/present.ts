@@ -1,5 +1,5 @@
 import {
-	isUsable, type Item, type ResourceType, type ItemCard, type ItemFields, type ItemType, type Stats, type Lang, type Localized, type Provenance, type Use, type WritingLang,
+	isUsable, kindOf, reusable, type Item, type ResourceType, type ItemCard, type ItemFields, type Stats, type Lang, type Localized, type Provenance, type Use, type WritingLang,
 } from "../domain/types";
 import { type Outcome, type Stage, stageOf } from "../domain/stages";
 import { openSourceLicense } from "../domain/licenses";
@@ -72,24 +72,21 @@ export interface ItemRef {
 	/** Where it stands, for a page that is or was a request. */
 	stage?: Stage;
 	outcome?: Outcome;
-	/** What a project lets others reuse. */
-	offers?: ResourceType[];
 }
 
 export function itemRef(lang: Lang, item: Item & { stats?: Stats }): ItemRef {
 	const passage = localize(lang, item.text);
 	const stage = stageOf(item);
 	return {
-		...(stage && { stage }), ...(item.outcome && { outcome: item.outcome }), ...(item.offers?.length && { offers: item.offers }),
+		...(stage && { stage }), ...(item.outcome && { outcome: item.outcome }),
 		...(item.verified && { verified: true }), ...(item.stats && { stats: item.stats }), id: item.id, href: itemPath(lang, item.slugs[lang]), title: passage.fields.title,
 		titleLang: passage.lang === lang ? null : passage.lang, type: item.type, missing: item.isMissing,
 	};
 }
 
-/** What a page is called and coloured by: its stage while it matters, then its type. */
-export function toneOf({ type, missing, stage }: Pick<ItemRef, "type" | "missing" | "stage">): ItemType | "missing" | "build" | "closed" {
-	if (stage === "closed" || stage === "build") return stage;
-	return missing ? "missing" : type;
+/** What a page is coloured by: whether it is closed, then its kind. */
+export function toneOf({ type, missing, stage }: Pick<ItemRef, "type" | "missing" | "stage">): ReturnType<typeof kindOf> | "closed" {
+	return stage === "closed" ? stage : kindOf({ type, isMissing: missing });
 }
 
 /** Requests and group builds count the projects that wait for them, and take one vote. */
@@ -122,16 +119,19 @@ export function labelColours(ids: string[]): number[] {
 
 /** What helps to choose a project or a resource. */
 export interface Evidence {
+	/** What others can reuse: code, data, an API or a model. */
+	reuse: ResourceType[];
 	projects: number;
 	people: number;
 	license: string | null;
 }
 
-/** "used by 2 projects · open source (MIT)": who uses it first, then the licence. */
+/** "data · used by 2 projects · open source (MIT)": what can be reused, who uses it, then the licence. */
 export function evidenceText(lang: Lang, evidence: Evidence | null): string {
 	if (!evidence) return "";
-	const { projects, people, license } = evidence;
+	const { reuse, projects, people, license } = evidence;
 	return [
+		reuse.map((type) => t(lang, `tag.${type}`)).join(", "),
 		projects + people > 0 ? t(lang, "list.used", { who: usersText(lang, projects, people) }) : "",
 		license ? licenseText(lang, license, openSourceLicense(license) ?? license) : "",
 	].filter(Boolean).join(" · ");
@@ -170,6 +170,6 @@ export function listEntry(lang: Lang, item: ItemCard): ListEntry {
 		summaryLang: passage.lang === lang ? null : passage.lang, pending: passage.state === "pending",
 		needed: item.isMissing ? item.neededBy : (item.type === "build" && item.neededBy) || null,
 		progress: item.sections ? { done: item.sectionsDone ?? 0, total: item.sections } : null,
-		evidence: isUsable(item) ? { projects: item.usedBy, people: item.users, license: item.license ?? item.github?.license ?? null } : null,
+		evidence: isUsable(item) ? { reuse: reusable(item), projects: item.usedBy, people: item.users, license: item.license ?? item.github?.license ?? null } : null,
 	};
 }

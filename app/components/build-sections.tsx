@@ -10,6 +10,7 @@ import { OfferSolution, SolutionList } from "./item-actions";
 import { ItemLink, ItemSeries, Progress } from "./items";
 import { Markdown } from "./markdown";
 import { CsrfField, useTexts } from "./shell";
+import { StageIcon } from "./stage-icon";
 import { EditorScript, PageField } from "./suggestions";
 import { Tasks } from "./tasks";
 
@@ -134,7 +135,7 @@ export function BuildSections({ build, sections, toGather, canArrange, ...props 
 								<button>{t("build.add_button")}</button>
 							</form>
 						)}
-						<a className="button" href={pagePath(lang, "add", { kind: "missing", forBuild: build })}>{t("add.link.missing")}</a>
+						<a className="gesture" href={pagePath(lang, "add", { kind: "missing", forBuild: build })}><StageIcon name="add" size={17} /> {t("add.link.missing")}</a>
 					</div>
 					<ErrorText error={error} />
 				</div>

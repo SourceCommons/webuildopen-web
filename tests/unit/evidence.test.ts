@@ -41,10 +41,10 @@ describe("a licence that differs from GitHub", () => {
 
 describe("what helps to choose", () => {
 	it("a list says who uses a page, then its licence", () => {
-		expect(evidenceText("fr", { projects: 2, people: 1, license: "GNU Affero General Public License v3.0" }))
+		expect(evidenceText("fr", { reuse: [], projects: 2, people: 1, license: "GNU Affero General Public License v3.0" }))
 			.toBe("utilisé par 2 projets et 1 personne · open source (AGPL 3.0)");
-		expect(evidenceText("en", { projects: 0, people: 3, license: "CC BY-NC 4.0" })).toBe("used by 3 people · CC BY-NC 4.0");
-		expect(evidenceText("fr", { projects: 0, people: 0, license: null })).toBe("");
+		expect(evidenceText("en", { reuse: [], projects: 0, people: 3, license: "CC BY-NC 4.0" })).toBe("used by 3 people · CC BY-NC 4.0");
+		expect(evidenceText("fr", { reuse: [], projects: 0, people: 0, license: null })).toBe("");
 		expect(evidenceText("fr", null)).toBe("");
 	});
 

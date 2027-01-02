@@ -29,7 +29,7 @@
 					} else values[el.name] = el.value;
 				}
 				if (search) values.query = search.value;
-				if (!server && !values.query && !controls.some(el => el.type === "checkbox" ? el.checked :
+				if (!server && !values.query && !controls.some(el => el.type === "checkbox" ? el.checked !== el.defaultChecked :
 					el.tagName === "SELECT" ? el.selectedIndex > 0 : el.value)) {
 					localStorage.removeItem(key);
 					if (erase) erase.hidden = true;
@@ -66,7 +66,7 @@
 		if (!item && !server && source.size && record.source !== source.toString()) continue;
 		for (const el of controls) {
 			const value = record.values[el.name];
-			if (el.type === "checkbox") el.checked = Array.isArray(value) && value.includes(el.value);
+			if (el.type === "checkbox") el.checked = Array.isArray(value) ? value.includes(el.value) : el.defaultChecked;
 			else if (typeof value === "string" && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === value))) el.value = value;
 			if (el.value) {
 				const section = el.closest("details.more");

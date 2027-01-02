@@ -76,14 +76,14 @@ export function Field({ mentions, id, label, hint, error, rows, type = "text", .
 }
 
 /** The questions and limits stay the same when a request is reopened. */
-export function RequestFields({ values, limits, errors, lang, focusTitle, typeField, isSection }: {
+export function RequestFields({ values, limits, errors, lang, focusTitle, isSection, folded }: {
 	values: Partial<Record<"title" | "summary" | "goal" | "body" | "already" | "todo", string>>;
 	limits: TextLimits;
 	errors: FormErrors;
 	lang?: string;
 	focusTitle?: boolean;
-	/** The type is chosen when creating a request, before any optional questions. */
-	typeField?: ReactNode;
+	/** When creating a request, the optional questions are folded. */
+	folded?: boolean;
 	/** For a section of a group build, the goal comes right after the description. */
 	isSection?: boolean;
 }) {
@@ -105,12 +105,11 @@ export function RequestFields({ values, limits, errors, lang, focusTitle, typeFi
 				defaultValue={values[name]} error={errors[name]} />
 		);
 	});
-	if (!typeField) return fields;
+	if (!folded) return fields;
 	const first = isSection ? 3 : 2;
 	const open = questions.slice(first).some(([name]) => values[name] || errors[name]);
 	return <>
 		{fields.slice(0, first)}
-		{typeField}
 		<details className="more request-extra" open={open}>
 			<summary>{t("add.request_details")}</summary>
 			<div className="stack wide">{fields.slice(first)}</div>
@@ -118,7 +117,7 @@ export function RequestFields({ values, limits, errors, lang, focusTitle, typeFi
 	</>;
 }
 
-/** What a project lets others reuse: it then also shows among the resources. */
+/** What a project lets others reuse: lists say it, and can be filtered by it. */
 export function OffersField({ value = "" }: {
 	/** Types between commas. */
 	value?: string;

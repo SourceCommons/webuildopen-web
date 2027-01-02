@@ -65,19 +65,18 @@ test("no automatic accessibility error on the step before publishing", async ({ 
 	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("des registres anciens transcrits");
 	await page.getByLabel("Pour quel usage").fill("essayer");
-	await page.getByLabel("Type", { exact: true }).selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.getByRole("heading", { level: 1 })).toHaveText("Avant de publier");
 	expect((await new AxeBuilder({ page }).analyze()).violations.map((violation) => violation.id)).toEqual([]);
 });
 
-test("resource filters stay on the list and standards have their own link", async ({ page }) => {
-	await page.goto("/fr/ressources");
+test("project filters stay on the list and standards have their own link", async ({ page }) => {
+	await page.goto("/fr/projets");
 	const types = page.getByRole("navigation", { name: "Filtrer par type" });
 	await expect(types.getByRole("link")).toHaveText(["tout", "code", "données", "modèle"]);
 	await expect(types.getByRole("link", { name: /standard/i })).toHaveCount(0);
 	await types.getByRole("link", { name: "données" }).click();
-	await expect(page).toHaveURL(/\/fr\/ressources\?type=data$/);
+	await expect(page).toHaveURL(/\/fr\/projets\?type=data$/);
 	await page.getByRole("link", { name: "Voir les standards" }).click();
 	await expect(page).toHaveURL(/\/fr\/standards$/);
 });
@@ -198,7 +197,7 @@ test("a shared page says what it is", async ({ page, request }) => {
 	expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
 	const data = await page.locator('script[type="application/ld+json"]').allTextContents();
 	expect(data.map((text) => JSON.parse(text)["@type"])).toEqual(["BreadcrumbList", "SoftwareSourceCode"]);
-	expect(JSON.parse(data[0] ?? "").itemListElement.map((one: { name: string }) => one.name)).toEqual(["Home", "Resources", "Tree reader"]);
+	expect(JSON.parse(data[0] ?? "").itemListElement.map((one: { name: string }) => one.name)).toEqual(["Home", "Projects", "Tree reader"]);
 	await page.goto("/fr/lecteur-d-arbres");
 	const french = await meta("og:image");
 	expect(french).toContain("/images/share/fr/");
@@ -428,7 +427,7 @@ test("the original follows the text and precedes the comment controls", async ({
 });
 
 test("a list shows who uses each page", async ({ page }) => {
-	await page.goto("/fr/ressources");
+	await page.goto("/fr/projets");
 	const entry = page.locator(".entries > li").filter({ hasText: "Lecteur d’arbres" });
 	await expect(entry).toContainText("utilisé par 2 projets");
 	await expect(entry.locator(".visits")).toHaveCount(0);
@@ -467,8 +466,8 @@ test("home and privacy use the same introductions on the page and in previews", 
 				"@type": "WebSite", name: "We Build Open",
 				publisher: { "@type": "Organization", logo: new URL("/icon-512.png", page.url()).href },
 			});
-			await expect(page.locator("section[data-nosnippet] .entries")).toHaveCount(4);
-			await expect(page.locator("section.example")).toHaveAttribute("data-nosnippet", "");
+			await expect(page.locator("section[data-nosnippet] .entries")).toHaveCount(3);
+			await expect(page.locator(".kinds h2 a")).toHaveCount(3);
 			expect(await front.evaluateAll((lines) => lines.every((line) => !line.closest("[data-nosnippet]")))).toBe(true);
 			await expect(page.locator(".welcome").getByRole("searchbox")).toBeVisible();
 			await expect(page.locator(".welcome")).not.toContainText(/sans compte|without an account/i);
@@ -676,7 +675,6 @@ test("a new request offers the two gestures and omits an empty count", async ({ 
 	await page.getByLabel("Que recherchez-vous").fill("Des cartes de sentiers");
 	await page.getByLabel("Pour quel usage").fill("Préparer des randonnées");
 	await page.getByLabel("Pour quel projet").fill("");
-	await page.locator("#type").selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".request-support .total")).toHaveCount(0);
 	await expect(page.locator(".response-actions summary")).toHaveText(["Proposer une solution", "J’en ai besoin aussi"]);
@@ -695,7 +693,7 @@ test("a new request offers the two gestures and omits an empty count", async ({ 
 	}
 });
 
-test("projects and resources keep the description above the overview", async ({ page }) => {
+test("projects keep the description above the overview", async ({ page }) => {
 	for (const [path, summary, overview] of [
 		["/fr/racines", "Un arbre généalogique qu’une famille remplit à plusieurs.", "Racines est un arbre généalogique"],
 		["/en/tree-reader", "Opens genealogy files.", "The Tree reader is a piece of code"],

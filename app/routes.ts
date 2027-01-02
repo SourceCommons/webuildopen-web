@@ -6,7 +6,7 @@ import { ITEM_SEGMENTS, MOVED, SEGMENTS } from "./lib/i18n/paths";
 function pages(lang: Lang): RouteConfigEntry {
 	const page = (path: string, name: string) =>
 		route(path, `routes/${name}.tsx`, { id: `${lang}/${name}` });
-	const list = (key: "missing" | "builds" | "projects" | "resources" | "standards" | "people") =>
+	const list = (key: "missing" | "builds" | "projects" | "standards" | "people") =>
 		route(SEGMENTS[key][lang], "routes/list.tsx", { id: `${lang}/list-${key}` });
 
 	return route(lang, "routes/lang.tsx", { id: lang }, [
@@ -14,7 +14,6 @@ function pages(lang: Lang): RouteConfigEntry {
 		list("missing"),
 		list("builds"),
 		list("projects"),
-		list("resources"),
 		list("standards"),
 		list("people"),
 		page(SEGMENTS.add[lang], "add"),

@@ -138,8 +138,8 @@
 	const recent = field.querySelector(".recent-repo");
 	// A restored suggestion can be replaced. A hand edit belongs to the writer.
 	const origin = form.elements.importedFields;
-	const keys = ["title", "summary", "license", "type", "tags"];
-	const topics = [...form.querySelectorAll("input[name=tags]")];
+	const keys = ["title", "summary", "license", "offers", "tags"];
+	const boxes = { offers: [...form.querySelectorAll("input[name=offers]")], tags: [...form.querySelectorAll("input[name=tags]")] };
 	const automatic = () => keys.filter(key => origin.value.split(",").includes(key));
 	form.addEventListener("input", event => {
 		if (keys.includes(event.target.name) && origin.value !== "pending") {
@@ -160,9 +160,9 @@
 		busy(false);
 		status.replaceChildren();
 		for (const key of automatic()) {
-			if (key === "tags") for (const box of topics) box.checked = false;
+			for (const box of boxes[key] || []) box.checked = false;
 			const control = form.elements.namedItem(key);
-			if (!control || key === "tags") continue;
+			if (!control || boxes[key]) continue;
 			control.value = "";
 			if (key === "summary") control.dispatchEvent(new Event("input"));
 		}
@@ -187,7 +187,7 @@
 			let changed = false;
 			for (const key of keys) {
 				const control = form.elements.namedItem(key);
-				if (!control || key === "tags" || !page[key] || (key === "type" && page.type === "project")) continue;
+				if (!control || boxes[key] || !page[key]) continue;
 				if (control.value) {
 					if (legacy && control.value === page[key]) filled.add(key);
 					continue;
@@ -198,9 +198,11 @@
 				filled.add(key);
 				if (key === "license") control.closest("details").open = true;
 			}
-			if (!topics.some(box => box.checked)) {
-				for (const box of topics) box.checked = (page.tags || []).includes(box.value);
-				filled.add("tags");
+			const named = { offers: [page.type], tags: page.tags || [] };
+			for (const key in boxes) {
+				if (boxes[key].some(box => box.checked)) continue;
+				for (const box of boxes[key]) box.checked = named[key].includes(box.value);
+				filled.add(key);
 			}
 			origin.value = [...filled].join(",");
 			form.dispatchEvent(new Event("change"));

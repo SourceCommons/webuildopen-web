@@ -17,14 +17,13 @@ test("an empty register can be read, and the demo door is closed", async ({ page
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(page.getByText("Démo.")).toHaveCount(0);
 	// No invented project, no list of active communities, and no empty list.
-	await expect(page.getByText("Comment on construit en commun")).toBeVisible();
-	await expect(page.locator(".example li")).toHaveCount(3);
+	await expect(page.locator(".kinds h2")).toHaveText(["Demandes", "Chantiers", "Projets"]);
 	await expect(page.locator(".entries")).toHaveCount(0);
 	await expect(page.getByRole("link", { name: "Communautés", exact: true })).toBeVisible();
 	await expect(page.locator(".names")).toHaveCount(0);
-	await page.goto("/en/resources");
+	await page.goto("/en/projects");
 	await expect(page.getByRole("navigation", { name: "Filter by type" })).toHaveCount(0);
-	await expect(page.getByRole("link", { name: "View standards" })).toHaveAttribute("href", "/en/standards");
+	await expect(page.getByRole("link", { name: "View standards" })).toHaveCount(0);
 	await page.goto("/fr/connexion");
 	await expect(page.getByRole("button", { name: "Continuer avec GitHub" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Continuer avec X" })).toHaveCount(0);
@@ -85,7 +84,6 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 	const usage = "Retrouver les noms de famille dans les registres. ".repeat(7).slice(0, 319) + ".";
 	await expect(page.getByLabel("Pour quel usage")).toHaveAttribute("maxlength", "320");
 	await page.getByLabel("Pour quel usage").fill(usage);
-	await page.getByLabel("Type", { exact: true }).selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page).toHaveURL(/\/fr\/registres-anciens-transcrits$/);
 	await expect(page.locator(".item-text .lead")).toHaveText(usage);
@@ -183,7 +181,6 @@ test("the piece gets translated, renamed, built, then confirmed", async ({ page 
 	await page.locator(".tabs").getByText("History").click();
 	await page.locator("summary", { hasText: "Go live" }).click();
 	await page.getByLabel("Address of the result").fill("https://example.org/registers");
-	await page.getByLabel("Type").selectOption("data");
 	await page.getByRole("button", { name: "Go live" }).click();
 	const facts = page.getByRole("table", { name: "At a glance" });
 	await expect(facts.getByRole("row", { name: /Needed by/ })).toContainText("Racines");
@@ -204,7 +201,6 @@ test("a group build gathers a request, its tasks and a solution", async ({ page 
 	await signIn(page, "Émile", "/fr/ajouter?kind=missing");
 	await page.fill("#title", "Anciens noms de lieux");
 	await page.fill("#summary", "Pour placer un ancêtre.");
-	await page.locator("#type").selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await page.getByRole("link", { name: "Ouvrir un chantier" }).click();
 	await expect(page.getByLabel("Anciens noms de lieux")).toBeChecked();
@@ -240,13 +236,12 @@ test("a group build gathers a request, its tasks and a solution", async ({ page 
 	await page.getByRole("link", { name: "Publier une demande" }).click();
 	await page.fill("#title", "Liste des abréviations");
 	await page.fill("#summary", "Pour comprendre les actes.");
-	await page.locator("#type").selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".build-sections > li")).toHaveCount(2);
 	await page.goto("/fr/racines/modifier");
 	await page.getByLabel("API", { exact: true }).check();
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	await page.goto("/fr/ressources?type=api");
+	await page.goto("/fr/projets?type=api");
 	await expect(page.getByRole("main").getByRole("link", { name: "Racines", exact: true })).toBeVisible();
 
 	// Someone else suggests and takes back, and cannot change the sections.
@@ -433,7 +428,7 @@ test("a project screenshot is shown above the description and can be replaced or
 	expect((await guestPost).postData()).not.toContain("screen.webp");
 	await expect(page).toHaveURL(/connexion\?next=/);
 	const second = await page.context().newPage();
-	await second.goto("/fr/ajouter?kind=resource");
+	await second.goto("/fr/ajouter?kind=project");
 	await second.locator("#image").setInputFiles(landscape);
 	await second.locator("[data-clear-image]").click();
 	await second.close();
@@ -504,8 +499,8 @@ test("a project screenshot is shown above the description and can be replaced or
 	await expect(img).toHaveCount(0);
 });
 
-test("a resource can use the paste button and fall back to the keyboard if reading is denied", async ({ page }) => {
-	await signIn(page, "Émile", "/en/add?kind=resource");
+test("a project can use the paste button and fall back to the keyboard if reading is denied", async ({ page }) => {
+	await signIn(page, "Émile", "/en/add?kind=project");
 	const paste = page.getByRole("button", { name: "Paste image here" });
 	await page.evaluate((bytes) => {
 		const image = new Blob([new Uint8Array(bytes)], { type: "image/webp" });
@@ -541,11 +536,10 @@ test("a file over 5 MB gets a clear explanation before the upload is processed",
 	expect(await answer.text()).toMatch(/5\sMo maximum/);
 });
 
-test("a resource can be illustrated after publication, even from its other language", async ({ page }) => {
-	await signIn(page, "Émile", "/fr/ajouter?kind=resource");
+test("a project can be illustrated after publication, even from its other language", async ({ page }) => {
+	await signIn(page, "Émile", "/fr/ajouter?kind=project");
 	await page.locator("#title").fill("Altitudes");
 	await page.locator("#summary").fill("Mesure les reliefs.");
-	await page.locator("#type").selectOption("data");
 	await page.locator("#url").fill("https://example.org/altitudes");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page).toHaveURL(/\/fr\/altitudes$/);
@@ -601,7 +595,6 @@ test("a cancelled sign-in keeps a request private and a second attempt restores 
 	await page.goto("/fr/ajouter?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("des points de recharge");
 	await page.getByLabel("Pour quel usage").fill("Préparer mon trajet");
-	await page.getByLabel("Type", { exact: true }).selectOption("data");
 	await page.getByRole("button", { name: "Publier" }).click();
 	expect(page.url()).not.toContain("recharge");
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
@@ -615,7 +608,6 @@ test("a cancelled sign-in keeps a request private and a second attempt restores 
 	await expect(page.locator("#title")).toHaveValue("des points de recharge");
 	await expect(page.locator("#summary")).toHaveValue("Préparer mon trajet");
 	await expect(page.locator("#lang")).toHaveValue("auto");
-	await expect(page.locator("#type")).toHaveValue("data");
 	expect(await (await page.request.get("/fr/demandes")).text()).not.toContain("recharge");
 	await page.getByRole("button", { name: "Discard this draft" }).click();
 	await expect(page.locator("#title")).toHaveValue("");
@@ -731,8 +723,8 @@ test("visits and reactions are public, the account's choice is private", async (
 	await expect(list.locator(".total-reactions b")).toHaveText("");
 });
 
-test("discarding a text and a picture together leaves the resource form blank", async ({ page }) => {
-	await page.goto("/fr/ajouter?kind=resource");
+test("discarding a text and a picture together leaves the form blank", async ({ page }) => {
+	await page.goto("/fr/ajouter?kind=project");
 	await page.locator("#title").fill("Document illustré");
 	await page.locator("#image").setInputFiles(landscape);
 	await expect(page.locator(".image-field canvas")).toBeVisible();

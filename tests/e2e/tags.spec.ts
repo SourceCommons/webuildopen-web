@@ -35,7 +35,7 @@ test("choose topics from the short list, find them again in a draft and edit the
 	await expect(page.locator("main")).toContainText("Florilège");
 });
 
-test("a resource can answer a request in one confirmation", async ({ page }) => {
+test("a project can answer a request in one confirmation", async ({ page }) => {
 	await signIn(page, "en", "Ruth", "/en/join-between-relief-tiles");
 	await page.locator("#solve summary").click();
 	await page.locator("#solve input[type=search]").fill("Tree reader");

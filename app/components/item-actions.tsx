@@ -7,6 +7,7 @@ import { EditorScript, PageField } from "./suggestions";
 import { ErrorText } from "./forms";
 import { ItemLink } from "./items";
 import { CsrfField, useShell, useTexts } from "./shell";
+import { StageIcon } from "./stage-icon";
 
 /** One project goes in a hidden field, several in a list to pick from. */
 function ProjectForm({
@@ -91,7 +92,6 @@ export function OfferSolution({ request, here, anchor, params = {}, offering, er
 				<div className="project-results" role="status">{query && !matches.length ? t("solution.none") : pages(matches)}</div>
 				<div className="row">
 					<a href={pagePath(lang, "add", { kind: "project", forRequest: request })}>{t("add.link.project")}</a>
-					<a href={pagePath(lang, "add", { kind: "resource", forRequest: request })}>{t("add.link.resource")}</a>
 				</div>
 			</>}
 		</details>
@@ -124,9 +124,9 @@ export function RequestActions({
 		<div className="request-actions">
 			<div className="response-actions">
 				<OfferSolution request={request} here={here} anchor="solve" offering={offering} error={offerError} />
-				{!viewer ? <a className="button" href={pagePath(lang, "signIn", { next: `${here}?need=1#need` })}>{t("need.button")}</a> : (
+				{!viewer ? <a className="gesture" href={pagePath(lang, "signIn", { next: `${here}?need=1#need` })}><StageIcon name="use" size={17} /> {t("need.button")}</a> : (
 					<details id="need" className="fill-in" open={viewer.openNeed || !!error || !!removal}>
-						<summary>{t("need.button")}</summary>
+						<summary className="gesture"><StageIcon name="use" size={17} /> {t("need.button")}</summary>
 						{choices.length > 0 && (
 							<form method="post" className="action">
 								<CsrfField />

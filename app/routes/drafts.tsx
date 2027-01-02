@@ -48,7 +48,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		draft ? [] : repository.listDrafts(),
 		lookupNames(repository, lang, texts),
 		content && !edit ? findLookAlikes(repository, lang, {
-			kind: content.isMissing ? "missing" : content.type === "project" ? "project" : "resource",
+			kind: content.isMissing ? "missing" : "project",
 			title: content.title, url: content.url,
 		}) : null,
 		draft ? [] : repository.recentRefusals(),
