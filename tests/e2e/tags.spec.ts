@@ -7,12 +7,15 @@ test("choose topics from the short list, find them again in a draft and edit the
 	await page.fill("#summary", "Des arbres généalogiques à feuilleter.");
 	const topic = (name: string) => page.getByRole("checkbox", { name, exact: true });
 	for (const name of ["généalogie", "villes", "histoire"]) await topic(name).check();
-	// Three at most: the others wait.
-	await expect(page.locator(".topic-picks label", { hasText: "cartes" })).toHaveCSS("pointer-events", "none");
 	await topic("histoire").uncheck();
 	await page.reload();
 	await expect(topic("villes")).toBeChecked();
 	await expect(topic("histoire")).not.toBeChecked();
+	// Three at most.
+	for (const name of ["histoire", "cartes"]) await topic(name).check();
+	await page.locator(".publish-row .primary").click();
+	await expect(page.locator("#tags-error")).toContainText("trois");
+	for (const name of ["histoire", "cartes"]) await topic(name).uncheck();
 	await page.locator(".publish-row .primary").click();
 	await expect(page).toHaveURL(/florilege/);
 	await expect(page.locator(".facts .label")).toHaveText(["généalogie", "villes"]);

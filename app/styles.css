@@ -2609,5 +2609,3 @@ main blockquote > :last-child { margin-bottom: 0; }
 }
 .topic-picks .label:not(:has(:checked), :hover) { --paper: var(--field); --name: var(--second); font-weight: 500; }
 .topic-picks .label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
-/* Once three are chosen, the others wait. */
-.topic-picks:has(> :nth-child(3 of :has(:checked))) .label:not(:has(:checked)) { opacity: .45; pointer-events: none; }

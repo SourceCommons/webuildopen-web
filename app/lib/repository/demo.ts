@@ -354,7 +354,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			try {
 				await session.setDemo({ ...initial, agentDraft: null });
 				const { ownerNetwork, ownerHandle, ...fields } = draft.content;
-				const item = await this.publish({ item: { ...fields, ...selection }, maintain: true });
+				const item = await this.publish({ item: { ...fields, ...(selection && { tags: selection }) }, maintain: true });
 				await this.changeTeam(item.id, { member: null, operation: "owner", network: ownerNetwork, identifier: ownerHandle });
 				return item;
 			} catch (error) {
