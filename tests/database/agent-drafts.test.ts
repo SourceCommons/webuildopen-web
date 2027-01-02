@@ -64,6 +64,16 @@ const image = { source: "https://example.org/maps.png", webp: "UklGRi4AAABXRUJQV
 const reject = "select reject_agent_draft($1, $2, $3)";
 const history = "select title, reason from agent_draft_refusals where id=$1";
 
+it("applies the reviewer's tags in the same transaction as approval", async () => {
+	const { id } = (await base.as(null, submit, [token, credited("Globe")]))[0]!;
+	const { revision } = (await base.as(owner, read, [id]))[0]!;
+	const tagged = "select approve_tagged_draft($1, $2, $3, '[]') as id";
+	await expect(base.as(other, tagged, [id, revision, ["Q90"]])).rejects.toThrow("error.draft.changed");
+	await expect(base.as(owner, tagged, [id, revision, ["Q90", "Q90"]])).rejects.toThrow(/check constraint/);
+	const { id: page } = (await base.as(owner, tagged, [id, revision, ["Q90"]]))[0]!;
+	expect(await base.as(null, "select tags from item_cards where id=$1", [page])).toEqual([{ tags: ["Q90"] }]);
+});
+
 it("shows a picture only to the recipient until they approve the exact revision", async () => {
 	await expect(base.as(null, submit, [token, credited("Invalid picture", { image: { ...image, webp: "abcd" } })]))
 		.rejects.toThrow(/draft_image/);
@@ -115,4 +125,19 @@ it("rolls back a failed publication and respects revocation", async () => {
 	await expect(base.as(null, submit, [token, credited("Late")])).rejects.toThrow(/insufficient.privilege/i);
 	await base.db.query("delete from auth.sessions where user_id=$1", [owner]);
 	expect(await base.as(owner, read, [id])).toEqual([]);
+});
+
+it("stops all senders at 50 and accepts one more after a refusal", async () => {
+	const recipient = (await base.signUp("Sky")).id;
+	const key = randomBytes(32).toString("hex");
+	await base.db.query("insert into superadmins(profile_id,key_hash) values ($1,$2)",
+		[recipient, createHash("sha256").update(key).digest("hex")]);
+	const insert = "insert into agent_drafts(recipient,content) select $1, $2 from generate_series(1,49)";
+	await base.db.query(insert, [recipient, credited("Queued")]);
+	const { id } = (await base.as(null, submit, [key, credited("Last")]))[0]!;
+	await expect(base.as(null, submit, [key, credited("Extra")])).rejects.toThrow("error.too_fast");
+	await expect(base.db.query(insert, [recipient, credited("Direct")])).rejects.toThrow("error.too_fast");
+	const { revision } = (await base.as(recipient, read, [id]))[0]!;
+	await base.as(recipient, reject, [id, revision, "Duplicate"]);
+	expect(await base.as(null, submit, [key, credited("Next")])).toHaveLength(1);
 });

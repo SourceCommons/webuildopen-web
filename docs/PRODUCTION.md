@@ -184,3 +184,8 @@ The recipient can remove the preview before approval. A refusal requires a reaso
 image together. Read the recipient’s `agent_draft_refusals` before each search to avoid repeating declined suggestions.
 Only the recipient sees the latest 20 decisions on the site. Revoking the role also clears this history.
 Keep sources and editorial context in `review_note`, separate from the page. Only approval creates public content.
+
+All agents share a limit of 50 pending drafts per recipient. Before each search, count that recipient's
+rows in `public.agent_drafts`, including older drafts. Skip research if the count is unavailable or at
+least 50. Check again on the next scheduled run and fill only available slots. The database checks
+the limit again at insertion, including direct submissions. Stop on HTTP 429.
