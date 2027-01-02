@@ -55,6 +55,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
 ]);
 
 export const HOME = "/";
+export const EXPERT_CALLS = "/" + SEGMENTS.builds + "/experts";
 
 export function pagePath(page: PageKey, query?: Record<string, string>): string {
 	const search = query ? `?${new URLSearchParams(query)}` : "";

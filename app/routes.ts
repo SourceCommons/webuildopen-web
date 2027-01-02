@@ -10,6 +10,7 @@ export default [
 	index("routes/home.tsx", { id: "home" }),
 	list("missing"),
 	list("builds"),
+	page(`${SEGMENTS.builds}/experts`, "expert-calls"),
 	list("projects"),
 	list("standards"),
 	list("people"),

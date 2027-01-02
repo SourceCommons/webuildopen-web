@@ -50,7 +50,7 @@ export async function loader(args: Route.LoaderArgs) {
 		const people = await repository.getItems([...profiles.values()].flatMap(p => p.itemId ?? []));
 		const conversations = threads.flatMap(({ partner: id, at }) => {
 			const person = profiles.get(id);
-			return person?.itemId ? [{ verified: !!people.get(person.itemId)?.verified, at, unread: counts[id] ?? 0, href: messagesPath(id), name: person.name, picture: picturePath(person) }] : [];
+			return person?.itemId ? [{ verified: !!people.get(person.itemId)?.verified, expert: !!people.get(person.itemId)?.expertise, at, unread: counts[id] ?? 0, href: messagesPath(id), name: person.name, picture: picturePath(person) }] : [];
 		});
 		return { page, conversations, thread: null, unreadTotal: total(counts) };
 	}
@@ -64,7 +64,7 @@ export async function loader(args: Route.LoaderArgs) {
 		const author = isMine ? user : partner;
 		const shown = localize(lang, message.text);
 		return {
-			id: message.id, at: message.at, edited: message.edited, author: author.name, authorHref: null, verified: !!people.get(author.itemId ?? "")?.verified,
+			id: message.id, at: message.at, edited: message.edited, author: author.name, authorHref: null, verified: !!people.get(author.itemId ?? "")?.verified, expert: !!people.get(author.itemId ?? "")?.expertise,
 			picture: picturePath(author), lang: shown.lang, state: shown.state, from: shown.from, provenance: shown.provenance,
 			text: shown.fields.text,
 			original: shown.original?.text ?? null,
@@ -78,7 +78,7 @@ export async function loader(args: Route.LoaderArgs) {
 	}
 	return {
 		page, conversations: [], unreadTotal: total(await repository.unreadBySender()), thread: {
-			verified: !!people.get(partner.itemId ?? "")?.verified, name: partner.name, picture: picturePath(partner), messages, limit: services.limits.message,
+			verified: !!people.get(partner.itemId ?? "")?.verified, expert: !!people.get(partner.itemId ?? "")?.expertise, name: partner.name, picture: picturePath(partner), messages, limit: services.limits.message,
 			older: rows.length > PER_PAGE ? messagesPath(partner.id, offset + PER_PAGE) : null,
 			newer: offset ? messagesPath(partner.id, Math.max(0, offset - PER_PAGE)) : null,
 		},
@@ -130,7 +130,7 @@ export default function Messages({ loaderData, actionData }: Route.ComponentProp
 					{conversations.map((one) => (
 						<li className={one.unread ? "message-head unread" : "message-head"} key={one.href}>
 							<img src={one.picture} alt="" width="40" height="40" />
-							<a href={one.href}>{one.name}</a>{one.verified && <Verified />}
+							<a href={one.href}>{one.name}</a>{one.verified && <Verified expert={one.expert} />}
 							{one.unread > 0 && <strong>{plural("messages.unread", one.unread)}</strong>}
 							<time className="meta" dateTime={one.at}>{date(one.at)}</time>
 						</li>
@@ -142,7 +142,7 @@ export default function Messages({ loaderData, actionData }: Route.ComponentProp
 	);
 	return (
 		<>
-			<h1 className="with-picture"><img src={thread.picture} width="72" height="72" alt="" /><span>{thread.name}{thread.verified && <Verified />}</span></h1>
+			<h1 className="with-picture"><img src={thread.picture} width="72" height="72" alt="" /><span>{thread.name}{thread.verified && <Verified expert={thread.expert} />}</span></h1>
 			<ErrorText error={actionData?.errors.form} />
 			<span data-older="">{thread.older && <a href={thread.older}>{t("messages.older")}</a>}</span>
 			<ol className="messages private-thread" aria-live="polite" data-latest={thread.newer ? undefined : ""}>

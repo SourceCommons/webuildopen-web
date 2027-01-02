@@ -9,7 +9,7 @@ export interface RevisionView {
 	id: string;
 	at: string;
 	kind: RevisionKind;
-	author: { verified?: boolean; name: string; href: string | null };
+	author: { verified?: boolean; expert?: boolean; name: string; href: string | null };
 	item: ItemRef;
 	other: ItemRef | null;
 	verb: MessageKey | null;
@@ -50,7 +50,7 @@ export async function revisionViews(
 		return {
 			reason: revision.reason,
 			id: revision.id, at: revision.at, kind: revision.kind,
-			author: { verified: !!page?.verified, name: profile?.name ?? t(lang, "author.gone"), href: page ? itemPath(page.slugs.en) : null },
+			author: { verified: !!page?.verified, expert:!!page?.expertise, name: profile?.name ?? t(lang, "author.gone"), href: page ? itemPath(page.slugs.en) : null },
 			item: ref, other: other ? itemRef(lang, other) : null,
 			verb: revision.verb ? (`verb.${revision.verb}.out` as const) : null,
 			lang: revision.lang ?? null, move: revision.move, outcome: revision.outcome,

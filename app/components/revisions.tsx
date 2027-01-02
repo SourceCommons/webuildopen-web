@@ -8,7 +8,7 @@ function RevisionText({ revision }: { revision: RevisionView }) {
 	const { lang, t } = useTexts();
 	const { kind, author, item, other, verb, url } = revision;
 	const places = {
-		author: author.href ? <><a href={author.href}>{author.name}</a>{author.verified && <Verified />}</> : author.name,
+		author: author.href ? <><a href={author.href}>{author.name}</a>{author.verified && <Verified expert={author.expert} />}</> : author.name,
 		item: <ItemLink item={item} />,
 	};
 	if (revision.reason) return <Rich k={revision.reason === "reply" ? "news.reply" : "news.mention"} {...places} />;

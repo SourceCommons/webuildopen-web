@@ -1,5 +1,5 @@
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
-import { demoExperts } from "./demo-experts";
+import { demoExpert, demoExperts } from "./demo-experts";
 import { RELIEF } from "~/content/demo/relief";
 import { stageOf } from "../domain/stages";
 import { tasksOf } from "../domain/tasks";
@@ -68,7 +68,10 @@ const card = (graph: Graph, item: Item): ItemCard => {
 	const stats = { ...EMPTY_STATS, visits: graph.state.visits?.[item.id] ?? 0,
 		mine: graph.state.user ? choices[graph.state.user] ?? null : null };
 	for (const choice of Object.values(choices)) if (choice) stats[choice]++;
-	return { ...item, stats, managed: hasMaintainer(graph, item.id), verified: item.type === "person" && graph.profiles.has(item.id),
+	return { ...item, stats,
+		...(item.type==="build" && !item.outcome && (graph.state.experts?.[item.id]?.settings.open ?? true) && {openCall:true}),
+		...(item.type==="person" && demoExpert(graph.state,item.id) && {expertise:graph.state.expertFields?.[item.id] ?? []}),
+		managed: hasMaintainer(graph, item.id), verified: item.type === "person" && graph.profiles.has(item.id),
 		canManage: graph.state.user === "emile" || graph.links.some(link => link.verb === "maintained_by" && link.from === item.id && link.to === graph.state.user),
 		solutions: item.isMissing ? solutions(graph, item.id) : [],
 		neededBy: countProjects(graph, "needs", item.id),

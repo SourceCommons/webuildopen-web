@@ -25,9 +25,12 @@ export function Tags({ type, missing, stage, outcome, listed }: {
 	return <>{" "}<span className="tags"><span className={`tag tone-${tone}`}>{word}</span></span></>;
 }
 
-export function Verified() {
+export function Verified({ expert }: { expert?: boolean }) {
 	const { t } = useTexts();
-	return <span className="verified" role="img" aria-label={t("verified")} title={t("verified")} />;
+	return <span className="profile-marks">
+		<span className="verified" role="img" aria-label={t("verified")} title={t("verified")} />
+		{expert && <span className="expert-seal" role="img" aria-label={t("expert.badge")} title={t("expert.badge")} />}
+	</span>;
 }
 
 /** Blue when the thing exists, red and dotted for a request, grey once closed. */
@@ -51,7 +54,7 @@ export function ItemLink({
 			>
 				{label ?? item.title}
 			</a>
-			{item.verified && <Verified />}
+			{item.verified && <Verified expert={!!item.expertise} />}
 			{tags && <Tags {...item} listed={listed} />}
 		</>
 	);

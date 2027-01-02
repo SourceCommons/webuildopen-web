@@ -1,3 +1,5 @@
+import { Verified } from "~/components/items";
+import { expertise } from "~/lib/domain/experts";
 import { NETWORKS } from "~/lib/auth/identities";
 import { data, redirect } from "react-router";
 import { z } from "zod";
@@ -5,7 +7,7 @@ import { ErrorText, Field } from "~/components/forms";
 import { CsrfField, Rich, WebLink, useShell, useTexts } from "~/components/shell";
 import { SIGN_IN_METHODS } from "~/lib/auth/types";
 import { DomainError } from "~/lib/domain/errors";
-import { attempt, checkRate, type FormError, readForm } from "~/lib/http/forms";
+import { attempt, checkRate, type FormError, line, readForm } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
 import { CONTACT, HOME, itemPath, messagesPath, pagePath, safeInternalPath } from "~/lib/i18n/paths";
@@ -39,7 +41,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		workEmail: destination.pathname.endsWith("/experts/write") ? session.draft(destination.searchParams.get("draft"))?.email : undefined,
 		directory: directory?.map(person => {
 			const profile = people?.get(person.page ?? "");
-			return { ...person, href: profile ? itemPath(profile.slugs.en) : null };
+			return { ...person, expert:!!profile?.expertise, accountVerified:!!profile?.verified, href: profile ? itemPath(profile.slugs.en) : null };
 		}),
 		returnTo: privatePage ? HOME : next.replace(/\/(edit|manage)\/?(?=[?#]|$)/, ""),
 		email: user ? auth.accountEmail?.() : null,
@@ -62,6 +64,33 @@ export async function action({ request, context }: Route.ActionArgs) {
 	const refuse = (error: FormError) =>
 		data<Result>({ error, accounts: null, next }, { status: 400 });
 
+	if (form.has("expertise")) {
+		services.protectConversation();
+		if (!services.user?.superadmin) throw data(null,{status:403});
+		const person = String(form.get("person") ?? "");
+		if (!z.uuid().safeParse(person).success && !(services.config.mode==="demo" && ["emile","ruth"].includes(person)))
+			return refuse({key:"error.choice"});
+		const change = form.get("expertise");
+		if (change!=="add" && change!=="remove") return refuse({key:"error.choice"});
+		const {error} = await attempt(async()=>{
+			await checkRate(services,"edit");
+			const lang = requestLang(request);
+			const other = lang==="fr" ? "en" : "fr";
+			const names = z.object({fr:line(60),en:line(60)}).safeParse({fr:form.get("fr"),en:form.get("en")});
+			if (!names.success || !names.data[lang]) throw new DomainError("expert.field_error");
+			const field = names.data;
+			if (change==="add" && !field[other]) {
+				const translated = await services.expertEngine?.({kind:"space",target:"expertise",from:lang,to:other,
+					fields:{name:field[lang]},sourceAt:""}).catch(()=>null);
+				field[other] = line(60).safeParse(translated?.name).data || field[lang];
+			}
+			if (!expertise.safeParse(field).success) throw new DomainError("expert.field_error");
+			await services.repository.experts.changeExpertise(person,field,change==="remove");
+		});
+		if (error) return refuse(error);
+		services.session.setFlash("edited");
+		return redirect(pagePath("signIn",{tab:"admin"})+"#person-"+person,303);
+	}
 	if (form.has("link")) {
 		const { auth, user, session } = services;
 		const provider = NETWORKS.find((name) => name === form.get("link"));
@@ -166,11 +195,37 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 				{message}
 				{directory && <section>
 					<h2>{plural("admin.accounts", directory.length)}</h2>
+					<ErrorText error={actionData?.error} />
 					<ul className="account-list">
-						{directory.map(person => <li key={person.id}>
-							<div>{person.href ? <a href={person.href}>{person.name}</a> : person.name}</div>
+						{directory.map(person => <li id={"person-"+person.id} key={person.id}>
+							<div>{person.href ? <a href={person.href}>{person.name}</a> : person.name}
+								{person.accountVerified && <Verified expert={person.expert} />}
+							</div>
 							<div>{person.email && <a href={person.href ?? "mailto:" + encodeURIComponent(person.email)}>{person.email}</a>}</div>
 							{user.id !== person.id && person.href && <a href={messagesPath(person.id)}>{t("admin.message")}</a>}
+							{(person.expert || person.fields.length>0) && <div className="admin-expertise">
+								{person.fields.map(field=><form key={field.fr} method="post" className="expertise-field">
+									<CsrfField />
+									<input type="hidden" name="person" value={person.id} />
+									<input type="hidden" name="fr" value={field.fr} />
+									<input type="hidden" name="en" value={field.en} />
+									<span lang={lang}>{field[lang]}</span>
+									<button className="as-link" name="expertise" value="remove" aria-label={t("expert.remove_area",{field:field[lang]})}>×</button>
+								</form>)}
+								{person.expert && person.fields.length<12 && <details>
+									<summary>+ {t("expert.new_area")}</summary>
+									<form method="post" className="add-expertise">
+										<CsrfField />
+										<input type="hidden" name="person" value={person.id} />
+										{([lang,lang==="fr" ? "en" : "fr"] as const).map(code=><label key={code} className="field">
+											{t(code==="fr" ? "expert.area_fr" : "expert.area_en")}
+											<input type="text" name={code} lang={code} required={code===lang} maxLength={60}
+												placeholder={t(code===lang ? "expert.area_example" : "expert.automatic")} />
+										</label>)}
+										<button className="primary" name="expertise" value="add">{t("edit.button")}</button>
+									</form>
+								</details>}
+							</div>}
 						</li>)}
 					</ul>
 				</section>}

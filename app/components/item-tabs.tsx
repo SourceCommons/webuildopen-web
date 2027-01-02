@@ -78,14 +78,18 @@ export function ItemHeading({ item, picture, heading, original }: {
 	/** The title before its translation. */
 	original?: { title: string; from: WritingLang } | null;
 }) {
+	const {t} = useTexts();
 	const title = heading ? <RichText segments={heading} tags={false} /> : item.title;
 	return <>
 		<Kind item={item} />
 		<h1 className={picture ? "with-picture" : undefined}>
 			{picture && <img src={picture} alt="" width="96" height="96" />}
 			<span className={linkClass(item) && `tone-${linkClass(item)}`} lang={item.titleLang ?? undefined}>
-				{original ? <Translated ofPage inline from={original.from} original={original.title}>{title}</Translated> : title}{item.verified && <Verified />}
+				{original ? <Translated ofPage inline from={original.from} original={original.title}>{title}</Translated> : title}{item.verified && <Verified expert={!!item.expertise} />}
 			</span>
 		</h1>
+		{!!item.expertise?.length && <ul className="expertise-tags" aria-label={t("expert.areas")}>
+			{item.expertise.map(field=><li key={field}><span>{t("expert.area")}</span> {field}</li>)}
+		</ul>}
 	</>;
 }

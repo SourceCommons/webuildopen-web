@@ -148,7 +148,7 @@ languages. Draft text stays in the browser until submission.
 
 ## Expert opinions and the account directory
 
-Apply the migrations ending in `build_experts.sql`, `project_holds.sql`, `expert_invitations.sql` and `conditional_experts.sql` before deploying the Worker.
+Apply the migrations ending in `build_experts.sql`, `project_holds.sql`, `expert_invitations.sql`, `conditional_experts.sql` and `expert_badges.sql` before deploying the Worker.
 They add the private questionnaire and opinion tables, the account directory, ownership confirmation,
 invitations and support for longer translations. No service key is required.
 Check both invited and open submissions with separate accounts before enabling them on a live site.
@@ -183,6 +183,11 @@ keeps the original. The demo uses a small dictionary. Previewing a form in eithe
 
 **My account → Super admin** reads the directory through a role-checked function using an active session.
 The existing superadmin role is sufficient. The directory links to profiles and the existing private inbox.
+For verified profiles with a published opinion, it also offers **Add a field**. Supply both languages or let
+the site translate the second label. If no translation is available, the original is used. Removing a field
+leaves the E badge in place while there is a published opinion on a public group build. Losing account
+verification or withdrawing the final opinion hides the E and all fields. The W still follows Auth.
+The footer links to `/group-builds/experts`, which only lists active group builds accepting public answers.
 
 ## Agent drafts
 

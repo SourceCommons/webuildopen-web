@@ -266,3 +266,69 @@ test("open calls use editable bilingual criteria and retain icons only for uncha
 	await expect(info.locator("h2")).toHaveText("Qui peut partager son expertise ici ?");
 	await expect(info).toContainText("Les responsables de ce chantier");
 });
+
+test("expert badges follow publication, superadmin fields and withdrawal",async({page})=>{
+	await page.setViewportSize({width:375,height:812});
+	await visit(page,"fr:/");
+	await page.locator("footer").getByRole("link",{name:"Apportez votre expertise"}).click();
+	await expect(page).toHaveURL(/group-builds\/experts$/);
+	await expect(page.locator(".expert-calls li")).toHaveCount(1);
+	await page.locator(".expert-calls li > a").click();
+	await expect(page).toHaveURL(/experts\/write$/);
+	await signIn(page,"fr","Ruth",experts+"write");
+	await page.locator(".expert-question textarea").fill("Je compare les sources.");
+	await page.locator("input[name=name]").fill("Atlas");
+	await page.locator(".questionnaire button.primary").click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await page.goto("/ruth");
+	await expect(page.locator("h1 .verified")).toBeVisible();
+	await expect(page.locator("h1 .expert-seal")).toHaveCount(0);
+	await signOut(page);
+	await signIn(page,"fr","Émile",experts+"review");
+	await page.locator('button[value="published"]').click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await page.goto(build);
+	await expect(page.locator(".opinion .expert-seal")).toBeVisible();
+	await expect(page.locator(".opinion")).not.toContainText("Ruth");
+	const admin = "/sign-in?tab=admin";
+	await page.goto(admin);
+	const person = page.locator("#person-ruth");
+	await expect(person.locator(".expert-seal")).toBeVisible();
+	await expect(page.locator("#person-emile .add-expertise")).toHaveCount(0);
+	for(const title of ["Histoire","Généalogie"]) {
+		await person.locator("summary").click();
+		await person.locator(".add-expertise input[name=fr]").fill(title);
+		await person.locator("button[value=add]").click();
+		await expect(person).toContainText(title);
+	}
+	expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+	await visit(page,"en:/ruth");
+	await expect(page.locator("h1 .verified")).toBeVisible();
+	await expect(page.locator("h1 .expert-seal")).toBeVisible();
+	await expect(page.locator(".expertise-tags")).toContainText("Genealogy");
+	await expect(page.locator(".expertise-tags")).toContainText("History");
+	await expect(page.locator(".expertise-tags")).not.toContainText("Atlas");
+	await page.goto("/transcribed-old-registers");
+	await expect(page.locator("#message-m1 .message-head .expert-seal")).toBeVisible();
+	await visit(page,"fr:"+admin);
+	await person.getByRole("button",{name:"Retirer l’expertise « Histoire »"}).click();
+	await expect(person.locator(".expertise-field")).toHaveCount(1);
+	await page.goto(experts+"review");
+	await page.locator("details.fill-in summary").click();
+	await page.locator('button[value="rejected"]').click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await page.goto("/ruth");
+	await expect(page.locator("h1 .expert-seal, .expertise-tags")).toHaveCount(0);
+});
+
+test("the expert directory leaves out invitation-only calls",async({page})=>{
+	await signIn(page,"en","Émile",experts+"questionnaire");
+	await page.locator("input[value=target]").check();
+	await page.locator(".invitee input").fill("@ruth");
+	await page.locator("button[value=save]").click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await visit(page,"en:/group-builds/experts");
+	await expect(page.locator(".expert-calls h1")).toHaveText("Share your expertise");
+	await expect(page.locator(".expert-calls li")).toHaveCount(0);
+	await expect(page.locator(".expert-calls .empty")).toBeVisible();
+});

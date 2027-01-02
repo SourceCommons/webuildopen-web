@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { criteriaValue } from "../i18n/expert-criteria";
 import { formats, hiddenChoices, isShown, isWriteIn, otherKey, readRules, ruleSchema, validateLogic, validText } from "./expert-logic";
-import { LANGS } from "./types";
+import { LANGS, type Expertise } from "./types";
 import { NETWORKS, teamChange } from "./team";
 import { DomainError } from "./errors";
 import { completeUrl, parseHttpsUrl } from "./urls";
@@ -49,6 +49,7 @@ export const initialSettings: Settings = {
 export const answerSchema = z.record(z.uuid(), z.array(z.string()));
 export type Answers = z.infer<typeof answerSchema>;
 export const opinion = z.object({
+	accountVerified: z.boolean().optional(),
 	id: z.uuid(), name: z.string(), organization: z.string(), proof: z.string(), verified: z.boolean(),
 	email: z.string().optional(), photo: z.boolean(), state: z.enum(["pending", "published", "rejected"]),
 	questions: z.array(question), answers: answerSchema,
@@ -63,7 +64,9 @@ export type Submission = {
 	replies?:Record<string,z.infer<typeof translatedValues>>;
 	version: string; name: string; organization: string; proof: string; email: string; answers: Answers;
 };
+export const expertise = z.object({fr:z.string().min(1).max(60),en:z.string().min(1).max(60)});
 export const directory = z.array(z.object({
+	fields: z.array(expertise).default([]),
 	id: z.string(), page: z.string().nullable(), name: z.string(), email: z.string().nullable(), verified: z.boolean(),
 }));
 export interface Experts {
@@ -74,6 +77,7 @@ export interface Experts {
 	submit(build: string, entry: Submission, photo?: ArrayBuffer): Promise<string>;
 	review(build: string, entry: string, decision: "published" | "rejected", affiliation: boolean): Promise<void>;
 	photo(id: string): Promise<ArrayBuffer | null>;
+	changeExpertise(person:string, field:Expertise, remove:boolean): Promise<void>;
 	directory(): Promise<z.infer<typeof directory>>;
 }
 
