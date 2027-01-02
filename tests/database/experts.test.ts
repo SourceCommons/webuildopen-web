@@ -181,3 +181,53 @@ it("only grants the expert badge after publication and lets only superadmins ass
 	await save(editor,{...initialSettings,open:false,targets:{...initialSettings.targets,github:"research"}});
 	expect(await run(null,"(select open_call from item_cards where id=$1)",[build])).toBe(false);
 });
+
+it("checks work and LinkedIn independently of the login, keeping the attested name private",async()=>{
+	const writer = (await base.signUp("Lark","x")).id;
+	build = String(await run(editor,"publish($1)", [{item:newItem("New library",{type:"build",goal:"Read"}),maintain:true}]));
+	await save(editor,{...initialSettings,checks:"work",proofs:[{kind:"email"}]});
+	const version=(await read(editor,"manage")).settings.version;
+	await expect(submit(writer,{version})).rejects.toThrow("expert.verify_error");
+	await expect(submit(writer,{version,organization:"Office",email:"person@gmail.com"})).rejects.toThrow("expert.verify_error");
+	await base.db.query("insert into auth.identities values ($1,'google',$2)",[writer,{email:"staff@office.org",email_verified:true}]);
+	expect(await submit(writer,{version,organization:"Office",email:"staff@office.org"})).toBe("pending");
+	await save(editor,{...initialSettings,version,checks:"linkedin"});
+	const via={version:(await read(editor,"manage")).settings.version,via:"linkedin"};
+	await expect(submit(writer,via)).rejects.toThrow("expert.linkedin_error");
+	await base.db.query("insert into auth.identities values ($1,'linkedin_oidc',$2)",[writer,{name:"Private Name"}]);
+	expect(await submit(writer,via)).toBe("pending");
+	const entries=await run(editor,"expert_page($1,'manage')",[build]) as {opinions:{id:string;linkedin:string}[]};
+	await review(editor,entries.opinions.find(o=>o.linkedin==="Private Name")!.id);
+	const visible=JSON.stringify(await run(null,"expert_page($1,'public')",[build]));
+	expect(visible).toContain("Atlas");
+	expect(visible).not.toContain("Private Name");
+	expect(visible).not.toContain("staff@");
+});
+
+it("lets both request and parent managers export, without retroactive disclosure",async()=>{
+	const id = await run(author,"publish($1)",[{item:newItem("Library request",{type:"data",isMissing:true}),maintain:false}]);
+	await base.as(editor,"insert into links(from_item, verb, to_item, author) values ($1,'part_of',$2,$3)",[id,build,editor]);
+	const get=async (who:string|null,mode:string)=> await run(who,"survey_read($1,$2)",[id,mode]) as {config:typeof initialSettings};
+	const write=(who:string,command:string,payload:unknown)=>run(who,"survey_write($1,$2,$3)",[id,command,payload]);
+	const secret=crypto.randomUUID();
+	const reader=(await base.signUp("Reader")).id;
+	const config={...initialSettings,publish:true,questions:[{...initialQuestion,label:"Books"},
+		{...initialQuestion,id:secret,label:"Private question",show:false,card:false}]};
+	await expect(write(reader,"save",config)).rejects.toThrow("error.edit.not_yours");
+	await write(author,"save",config);
+	const version=(await get(editor,"edit")).config.version;
+	const entry={version,answers:{[firstId]:["Novels"],[secret]:["Private response"]}};
+	await write(reader,"answer",entry);
+	await expect(write(reader,"answer",entry)).rejects.toThrow("expert.answered");
+	await expect(get(reader,"full")).rejects.toThrow("error.edit.not_yours");
+	const table=JSON.stringify(await get(null,"public"));
+	expect(table).toContain("Novels");
+	expect(table).not.toContain("Private");
+	expect(table).not.toContain(reader);
+	expect(JSON.stringify(await get(editor,"full"))).toContain("Private response");
+	await write(editor,"save",{...config,version,questions:config.questions.map(q=>({...q,show:!q.show,card:false}))});
+	expect(await get(null,"public")).toMatchObject({rows:[]});
+	await write(editor,"save",{...(await get(author,"edit")).config,publish:false,open:false});
+	await expect(get(null,"public")).rejects.toThrow("expert.restricted");
+	await expect(get(reader,"answer")).rejects.toThrow("expert.restricted");
+});
