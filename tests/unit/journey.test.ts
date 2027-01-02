@@ -83,6 +83,25 @@ describe("the sections of a group build", () => {
 		expect(await load("shared-old-map")).toMatchObject({ sections: 2, sectionsDone: 1 });
 	});
 
+	it("count a request closed without a solution apart from the solved ones", async () => {
+		await signInAs("emile");
+		const tally = async () => {
+			const { sectionsDone, sectionsClosed } = await load("shared-old-map");
+			return [sectionsDone, sectionsClosed];
+		};
+		expect(await tally()).toEqual([0, 0]);
+		await repository.moveStage("dated-place-names", { to: "closed", outcome: "stopped" });
+		expect(await tally()).toEqual([0, 1]);
+		await repository.moveStage("relief-tile-join", { to: "closed", outcome: "solved" });
+		expect(await tally()).toEqual([1, 1]);
+		await repository.moveStage("dated-place-names", { to: "open" });
+		await repository.moveStage("dated-place-names", { to: "closed", outcome: "moved", url: "https://example.org/elsewhere" });
+		expect(await tally()).toEqual([1, 1]);
+		await repository.moveStage("dated-place-names", { to: "open" });
+		await repository.moveStage("dated-place-names", { to: "closed", outcome: "solved" });
+		expect(await tally()).toEqual([2, 0]);
+	});
+
 	it("belong to the team of the group build", async () => {
 		const [link] = (await repository.linksOf(["relief-tile-join"])).filter(({ verb }) => verb === "part_of");
 		await expect(repository.removeLink(link!.id, "part_of")).rejects.toThrow("error.link.gone");

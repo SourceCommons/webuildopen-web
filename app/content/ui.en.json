@@ -720,6 +720,8 @@
 	"build.sections": "Sections",
 	"build.done.one": "{count} solved",
 	"build.done.other": "{count} solved",
+	"build.closed.one": "{count} closed",
+	"build.closed.other": "{count} closed",
 	"build.all_done": "all solved",
 	"build.empty": "No sections yet.",
 	"build.add": "Add a section",

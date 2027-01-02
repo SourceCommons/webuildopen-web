@@ -3,7 +3,7 @@ import { parseMention } from "~/lib/domain/mentions";
 import type { Outcome, Stage } from "~/lib/domain/stages";
 import type { ItemType } from "~/lib/domain/types";
 import { displayUrl } from "~/lib/domain/urls";
-import { evidenceText, type ItemRef, linkClass, type ListEntry, toneOf } from "~/lib/views/present";
+import { evidenceText, type ItemRef, linkClass, type ListEntry, type Tally, toneOf } from "~/lib/views/present";
 import type { Segment } from "~/lib/views/rich-text";
 import { Markdown } from "./markdown";
 import { Feedback } from "./feedback";
@@ -90,12 +90,13 @@ export function NeededText({ value }: { value: number }) {
 }
 
 /** How many sections of a group build are done, in words and as a line. */
-export function Progress({ done, total }: { done: number; total: number }) {
+export function Progress({ done, closed, total }: Tally) {
 	const { t, plural } = useTexts();
 	return (
 		<span className="progress">
 			<progress value={done} max={total} aria-hidden="true" />
 			{plural("build.sections", total)}{done > 0 && <>, {done === total ? t("build.all_done") : plural("build.done", done)}</>}
+			{closed > 0 && <>, {plural("build.closed", closed)}</>}
 		</span>
 	);
 }

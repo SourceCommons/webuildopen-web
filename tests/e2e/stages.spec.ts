@@ -94,6 +94,19 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 
 	await first.getByRole("button", { name: "Marquer comme résolu" }).click();
 	await expect(page.locator(".progress").first()).toContainText("2 sections, 1 résolue");
+	// A request closed without a solution is not counted as solved.
+	await visit(page, "fr:/liste-des-abreviations/history");
+	await page.locator("summary", { hasText: "Clore" }).click();
+	await page.getByLabel("non abouti", { exact: true }).check();
+	await page.getByRole("button", { name: "Clore", exact: true }).click();
+	await page.goto(build);
+	await expect(page.locator(".progress").first()).toHaveText("2 sections, 1 résolue, 1 close");
+	await visit(page, "fr:/group-builds");
+	await expect(page.locator(".entries li", { has: page.getByRole("link", { name: "Lire tous les registres", exact: true }) }).locator(".progress"))
+		.toHaveText("2 sections, 1 résolue, 1 close");
+	await page.goto(build);
+	await sections.last().getByRole("button", { name: "Rouvrir" }).click();
+	await expect(page.locator(".progress").first()).toHaveText("2 sections, 1 résolue");
 	await first.getByRole("button", { name: "Rouvrir" }).click();
 	await sections.last().getByText("Modifier", { exact: true }).click();
 	await sections.last().getByRole("button", { name: "Retirer du chantier" }).click();
