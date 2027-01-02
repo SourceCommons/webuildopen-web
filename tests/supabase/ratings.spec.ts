@@ -25,7 +25,7 @@ test("a guest writes a prompt with files, which leave once it is published", asy
 		{ name: "level é.png", mimeType: "image/png", buffer: Buffer.alloc(3_000_000, 7) },
 		{ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("Two doors, one key.") },
 	]);
-	await expect(page.locator(".file-status")).toContainText("Kept in this browser");
+	await expect(page.locator(".file-status")).toContainText("Kept for 30 minutes in this browser");
 	await page.getByRole("button", { name: "Publish", exact: true }).click();
 	await choose(page, "Ruth");
 	await expect(page.locator(".prompt-files .file-list li")).toHaveCount(2);
@@ -54,7 +54,8 @@ test("a guest writes a prompt with files, which leave once it is published", asy
 	await input.setInputFiles({ name: "two.txt", mimeType: "text/plain", buffer: Buffer.from("2") });
 	await expect(page.locator(".file-status")).toContainText("limit reached, 3 files per prompt");
 	await page.unroute("**/files");
-	await page.reload();
+	// Once the extra one is taken out, the page shows what was sent.
+	await page.getByRole("button", { name: "Remove two.txt" }).click();
 	await expect(page.locator("#files ~ .file-list").first().locator("> li")).toHaveCount(3);
 	await page.getByRole("button", { name: "Remove one.txt" }).click();
 	await expect(page.locator("#files ~ .file-list").first().locator("> li")).toHaveCount(2);

@@ -1,7 +1,7 @@
 import type { Config } from "../config";
 
 export const EXPERT_INTEGRITY = "sha256-22IbvKxE1MP4u0DdJu4n/UBJhB8bMJkxsAnPJV8fqrY=";
-export const PROMPT_FILES_INTEGRITY = "sha256-womo7BDcA6UfPmZnQeIYue7Uenf/xonKkx4jBeFc52k=";
+export const PROMPT_FILES_INTEGRITY = "sha256-Vq2sp845B5Ps5Lbdn4SIuSxwttScH+DqvXq4lCwNuIY=";
 export const TAG_PICKER_INTEGRITY = "sha256-6rFQutVAm2IrCFr3VmOLDkMEsdcny0K1fEFznBLt2AU=";
 export const COPY_INTEGRITY = "sha256-hFFj7EfaPpibRfyqduBFZH8Z57JPJXg//tZRKhHSew0=";
 export const MENTIONS_INTEGRITY = "sha256-Fca7+Cf5dYwxvG5GYLsoUTUt/AREEWQb0gmdBkFnwRo=";

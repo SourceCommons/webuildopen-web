@@ -135,7 +135,7 @@ test("files wait in the browser, and a reached limit offers the choice of expert
 	const list = page.locator(".prompt-files .file-list li");
 	await input.setInputFiles([file("a.txt"), file("b.csv"), file("c.md")]);
 	await expect(list).toHaveCount(3);
-	await expect(page.locator(".file-status")).toContainText("Kept in this browser");
+	await expect(page.locator(".file-status")).toContainText("Kept for 30 minutes in this browser");
 	await input.setInputFiles(file("d.exe"));
 	await expect(page.locator(".file-status")).toContainText("choose an image");
 	await expect(list).toHaveCount(3);
@@ -161,7 +161,7 @@ test("waiting files leave the browser after their time, and when the person sign
 	const attach = async () => {
 		await visit(page, `en:${PROMPTS}/new`);
 		await page.locator("input[type=file]").setInputFiles(file("a.txt"));
-		await expect(page.locator(".file-status")).toContainText("Kept in this browser");
+		await expect(page.locator(".file-status")).toContainText("Kept for 30 minutes in this browser");
 	};
 	await attach();
 	expect(await held()).toBe(true);

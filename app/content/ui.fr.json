@@ -1119,7 +1119,7 @@
 	"prompt.files_shared": "Vos fichiers sont visibles avec le prompt.",
 	"prompt.files_guest": "Ajoutez vos fichiers après la publication.",
 	"prompt.files_sending": "Envoi de {name}…",
-	"prompt.files_kept": "Gardés dans ce navigateur jusqu’à la publication.",
+	"prompt.files_kept": "Gardés 30 minutes dans ce navigateur.",
 	"prompt.files_remove": "Retirer {name}",
 	"prompt.share_files": "Montrer les fichiers avec le prompt",
 	"prompt.audience": "Qui l’évalue ?",

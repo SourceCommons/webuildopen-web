@@ -28,6 +28,7 @@ const fileWeight = bytes => new Intl.NumberFormat(document.documentElement.lang,
 	const lifetime = 30 * 60 * 1000;
 	const writer = document.body.dataset.writer ?? "";
 	let files = [];
+	let sending = false;
 
 	const keep = () => {
 		const expires = Date.now() + lifetime;
@@ -99,18 +100,20 @@ const fileWeight = bytes => new Intl.NumberFormat(document.documentElement.lang,
 				show();
 				say(problem(files));
 				await keep().catch(() => null);
+				if (sends) return send();
 				input.focus();
 			});
+			remove.hidden = sending && file === files[0];
 			line.append(file.name, " ", weight, " ", remove);
 			return line;
 		}));
 	}
 
-	let sending = false;
 	async function send() {
 		if (sending) return show();
 		sending = true;
 		await sendAll().finally(() => { sending = false; });
+		show();
 	}
 	/** One by one. Files chosen in the meantime join the end of the line. */
 	async function sendAll() {
@@ -180,6 +183,13 @@ const fileWeight = bytes => new Intl.NumberFormat(document.documentElement.lang,
 		const found = problem(files);
 		say(found);
 		if (!found) keep().catch(() => null);
+	});
+	// Like the text, they wait for 30 minutes after the last change.
+	let renewed = Date.now();
+	form.addEventListener("input", () => {
+		if (!files.length || Date.now() - renewed < 60000) return;
+		renewed = Date.now();
+		keep().catch(() => null);
 	});
 	form.addEventListener("submit", event => {
 		if (event.submitter?.value === "discard") {

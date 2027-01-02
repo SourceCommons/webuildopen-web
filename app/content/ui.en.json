@@ -1119,7 +1119,7 @@
 	"prompt.files_shared": "Your files are visible with the prompt.",
 	"prompt.files_guest": "Add your files once the prompt is published.",
 	"prompt.files_sending": "Sending {name}…",
-	"prompt.files_kept": "Kept in this browser until you publish.",
+	"prompt.files_kept": "Kept for 30 minutes in this browser.",
 	"prompt.files_remove": "Remove {name}",
 	"prompt.share_files": "Show the files with the prompt",
 	"prompt.audience": "Who reviews it?",

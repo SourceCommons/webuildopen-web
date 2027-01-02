@@ -248,10 +248,10 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A project is added first, then its team asks for reviews.** Its page then has a "Reviews" section, above the discussion. Closing
   the reviews keeps the ones already written.
 - **A prompt for verified experts is private**, and so is their review. The person who asked can show it to people with Pro, along with
-  the prompt. The
-  database decides who reads what.
+  the prompt. The database decides who reads what.
 - **Pro is a waiting list.** The site shows the price, "Join the waiting list" and "No payment required, no commitment", then
-  says that people will be told in their messages once it is ready. Nothing else about what comes next. Superadmins see who is waiting, for which expertise and which projects.
+  says that people will be told in their messages once it is ready, and nothing else about what comes next. Superadmins see
+  who is waiting, for which expertise and which projects.
 - **A prompt is written before signing in.** Its files wait in the browser and leave once it exists. A reached limit is said at once,
   with the choice of Pro. Files stay private until their author ticks the box that shows them with the prompt.
 - **A prompt goes away with its files after a year without activity** on the account of its author.
