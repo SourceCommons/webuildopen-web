@@ -76,7 +76,8 @@ button, a menu, a search or a form works as it does everywhere else.
   the details, smaller and grey.
 - **One colour for each type**, with the word always written: colour never says anything alone. A person is recognised by
   their picture. Mention lists also label people so they can be told apart from pages with the same name.
-- **Requests are recognised by the red `#b94646`, group builds by the green `#15692d`.** Their links have a dotted underline.
+- **Requests are recognised by the red `#b94646`, with dotted links.** Group builds have blue links.
+  Their page uses the usual dark title, a grey group build icon and label, and a green Open status.
   A closed page is grey and its tag says how it ended.
 - **In a group build, the name of a section is a blue link, with its status next to it and no type**: red "to start", yellow
   "in progress", green "solved". A section is in progress once a task is done or a solution is suggested. A finished task is green.

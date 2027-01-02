@@ -781,6 +781,7 @@
 	"link.retry": "Impossible de charger les pages. Réessayez.",
 	"link.failed": "Impossible d’enregistrer le lien. Réessayez.",
 	"nav.builds": "Chantiers",
+	"build.open_status": "Ouvert",
 	"tag.build": "chantier",
 	"tag.closed": "clos",
 	"status.todo": "à commencer",

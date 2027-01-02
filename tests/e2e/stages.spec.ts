@@ -51,6 +51,8 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await page.locator(".publish-row .primary").click();
 	await expect(page.getByRole("status").first()).toContainText("Le chantier est ouvert.");
 	await expect(page.locator(".goal").first()).toContainText("Un registre se lit en entier.");
+	await expect(page.locator("h1 .build-label")).toHaveText("Chantier");
+	await expect(page.locator("h1 .tag-build")).toHaveText("Ouvert");
 	const build = page.url();
 	const sections = page.locator(".build-sections > li");
 	await expect(sections).toHaveCount(1);

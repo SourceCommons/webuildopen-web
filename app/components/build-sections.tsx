@@ -53,7 +53,7 @@ function Section({ section, here, limits, offering, current, failed: last }: Bui
 			<input type="hidden" name="intent" value="unlink" />
 			<input type="hidden" name="link" value={`part_of:${section.link}`} />
 			<input type="hidden" name="target" value={id} />
-			<button className="as-link">{t("build.remove")}</button>
+			<button className="as-link remove-section">{t("build.remove")}</button>
 		</form>
 	);
 	return (

@@ -781,6 +781,7 @@
 	"link.retry": "Could not load pages. Try again.",
 	"link.failed": "Could not save the link. Try again.",
 	"nav.builds": "Group builds",
+	"build.open_status": "Open",
 	"tag.build": "group build",
 	"tag.closed": "closed",
 	"status.todo": "to start",

@@ -1,3 +1,4 @@
+import { StageIcon } from "./stage-icon";
 import { type ItemRef, linkClass } from "~/lib/views/present";
 import type { WritingLang } from "~/lib/domain/types";
 import { Translated } from "./original";
@@ -54,6 +55,14 @@ export function ItemTabs({ tabs, current }: { tabs: TabsData; current: "page" | 
 	);
 }
 
+function BuildStatus() {
+	const { t } = useTexts();
+	return <> <span className="tags">
+		<span className="tag build-label"><StageIcon name="build" size={17} /> {t("stage.build")}</span>{" "}
+		<span className="tag tag-build tone-build">{t("build.open_status")}</span>
+	</span></>;
+}
+
 /** The page's title with its tags, and the picture of a person. */
 export function ItemHeading({ item, picture, heading, original }: {
 	item: ItemRef;
@@ -69,7 +78,7 @@ export function ItemHeading({ item, picture, heading, original }: {
 			<span className={linkClass(item) && `tone-${linkClass(item)}`} lang={item.titleLang ?? undefined}>
 				{original ? <Translated ofPage inline from={original.from} original={original.title}>{title}</Translated> : title}{item.verified && <Verified />}
 			</span>
-			<Tags {...item} />
+			{linkClass(item) === "build" ? <BuildStatus /> : <Tags {...item} />}
 		</h1>
 	);
 }
