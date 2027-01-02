@@ -124,6 +124,9 @@ button, a menu, a search or a form works as it does everywhere else.
   Personal opinions from invitees appear immediately. Other submissions wait for review. Invitations arrive in Messages,
   including after a later sign-in. A new opinion alerts the people managing the build in News.
   An organisation always needs a separate check by the team. Only the team sees the address submitted for that check.
+  Readers see questionnaire labels, choices and free answers in their language. Counts and branching use the original
+  values. An optional “Other” field accepts a personal answer without adding it to everyone’s choices. Conditions only
+  refer to earlier questions. An answer on a hidden branch is never submitted or counted.
   Superadmins have a private account directory with email addresses and links to direct messages.
 - **Everything about a section is done on the page of the group build**: edit its description, its goal and its tasks, tick a
   task, link a solution, mark it as solved, take it out. Its name leads to its own page.
