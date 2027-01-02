@@ -296,6 +296,10 @@ begin
 	delete from private.prompt_files f using private.prompts q where q.id = f.prompt_id and q.author = me
 		and not f.stored and f.created_at < now() - interval '15 minutes'
 		and not exists (select from storage.objects o where o.bucket_id = 'prompt-files' and o.name = f.prompt_id || '/' || f.id);
+	-- The site sends files one by one. Many at once would all pass before any of them is weighed.
+	if (select count(*) from private.prompt_files f join private.prompts q on q.id = f.prompt_id where q.author = me and not f.stored) >= 5 then
+		perform private.refuse('error.too_fast');
+	end if;
 	if bytes is null or bytes < 1 then perform private.refuse('error.files.empty'); end if;
 	if bytes > 52428800 then perform private.refuse('error.files.one'); end if;
 	if file_name is null or file_name !~* '\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|docx|xlsx|pptx|odt|ods|odp)$' or file_name ~ '[/\\[:cntrl:]]' then
@@ -461,8 +465,9 @@ begin
 		if private.is_on_team(work, me) then perform private.refuse('error.rating.own'); end if;
 		by_expert := private.is_pro(call.person) and private.is_expert(me);
 	end if;
-	-- The page said that this review would be private.
-	if coalesce((entry ->> 'expert')::boolean, false) and not by_expert then perform private.refuse('error.rating.changed'); end if;
+	-- The page said that this review would be private. One that already is stays so.
+	if coalesce((entry ->> 'expert')::boolean, false) and not by_expert and not exists (select from private.ratings r
+		where r.author = me and r.expert and ((rate.prompt is not null and r.prompt_id = rate.prompt) or (rate.prompt is null and r.item_id = work))) then perform private.refuse('error.rating.changed'); end if;
 	update private.ratings set stars = note, body = said, lang = entry ->> 'lang', translated = nullif(entry -> 'translated', 'null'), edited_at = now(),
 		-- A private review never becomes public, and what is written for someone who has Pro is private.
 		expert = ratings.expert or by_expert

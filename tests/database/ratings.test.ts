@@ -166,7 +166,7 @@ it("keeps an expert review private, then only for the people who have Pro", asyn
 	await base.db.query("delete from private.pro_accounts");
 	// Nor does it come back in public afterwards. A new one that was announced as private is not published either.
 	await expect(rate(people.reader, { work: project }, { expert: true })).rejects.toThrow("error.rating.changed");
-	await rate(people.expert, { work: project }, { body: "Still private" });
+	await rate(people.expert, { work: project }, { body: "Still private", expert: true });
 	expect(JSON.stringify(await ratingsOf(null))).not.toContain("Still");
 	await run(people.expert, "unrate($1)", [later]);
 	await run(people.other, "unrate($1)", [before]);
@@ -254,6 +254,11 @@ it("counts what the storage really holds", async () => {
 		await expect(run(people.reader, `${name}($1)`, [name === "delete_prompt" ? prompt : file])).rejects.toThrow("error.files.remove");
 	}
 	await expect(run(people.reader, "open_prompt_file($1,'b.pdf',2000000)", [prompt])).rejects.toThrow("error.files.heavy");
+	// Nobody prepares many uploads at once.
+	const many = await write(people.reader, { audience: "experts" });
+	for (const name of "abcd") await run(people.reader, "open_prompt_file($1,$2,1)", [many, `${name}.txt`]);
+	await expect(run(people.reader, "open_prompt_file($1,'e.txt',1)", [many])).rejects.toThrow("error.too_fast");
+	await run(people.reader, "delete_prompt($1)", [many]);
 	// Small files announced together do not let large ones in.
 	const second = await run<string>(people.reader, "open_prompt_file($1,'b.pdf',1)", [prompt]);
 	await base.db.query("update storage.objects set metadata = '{\"size\":10485760}' where name like $1", [`${prompt}/%`]);
