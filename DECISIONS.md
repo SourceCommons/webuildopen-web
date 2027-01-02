@@ -130,7 +130,13 @@ button, a menu, a search or a form works as it does everywhere else.
   Readers see questionnaire labels, choices and free answers in their language. Counts and branching use the original
   values. An optional “Other” field accepts a personal answer without adding it to everyone’s choices. Conditions only
   refer to earlier questions. An answer on a hidden branch is never submitted or counted.
-  Superadmins have a private account directory with email addresses and links to direct messages.
+  Eligibility is written by the team. Accepted evidence is a separate editable list.
+  A group build may require a verified work address and organisation, or a linked LinkedIn identity.
+  The team reviews these opinions. The LinkedIn name stays in review and never proves an affiliation.
+- **Surveys belong to requests.** Managers of a request and of its parent group build can run its survey.
+  Public tables and CSV files only contain answers marked for publication. Full exports require management rights.
+  Survey responses never count towards expert status.
+- Superadmins have a private account directory with email addresses and links to direct messages.
 - **Everything about a section is done on the page of the group build**: edit its description, its goal and its tasks, tick a
   task, link a solution, mark it as solved, take it out. Its name leads to its own page.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
