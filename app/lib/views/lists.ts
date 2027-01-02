@@ -1,5 +1,4 @@
 import { RESOURCE_TYPES } from "../domain/types";
-import { wasBuild } from "../domain/stages";
 import type { Item } from "../domain/types";
 import type { ItemFilter } from "../repository/types";
 
@@ -15,8 +14,8 @@ export const LISTS = {
 export type ListKey = keyof typeof LISTS;
 
 /** What a list of requests or of group builds can also show. */
-export const STATES = { missing: ["closed"], builds: ["live", "closed"] } as const;
-export type PastState = (typeof STATES)["builds"][number];
+export const STATES = { missing: ["live", "closed"], builds: ["closed"] } as const;
+export type PastState = (typeof STATES)["missing"][number];
 
-/** Each page goes back to the list it was in before it went live or was closed. */
-export const wasIn = (key: "missing" | "builds") => (item: Item) => wasBuild(item) === (key === "builds");
+/** What was closed goes back to the list it was in. */
+export const wasIn = (key: "missing" | "builds") => (item: Pick<Item, "type">) => (item.type === "build") === (key === "builds");

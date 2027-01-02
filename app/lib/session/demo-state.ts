@@ -31,6 +31,7 @@ export const demoStateSchema = z.object({
 		z.object({
 			id: z.string(), type: z.enum(ITEM_TYPES), missing: z.boolean(), lang,
 			body: z.string().optional(), already: z.string().optional(), todo: z.string().optional(),
+			goal: z.string().optional(), offers: z.array(z.enum(RESOURCE_TYPES)).optional(),
 			title: z.string(), summary: z.string(), url: z.string().optional(),
 			license: z.string().optional(), spaces: z.array(z.string()), ...signed,
 		}),
@@ -48,11 +49,12 @@ export const demoStateSchema = z.object({
 			license: z.string().optional(), ...signed,
 		}),
 	),
-	/** Group builds opened, pages closed or opened again, in order. */
+	/** Pages closed or opened again, in order. */
 	stages: z.array(z.object({
-		item: z.string(), to: z.enum(["build", ...MOVES]), outcome: z.enum(OUTCOMES).optional(), url: z.string().optional(),
-		lang: lang.optional(), goal: z.string().optional(), ...signed,
+		item: z.string(), to: z.enum(MOVES), outcome: z.enum(OUTCOMES).optional(), url: z.string().optional(), ...signed,
 	})).optional(),
+	/** Tasks ticked or not any more, by page and by place. */
+	ticks: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
 	edits: z.array(
 		z.object({
 			item: z.string(), lang,
@@ -65,9 +67,9 @@ export const demoStateSchema = z.object({
 	),
 	/** New type, external address and licence. Left out means "none". */
 	addresses: z.array(
-		z.object({ item: z.string(), type: z.enum(["project", ...RESOURCE_TYPES]).optional(), url: z.string().optional(), license: z.string().optional(), ...signed }),
+		z.object({ item: z.string(), type: z.enum(["project", ...RESOURCE_TYPES]).optional(), offers: z.array(z.enum(RESOURCE_TYPES)).optional(), url: z.string().optional(), license: z.string().optional(), ...signed }),
 	),
-	messages: z.array(z.object({ item: z.string(), parentId: z.string().optional(), solution: z.string().optional(), lang, text: z.string(), ...signed })),
+	messages: z.array(z.object({ item: z.string(), parentId: z.string().optional(), lang, text: z.string(), ...signed })),
 	reworded: z.record(z.string(), z.union([z.string(), z.object({ text: z.string(), lang: lang.optional() })])).optional(),
 	direct: z.array(z.object({
 		id: z.string(), recipient: z.string(), lang, text: z.string(), edited: z.boolean(), read: z.boolean().optional(), ...signed,
@@ -113,6 +115,6 @@ export function isEmptyDemoState(state: DemoState): boolean {
 		!state.user && state.agentDraft === undefined && !state.teams && !state.reactions && !state.messageVotes && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
 		state.addresses.length === 0 &&
 		state.confirmed.length === 0 && state.built.length === 0 && state.messages.length === 0 &&
-		state.reports.length === 0 && !state.drawings && !state.stages?.length && !state.described && !state.admins && !state.tags && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
+		state.reports.length === 0 && !state.drawings && !state.stages?.length && !state.ticks && !state.described && !state.admins && !state.tags && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length
 	);
 }

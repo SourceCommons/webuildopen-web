@@ -11,8 +11,10 @@ one sentence: "Let’s build it in common", « Construisons en commun ».
 - **Build together to specialise better.** Each product focuses on what it does best. It contributes to the ones that
   have already found their speciality, and makes them stronger.
 - **Four kinds of pages, one for each thing people come to say.** A request: "I need this". A group build: "we are building it
-  together". A project: "I am building it". A resource: "help yourself". A group build brings projects and resources together and ends
-  one day. A community gathers the people of one field and lasts.
+  together". A project: "I am building it". A resource: "help yourself". A group build
+  brings several requests together and ends one day. A community gathers the people of one field and lasts.
+- **A project uses, a resource is used.** A project says what it needs. A project that also lets others reuse its code, its data,
+  its API or its model ticks them: it keeps one page, which then shows among the resources too.
 - **Communities set the site apart.** They bring the critical mass that makes people want to post their projects and
   their questions. A choice that helps a community live comes before the others.
 - **Trust is built in steps**: basic measures, then reviews verified by the domain of an email address, then reviews by
@@ -74,8 +76,10 @@ button, a menu, a search or a form works as it does everywhere else.
   the details, smaller and grey.
 - **One colour for each type**, with the word always written: colour never says anything alone. A person is recognised by
   their picture. Mention lists also label people so they can be told apart from pages with the same name.
-- **Requests are recognised by the red `#b94646`, group builds by the brown `#7d4300`.** Their links have a dotted underline.
+- **Requests are recognised by the red `#b94646`, group builds by the green `#15692d`.** Their links have a dotted underline.
   A closed page is grey and its tag says how it ended.
+- **In a group build, the name of a section is a blue link, with its status next to it and no type**: red "to start", yellow
+  "in progress", green "solved". A section is in progress once a task is done or a solution is suggested. A finished task is green.
 - **One blue button on each page**, for the main action. In the add form, "Publish" takes the full width on a phone.
   Communities are chosen with checkboxes.
 - **The same menu everywhere**, on one line and in the same order, on a phone too.
@@ -86,6 +90,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A page shows the name of the repository alone.** The GitHub account has its own line. When the address does not
   identify a repository for certain, it is shown in full. For GitHub, the page adds the stars and the last commit, read
   once a day. The account of the repository is distinct from the person who manages the page.
+- **No slogan next to a title**, on the front page, in the lists or in the forms.
 - **A list does not repeat what its title says.** What most projects are looking for, or what most projects and people
   use, comes first.
 - **Usage comes first.** Under its title, a page says how many projects and people use it, with the email domains these
@@ -103,15 +108,17 @@ button, a menu, a search or a form works as it does everywhere else.
   management tools stay reserved to the people allowed to use them.
 - **The description comes first** in the preview and on the published page. The overview follows in normal body type.
   When present, “In the same community” is always the last section, after the discussion.
-- **A request goes through four stages, at the same address**: request, group build, live, closed. A simple request can go live
-  without a group build. Closing says why: solved, moved elsewhere, or stopped. A closed page leaves the lists and the
-  communities, stays in the search, and can reopen. A project published as such has no stages.
+- **A request goes through three stages, at the same address**: request, live, closed. A group build is open, then closed.
+  Closing says why: solved, moved elsewhere, or stopped. A closed page leaves the lists and the communities, stays in the
+  search, and can reopen. A project published as such has no stages.
 - **The stages are in the History tab**, with their dates. Other changes unfold under the stage they belong to, and what can
   still come is grey, with the three ways to end. What a person can do stands next to the stage it leads to. The page itself
-  only names its stage, and "About" explains the four once.
-- **A group build needs two distinct projects or resources and a goal**, "Done when". Count projects that need the
-  request and projects or resources suggested in published replies. Count each page once. The goal says how everyone
-  will know it has succeeded.
+  only names its stage, and "About" explains them once.
+- **A group build gathers requests around one goal**, "Done when". Each request becomes a section and keeps its own page, goal,
+  tasks and discussion. A request belongs to one group build at a time. A group build opens from a request, from the list or
+  from a community, and can start empty.
+- **Everything about a section is done on the page of the group build**: edit its description, its goal and its tasks, tick a
+  task, link a solution, mark it as solved, take it out. Its name leads to its own page.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
   the length.
 - **Requests ask the same writing questions when published and edited.** The overview, what already exists and
@@ -157,9 +164,10 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A search with no exact result shows the closest pages**, then offers to edit the query or publish a request.
 - **"Share" opens when a page is published**, except when the person goes back to a request to link the project to it or to
   suggest it as an answer.
-- **A request puts the answer first.** "Comment" opens the reply. "Suggest a project or resource" searches for
-  an existing page or adds one. The link is offered in the discussion, where the person confirms it. "My project needs this" is a separate step.
-  The discussion follows the request and its tasks, before other pages from the community.
+- **Two gestures answer a request: "Suggest a solution" and "I need it too".** The first links a project or a resource: one’s own
+  pages come first, then a search, then a new page. The second links the person’s own project. One click confirms, with no
+  message: the link shows on both pages, in the History tab and in News. The discussion is only for talking.
+  It follows the request and its tasks, before other pages from the community.
   The instructions for an assistant sit with the facts about the request.
 - **No invented content online.** The projects of the demo only exist on the computer of whoever runs it.
 
@@ -169,10 +177,12 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The owner and the maintainers have the same rights on a page.** They also manage the team, and can transfer
   ownership to a verified member or name an owner by their X or GitHub handle. The former owner stays a maintainer, with
   their name hidden. If the person declines or if the transfer is cancelled, the former owner gets their role and their
-  visibility back. Contributions give no right to manage. Moderators keep their rights. Anyone signed in can edit a page
+  visibility back. Contributions give no right to manage, except on the sections of a group build.
+  Moderators keep their rights. Anyone signed in can edit a page
   that has no owner. Only a superadmin may claim it.
-- **The team moves a page from one stage to the next.** Without a team, the person who published the request does. A linked project
-  can also open the group build. Whoever opens it owns the page, and the author of the request stays a hidden maintainer.
+- **The team moves a page from one stage to the next.** Without a team, the person who published the request does.
+- **Everyone in the team of a group build works on its sections**, contributors included: they add, edit, solve, reopen and take
+  out. Only its owner and maintainers edit or close the group build itself. The people who look after a request can take it out.
 - **A superadmin can edit, create and delete everything**, without joining the teams. Their changes are signed in the history.
 - **An agent draft needs an owner on GitHub or X.** Approval credits that account publicly and keeps the reviewer
   as a hidden maintainer. The same acceptance rules apply as for a manual ownership transfer.

@@ -97,6 +97,14 @@ export function joinPickedSpaces(form: FormData): void {
 	form.delete("picked");
 }
 
+/** Boxes of one list travel as one value, like a list of names. */
+export function joinBoxes(form: FormData, name: string, into = name): void {
+	if (!form.has(name)) return;
+	const ticked = form.getAll(name).filter((value) => typeof value === "string" && value !== "");
+	form.delete(name);
+	form.set(into, ticked.join(","));
+}
+
 /** Names of spaces, between commas. */
 export const spaceNames = z.string().transform((text, context): string[] => {
 	try {
@@ -116,6 +124,8 @@ export function textLanguage(choice: z.infer<typeof languageChoice>, text: strin
 	return choice === "auto" ? guessLang(text) ?? undefined : choice;
 }
 export const resourceType = z.enum(RESOURCE_TYPES, { error: "error.type" });
+/** What a project lets others reuse, between commas. Unknown words are left out. */
+export const resourceTypes = z.string().transform((text) => RESOURCE_TYPES.filter((type) => text.split(",").includes(type)));
 
 /** Checks the fields of a form. Repeated fields are read as lists. */
 export function parseForm<Schema extends z.ZodObject>(

@@ -35,8 +35,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 	}).safeParse(Object.fromEntries(form));
 	if (!input.success) throw data(null, { status: 400 });
 	const { item, choice } = input.data;
-	if (choice !== "like" && choice !== "remove" && (await services.repository.getItems([item])).get(item)?.isMissing) {
-		throw data(null, { status: 400 });
+	if (choice !== "like" && choice !== "remove") {
+		const page = (await services.repository.getItems([item])).get(item);
+		if (page?.isMissing || page?.type === "build") throw data(null, { status: 400 });
 	}
 	const result = await attempt(async () => {
 		await checkRate(services, "edit");

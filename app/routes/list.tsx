@@ -1,5 +1,5 @@
 import { ItemList } from "~/components/items";
-import { Rich, useTexts } from "~/components/shell";
+import { useTexts } from "~/components/shell";
 import { byVisits, type Sort, sorted, SORTS } from "~/lib/domain/search";
 import { RESOURCE_TYPES, type ResourceType } from "~/lib/domain/types";
 import { requestLang } from "~/lib/http/lang";
@@ -19,7 +19,7 @@ const WORKS_SHOWN = 3;
 const SORTED_FROM = 6;
 
 /** Which kind of item the "add" link of each list prepares. */
-const ADD_KIND = { missing: "missing", builds: "missing", projects: "project", resources: "resource", standards: "standard" } as const;
+const ADD_KIND = { missing: "missing", builds: "build", projects: "project", resources: "resource", standards: "standard" } as const;
 
 function parseType(value: string | null): ResourceType | null {
 	return RESOURCE_TYPES.find((type) => type === value) ?? null;
@@ -51,7 +51,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const contribute = key === "projects" ? items.filter(saysWhere).map((item) => item.id) : [];
 	const helped = items.filter((item) => requests[item.id] || contribute.includes(item.id));
 	const help = key === "projects" && url.searchParams.get("help") === "1";
-	const shown = sorted(help ? helped : type ? items.filter((item) => item.type === type) : items, sort);
+	const shown = sorted(help ? helped : type ? items.filter((item) => item.type === type || item.offers?.includes(type)) : items, sort);
 
 	// People are described by what they look after.
 	const maintained =
@@ -72,7 +72,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		states: past.filter((one) => one === state || former.get(one)?.length),
 		requests, contribute, help, canHelp: help || (helped.length > 0 && helped.length < items.length),
 		type, sort, sortable: key !== "people" && shown.length >= SORTED_FROM,
-		types: canFilter ? RESOURCE_TYPES.filter((name) => items.some((item) => item.type === name)) : [],
+		types: canFilter ? RESOURCE_TYPES.filter((name) => items.some((item) => item.type === name || item.offers?.includes(name))) : [],
 		entries: shown.map((item) => listEntry(lang, item)),
 		pictures: await peoplePictures(repository, items),
 		maintained: Object.fromEntries(
@@ -108,7 +108,6 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					</a>
 				)}
 			</div>
-			{key === "missing" && <p className="tagline">{t("tagline.missing")}</p>}
 			{states.length > 0 && (
 				<nav className="filters" aria-label={t("list.filter_state")}>
 					<ul>
@@ -157,10 +156,8 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					</ul>
 				</nav>
 			)}
-			{entries.length === 0 && <p className="empty">{key === "builds" && !state
-				? <Rich k="list.empty.builds" request={<a href={pagePath(lang, "missing")}>{t("tag.missing")}</a>} />
-				: t(help ? "list.empty.help" : state ? "list.empty.state" : `list.empty.${key}`)}</p>}
-			<ItemList listed views={sort === "views"} entries={entries} requests={requests} contribute={contribute} maintained={maintained} pictures={pictures} />
+			{entries.length === 0 && <p className="empty">{t(help ? "list.empty.help" : state ? "list.empty.state" : `list.empty.${key}`)}</p>}
+			<ItemList listed={key !== "resources"} views={sort === "views"} entries={entries} requests={requests} contribute={contribute} maintained={maintained} pictures={pictures} />
 			{key === "resources" && <p><a href={pagePath(lang, "standards")}>{t("list.see_standards")}</a></p>}
 		</>
 	);

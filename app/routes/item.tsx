@@ -6,7 +6,9 @@ import { ROLES } from "~/lib/domain/team";
 import { Feedback } from "~/components/feedback";
 import { data, redirect } from "react-router";
 import { z } from "zod";
-import { AlsoNeeded, ConfirmUse } from "~/components/item-actions";
+import { BuildSections } from "~/components/build-sections";
+import { ConfirmUse, RequestActions, SolutionList } from "~/components/item-actions";
+import { Tasks } from "~/components/tasks";
 import { DiscardDraft, ErrorText } from "~/components/forms";
 import { Discussion } from "~/components/discussion";
 import { ItemImage } from "~/components/item-image";
@@ -22,10 +24,11 @@ import { picturePath } from "~/lib/domain/drawings";
 import { openIssues, repositoryPath } from "~/lib/domain/mentions";
 import { allFields, byInterest, byVisits } from "~/lib/domain/search";
 import { DomainError } from "~/lib/domain/errors";
+import { mark, withCurrent } from "~/lib/domain/edits";
 import { stageOf } from "~/lib/domain/stages";
-import { acceptsImage, isPeople, isResource, isUsable, type ItemType } from "~/lib/domain/types";
+import { acceptsImage, isPeople, isLang, isResource, isUsable, type ItemFields, type ItemType } from "~/lib/domain/types";
 import {
-	attempt, checkRate, type FormErrors, paragraphs, parseForm, readForm,
+	attempt, checkRate, type FormErrors, line, paragraphs, parseForm, readForm,
 	typedValues, languageChoice, textLanguage,
 } from "~/lib/http/forms";
 import { tagRefs } from "~/lib/domain/tags";
@@ -35,12 +38,13 @@ import { communityPath, itemPath, itemTextPath, messagesPath, pagePath } from "~
 import { getServices } from "~/lib/services.server";
 import type { Flash } from "~/lib/session/session";
 import {
-	isBareProfile, itemAlternates, itemCrumbs, itemJsonLd, itemTabs, lookupNames, requireItem, stageRights,
+	isBareProfile, itemAlternates, itemCrumbs, itemJsonLd, itemTabs, lookupNames, requireItem,
 } from "~/lib/views/item-page";
 import { changeRelation } from "~/lib/http/relations.server";
 import { linkProposals, removableLinks } from "~/lib/views/links-view";
 import { pageInfo } from "~/lib/views/page";
-import { projectMatches } from "~/lib/views/solutions";
+import { buildSections, editedLang, requestsToGather, solutionsOf } from "~/lib/views/build";
+import { type Offering, offering } from "~/lib/views/solutions";
 import { assistantMessage, linkedItems, surroundings } from "~/lib/views/plain-text";
 import { communityRef, firstWritten, itemRef, listEntry, localize, proofText, stageText, toneOf } from "~/lib/views/present";
 import { markdownText } from "~/lib/views/markdown";
@@ -89,7 +93,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const owner = creator?.itemId === item.id ? creator : undefined;
 	const passage = localize(lang, item.text);
 	const conversation = messages.map((message) => ({ message, passage: localize(lang, message.text) }));
-	const written = allFields(item).flatMap((f) => [f.title, f.summary, f.body, f.already, f.todo]);
+	const written = allFields(item).flatMap((f) => [f.title, f.summary, f.body, f.already, f.todo, f.goal ?? ""]);
 	const lookup = await lookupNames(repository, lang, [
 		...written,
 		...conversation.flatMap((one) => [one.passage.fields.text, one.passage.original?.text ?? ""]),
@@ -166,13 +170,23 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		: around.maintainers).map((one) => ({ name: itemRef(lang, one).title, href: itemPath(lang, one.slugs[lang]), organization: one.type === "organization" }));
 	const paramsForReply = new URL(request.url).searchParams;
 	const replyTo = paramsForReply.get("replyTo");
-	const query = item.isMissing && stage !== "closed" ? paramsForReply.get("propose")?.trim().slice(0, limits.query) ?? "" : "";
-	const proposed = item.isMissing && stage !== "closed" && (paramsForReply.get("solution") || draft?.solution);
-	const project = proposed && /^[\w-]{1,100}$/.test(proposed) ? (await repository.getItems([proposed])).get(proposed) : null;
-	const solution = project && isUsable(project) && !project.outcome ? {
-		id: project.id, title: itemRef(lang, project).title,
-		text: paramsForReply.has("solution") ? t(lang, "solution.reply", { url: origin + itemPath(lang, project.slugs[lang]) }) : "",
-	} : null;
+	const isBuild = item.type === "build";
+	const isOpenRequest = stage === "request";
+	const tabs = itemTabs(lang, item, discussion.length, links, user);
+	const arranges = isBuild && stage !== "closed" && !!user && !!item.canArrange;
+	const leads = !!user && (!!item.canManage || (!item.managed && item.createdBy === user.id));
+	// The group build of a request, and the ones it could join.
+	const partOf = item.buildId ? (await repository.getItems([item.buildId])).get(item.buildId) : undefined;
+	const canMove = isOpenRequest && !partOf && !!tabs.edit;
+	const [offers, parts, toGather, openBuilds, helped] = await Promise.all([
+		isOpenRequest || (isBuild && stage !== "closed") ? offering(repository, lang, paramsForReply, { already: item.solutions ?? [], maintained, max: limits.query })
+			: ({ query: "", matches: [], chosen: null, own: [] } satisfies Offering),
+		isBuild ? buildSections(repository, lang, item, links, user) : null,
+		arranges ? requestsToGather(repository, user, item.spaces) : [],
+		canMove && user ? repository.listItems({ stage: "build" }) : [],
+		repository.getItems([...new Set([...needs, ...linked("solves", "to")].flatMap((one) => one.buildId ?? []))]),
+	]);
+	const partLink = links.find((link) => link.verb === "part_of" && link.from === item.id && link.to === partOf?.id);
 	const onlySpace = spaces.length === 1 && !isPeople(item.type) ? spaces[0] : undefined;
 	return {
 		page: pageInfo(lang, {
@@ -190,7 +204,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			text: itemTextPath(lang, item.slugs[lang]),
 			...(onlySpace ? { community: { slug: onlySpace.slugs[lang], href: communityPath(onlySpace.slugs[lang]) } } : {}),
 		}),
-		tabs: itemTabs(lang, item, discussion.length, links, user),
+		tabs,
 		heading: title.includes("@") ? resolve(title, lookup) : null,
 		mentions: mentions.flatMap(({ itemId, messageId }) => {
 			const source = items.get(itemId);
@@ -200,8 +214,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			return [{ ref, discussion: !!messageId }];
 		}),
 		item: itemRef(lang, item),
-		solution,
-		proposal: { query, projects: await projectMatches(repository, lang, query) },
+		offering: offers, currentSection: paramsForReply.get("section"),
+		solutions: solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id),
+		/** The group build of a request. The link is there for the people who can take the request out. */
+		partOf: partOf ? { ref: itemRef(lang, partOf), link: !partOf.outcome && partLink && (leads || item.canArrange) ? partLink.id : null } : null,
+		sections: parts?.sections ?? null, canArrange: arranges,
+		toGather: toGather.map((one) => itemRef(lang, one)),
+		canTick: isOpenRequest && !!user && !!tabs.edit,
 		imageVersion,
 		picture: owner ? picturePath(owner) : null,
 		contact: item.verified && owner && owner.id !== user?.id ? messagesPath(lang, owner.id) : null,
@@ -225,11 +244,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			movedUrl: item.movedUrl,
 			url: item.url, repository: repositoryPath(item.url ?? ""), github: item.github, license: item.license ?? item.github?.license,
 			githubOwner: item.github?.owner ?? (item.url && openIssues(item.url) ? repositoryPath(item.url)?.split("/")[1] : null),
-			solutions: (item.solutions ?? []).flatMap(id => {
-				const work = items.get(id);
-				return work ? [itemRef(lang, work)] : [];
-			}),
-			neededBy: neededBy.map((one) => itemRef(lang, one)),
+			offers: item.offers?.map((type) => t(lang, `type.${type}`)).join(", "),
+			builds: [...helped.values()].filter((one) => !one.outcome).map((one) => itemRef(lang, one)),
+			neededBy: parts?.neededBy ?? neededBy.map((one) => itemRef(lang, one)),
 			usedBy: usedBy.map((one) => itemRef(lang, one)),
 			neededCount: item.neededBy,
 			proof: proofText(lang, item.isMissing ? 0 : item.usedBy, uses),
@@ -259,9 +276,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			: null,
 		viewer: user && {
 			manage: isMine || (!!item.canManage && !isPeople(item.type)),
-			openBuild: stageRights(item, links, user, maintained).open,
+			builds: canMove ? openBuilds.filter((one) => one.canArrange).map((one) => itemRef(lang, one)) : null,
 			openNeed: paramsForReply.has("need"),
-			projects: myProjects.length,
 			canNeed: item.isMissing && stage !== "closed"
 				? myProjects.filter((one) => !neededBy.some((other) => other.id === one.id)).map((one) => itemRef(lang, one))
 				: [],
@@ -275,7 +291,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			askFor: (isMine || item.canManage) && item.type === "project" ? pagePath(lang, "add", { kind: "missing", project: item.id }) : null,
 			canClaim: !!user.superadmin && !item.managed && !isPeople(item.type) && item.type !== "standard",
 		},
-		linking: user && !item.isMissing
+		linking: user && !item.isMissing && !isBuild
 			? {
 					query: linkQuery,
 					mine: removableLinks(lang, item, links, items, user, maintained),
@@ -337,8 +353,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const draftId = text("draft");
 	const parent = intent === "reply" ? text("parent") : "";
 	if (parent && !/^[a-zA-Z0-9-]{1,64}$/.test(parent)) throw data(null, { status: 400 });
-	const solution = intent === "reply" && !parent ? text("solution") : "";
-	if (solution && !/^[a-zA-Z0-9-]{1,100}$/.test(solution)) return refuse({ form: { key: "error.solution" } });
+	// On a group build, most gestures are about one of its sections.
+	const target = text("target") || item.id;
+	if (!/^[\w-]{1,100}$/.test(target)) throw data(null, { status: 400 });
+	const place = target === item.id ? "" : `#section-${target}`;
 	const writing = (parent ? "reply-" + parent : intent) + ":" + item.id;
 	if (intent === "reply" || intent === "use") {
 		const reply = intent === "reply";
@@ -358,7 +376,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 				lang: languageChoice, text: paragraphs(limits.message, reply ? "error.message.empty" : undefined),
 			}), form);
 			if (parsed.errors) return refuse(parsed.errors);
-			const id = await session.saveDraft({ item: item.id, intent, ...(parent && { parent }), ...(solution && { solution }), ...parsed.value });
+			const id = await session.saveDraft({ item: item.id, intent, ...(parent && { parent }), ...parsed.value });
 			if (!id) return refuse({ form: { key: "error.draft" } });
 			const next = here + "?draft=" + id + anchor;
 			return redirect(pagePath(lang, "signIn", { next }), 303);
@@ -386,7 +404,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			if (parsed.errors) return refuse(parsed.errors);
 			const result = await attempt(async () => {
 				await checkRate(services, "message");
-				return repository.addMessage(item.id, { solution: solution || undefined, parentId: parent || undefined, text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
+				return repository.addMessage(item.id, { parentId: parent || undefined, text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
 			});
 			if (!result.error) {
 				if (draftId) session.clearContribution();
@@ -445,7 +463,67 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		}
 		case "unlink": {
 			const result = await changeRelation(services, item.id, form);
-			return result.error ? refuse({ form: result.error }) : done("unlinked");
+			return result.error ? refuse({ form: result.error }) : text("link").startsWith("part_of:") ? done("section_removed") : done("unlinked", place);
+		}
+		case "solve": {
+			const result = await attempt(async () => {
+				await checkRate(services, "link");
+				await repository.addLink({ from: text("solution"), verb: "solves", to: target, origin: "declared" });
+			});
+			return result.error ? refuse({ form: result.error }) : done("solution_added", place || "#solutions");
+		}
+		case "add_section":
+		case "join_build": {
+			const [section, build] = intent === "add_section" ? [text("request"), item.id] : [item.id, text("build")];
+			const result = await attempt(async () => {
+				await checkRate(services, "link");
+				await repository.addLink({ from: section, verb: "part_of", to: build, origin: "declared" });
+			});
+			return result.error ? refuse({ form: result.error }) : done("section_added", intent === "add_section" ? `#section-${section}` : "");
+		}
+		case "task": {
+			const result = await attempt(async () => {
+				await checkRate(services, "edit");
+				await repository.checkTask(target, { place: Number(text("place")), label: text("label"), done: text("done") === "yes" });
+			});
+			return result.error ? refuse({ form: result.error }) : redirect(here + (place || "#todo"), 303);
+		}
+		case "add_task":
+		case "section": {
+			const page = (await repository.getItems([target])).get(target);
+			if (!page?.isMissing) throw data(null, { status: 404 });
+			const written = isLang(form.get("lang")) ? form.get("lang") as typeof lang : editedLang(lang, page);
+			let fields: Partial<ItemFields>;
+			if (intent === "add_task") {
+				const parsed = parseForm(z.object({ label: line(limits.goal, "error.task.empty") }), form);
+				if (parsed.errors) return refuse({ form: parsed.errors.label ?? { key: "error.task.empty" } });
+				const todo = [withCurrent(page, written, {}).todo.trimEnd(), "- " + parsed.value.label].filter(Boolean).join("\n");
+				if (todo.length > limits.listField) return refuse({ form: { key: "error.task.long" } });
+				fields = { todo };
+			} else {
+				const parsed = parseForm(z.object({
+					summary: paragraphs(limits.summary, "error.summary.required"), goal: line(limits.goal), todo: paragraphs(limits.listField),
+				}), form);
+				if (parsed.errors) return refuse(parsed.errors);
+				// Only what this person changed is saved: someone else may have edited the rest.
+				const shown = text("shown").split(" ");
+				fields = Object.fromEntries(Object.entries(parsed.value).filter(([name]) => !shown.includes(`${name}:${mark(text(name))}`)));
+				if (Object.keys(fields).length === 0) return refuse({ form: { key: "error.edit.nothing" } });
+			}
+			const result = await attempt(async () => {
+				await checkRate(services, "edit");
+				await repository.editText(target, written, fields);
+			});
+			if (result.error) return refuse({ form: result.error });
+			return intent === "section" ? done("edited", place) : redirect(here + (place || "#todo"), 303);
+		}
+		case "finish":
+		case "reopen": {
+			const result = await attempt(async () => {
+				await checkRate(services, "edit");
+				await repository.moveStage(target, intent === "finish" ? { to: "closed", outcome: "solved" } : { to: "open" });
+			});
+			return result.error ? refuse({ form: result.error }) : done(intent === "finish" ? "section_closed" : "reopened", place);
 		}
 		case "need": {
 			const result = await attempt(async () => {
@@ -465,8 +543,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		case "link": {
 			const result = await changeRelation(services, item.id, form);
 			// Back to the part of the page that now shows it.
-			const place = item.type === "project" && text("choice") === "out:needs" ? "#needs" : "#links";
-			return result.error ? refuse({ form: result.error }) : done("linked", place);
+			const shown = item.type === "project" && text("choice") === "out:needs" ? "#needs" : "#links";
+			return result.error ? refuse({ form: result.error }) : done("linked", shown);
 		}
 		default:
 			return refuse({ form: { key: "error.choice" } });
@@ -502,6 +580,7 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 				{facts.movedUrl && (
 					<tr><th scope="row">{t("facts.moved_to")}</th><td><ExternalLink href={facts.movedUrl} /></td></tr>
 				)}
+				{facts.offers && <tr><th scope="row">{t("facts.offers")}</th><td>{facts.offers}</td></tr>}
 				{facts.url && (
 					<tr>
 						<th scope="row">{t(isPeople(item.type) ? "profile.contact" : item.type === "standard" ? "facts.official" : facts.repository ? "facts.repository" : "facts.url")}</th>
@@ -538,10 +617,9 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						</tr>
 					</>
 				)}
-				{facts.solutions.length > 0 && <tr>
-					<th scope="row">{t("solution.list")}</th>
-					<td><ItemSeries items={facts.solutions} tags /></td>
-				</tr>}
+				{facts.builds.length > 0 && (
+					<tr><th scope="row">{t(facts.builds.length === 1 ? "stage.build" : "nav.builds")}</th><td><ItemSeries items={facts.builds} /></td></tr>
+				)}
 				{facts.neededBy.length > 0 && (
 					<tr>
 						<th scope="row">{t("facts.needed_by")}</th>
@@ -577,7 +655,7 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						<td><TopicLabels topics={facts.topics} /></td>
 					</tr>
 				)}
-				{isWork && ROLES.map(role => {
+				{(isWork || item.type === "build") && ROLES.map(role => {
 					const members = facts.members.filter(m => m.role === role && m.visible && (m.ref || m.handle));
 					return members.length > 0 && <tr key={role}>
 						<th scope="row">{t(role === "owner" ? "team.owner" : role === "maintainer" ? "team.maintainers" : "team.contributors")}</th>
@@ -625,19 +703,23 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const listBefore = (name: "already" | "todo") => before?.[name] && before[name] !== text[name].lines
 		? <Markdown list value={before[name]} names={text.names} seen={seenBefore} /> : null;
 	const textLang = text.state === "pending" ? text.lang : undefined;
-	const hasFacts = item.missing || item.type === "project" || isResource(item.type) || facts.url || facts.communities.length > 0 || facts.topics.length > 0;
+	const isBuild = item.type === "build";
+	const hasFacts = item.missing || isBuild || item.type === "project" || isResource(item.type) || facts.url || facts.communities.length > 0 || facts.topics.length > 0;
 	const isProject = item.type === "project";
-	const asksHelp = !viewer?.manage && !item.missing && !isPeople(item.type) && item.type !== "standard";
+	const asksHelp = !viewer?.manage && !item.missing && !isPeople(item.type) && item.type !== "standard" && !isBuild;
 	const canSpecialise = viewer?.manage && isProject && !(text.already.lines.length && text.todo.lines.length);
-	const helpHref = "#reply";
-	const canOpen = !item.missing && !isPeople(item.type) && facts.url;
+	const canOpen = !item.missing && !isBuild && !isPeople(item.type) && facts.url;
 	const canUse = !loaderData.reviews?.mine?.declared && loaderData.reviews?.mine;
 	const translation = (text.summary || text.body || text.already.lines || text.todo.lines || item.titleLang) &&
 		text.state !== "original" && <div className="page-tools"><TranslationNote text={text} /></div>;
+	const taskError = (failed("task") ?? failed("add_task"))?.errors.form;
 	const openTasks = () => <Translated ofPage from={text.from} original={listBefore("todo")}>
-		<Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />
+		{item.missing
+			? <Tasks target={item.id} todo={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} canEdit={loaderData.canTick} limit={limits.goal} error={taskError} />
+			: <Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />}
 	</Translated>;
-	const details = (text.already.lines.length > 0 || (item.missing && text.todo.lines.length > 0)) && <div className="pair">
+	const showsTasks = item.missing && (text.todo.lines.length > 0 || loaderData.canTick);
+	const details = (text.already.lines.length > 0 || showsTasks) && <div className="pair">
 		{text.already.lines.length > 0 && (
 			<section>
 				<h2>{t(isProject ? "field.strength" : "item.already")}</h2>
@@ -646,15 +728,15 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 				</Translated>
 			</section>
 		)}
-		{item.missing && text.todo.lines.length > 0 && (
+		{showsTasks && (
 			<section>
-				<h2>{t("item.todo")}</h2>
+				<h2 id="todo">{t("item.todo")}</h2>
 				{openTasks()}
 			</section>
 		)}
 	</div>;
 	const discussion = tabs.messageCount !== null && <Discussion
-		solution={loaderData.solution} readOnly={isPeople(item.type)} revision={failed("revise")}
+		readOnly={isPeople(item.type)} revision={failed("revise")}
 		messages={messages} replyTo={loaderData.replyTo} here={tabs.page} limit={limits.message} failed={failed("reply")}
 		reportError={(failed("report") ?? failed("unsay"))?.errors.form}
 	/>;
@@ -663,6 +745,19 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 			<ItemTabs tabs={tabs} current="page" />
 			<ItemHeading item={item} picture={picture} heading={loaderData.heading}
 				original={before && before.title !== item.title ? { title: before.title, from: text.from } : null} />
+			{loaderData.partOf && (
+				<div className="part-of">
+					<span>{t("build.part_of")} <ItemLink item={loaderData.partOf.ref} /></span>
+					{loaderData.partOf.link && (
+						<form method="post">
+							<CsrfField />
+							<input type="hidden" name="intent" value="unlink" />
+							<input type="hidden" name="link" value={`part_of:${loaderData.partOf.link}`} />
+							<button className="as-link">{t("build.remove")}</button>
+						</form>
+					)}
+				</div>
+			)}
 			{facts.proof && <p className="proof">{loaderData.reviews?.users.length || loaderData.reviews?.reviews.length ? <a href="#reviews">{facts.proof}</a> : facts.proof}</p>}
 			<Feedback item={item} detail manage={viewer?.manage && !item.missing} />
 			<div className="item" data-item={item.id}>
@@ -693,12 +788,20 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						<div className="open-row" id={canUse ? "use" : undefined}>
 							{canOpen && <WebLink className={viewer?.toConfirm.length ? "button" : "button primary"} href={canOpen}>
 								{facts.githubOwner && <NetworkIcon site="GitHub" />}
-								{t(facts.repository ? "item.open_repository" : `item.open.${item.type as Exclude<ItemType, "person" | "organization">}`)}
+								{t(facts.repository ? "item.open_repository" : `item.open.${item.type as Exclude<ItemType, "person" | "organization" | "build">}`)}
 							</WebLink>}
 							{canUse && <ReviewForm here={tabs.page} mine={canUse} kind={isProject ? "project" : "resource"} limit={limits.message} failed={failed("use")} />}
 						</div>
 					)}
-					{item.missing && item.stage !== "closed" && <AlsoNeeded buildHref={viewer?.openBuild ? tabs.history : undefined} request={item.id} proposal={loaderData.proposal} viewer={viewer} here={tabs.page} helpHref={helpHref} count={facts.neededCount} error={failed("need")?.errors.project} removal={failed("unlink")?.values.place ? failed("unlink")?.errors.form : undefined} />}
+					{item.stage === "request" && <RequestActions request={item.id} here={tabs.page} viewer={viewer} offering={loaderData.offering}
+						offerError={failed("solve")?.errors.form} count={facts.neededCount} error={failed("need")?.errors.project}
+						removal={failed("unlink")?.values.place ? failed("unlink")?.errors.form : undefined} joinError={failed("join_build")?.errors.form} />}
+					{loaderData.solutions.length > 0 && <section className="offered">
+						<h2 id="solutions">{t("solution.list")}</h2>
+						<SolutionList solutions={loaderData.solutions} />
+					</section>}
+					{loaderData.sections && <BuildSections build={item.id} here={tabs.page} sections={loaderData.sections} toGather={loaderData.toGather}
+						canArrange={loaderData.canArrange} limits={limits} offering={loaderData.offering} current={loaderData.currentSection} failed={actionData} />}
 					{viewer && viewer.toConfirm.length > 0 && (
 						<ConfirmUse item={item} projects={viewer.toConfirm} error={failed("confirm")?.errors.project} />
 					)}
@@ -732,7 +835,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							)}
 							<p className="row">
 								{canSpecialise && <a className="button" href={`${tabs.edit}#already`}>{t("item.add_strength")}</a>}
-								{asksHelp && <a className="button" href={helpHref}>{t("item.offer")}</a>}
+								{asksHelp && <a className="button" href="#reply">{t("item.offer")}</a>}
 								{issues && <WebLink className="button" href={issues}>{t("item.issues")}</WebLink>}
 							</p>
 						</section>
@@ -769,7 +872,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						data={loaderData.reviews} here={tabs.page} kind={isProject ? "project" : "resource"} limit={limits.message} signedIn={signedIn}
 						failed={failed("use")} revision={failed("revise")} error={(failed("domain") ?? failed("withdraw") ?? (loaderData.reviews.mine?.reviewed === false ? undefined : failed("use")))?.errors.form}
 					/>}
-					{!item.missing && (sentences.length > 0 || signedIn) && <h2 id="links">{t("item.links")}</h2>}
+					{!item.missing && !isBuild && (sentences.length > 0 || signedIn) && <h2 id="links">{t("item.links")}</h2>}
 					{!item.missing && sentences.length > 0 && (
 						<ul className="relations">
 							{sentences.map(({ verb, others }) => (

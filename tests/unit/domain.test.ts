@@ -85,9 +85,9 @@ describe("links", () => {
 	});
 
 	it("proposes the likeliest verb first, from both types", () => {
-		expect(suggestVerbs(project, shape("data", true))).toEqual([{ verb: "needs", direction: "out" }]);
+		expect(suggestVerbs(project, shape("data", true))).toEqual([{ verb: "needs", direction: "out" }, { verb: "solves", direction: "out" }]);
 		expect(suggestVerbs(shape("data", true), shape("code", true))).toEqual([]);
-		expect(suggestVerbs(shape("data", true), shape("code"))).toEqual([]);
+		expect(suggestVerbs(shape("data", true), shape("code"))).toEqual([{ verb: "solves", direction: "in" }]);
 		expect(suggestVerbs(project, shape("code"))[0]).toEqual({ verb: "uses", direction: "out" });
 		expect(suggestVerbs(shape("code"), shape("standard"))[0]).toEqual({ verb: "follows", direction: "out" });
 		expect(suggestVerbs(shape("data", true), project)[0]).toEqual({ verb: "needs", direction: "in" });

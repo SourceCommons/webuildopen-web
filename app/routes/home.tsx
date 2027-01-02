@@ -77,8 +77,8 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 			{/* A list with nothing yet is left out: the buttons above already invite to fill it. */}
 			{SHOWN_LISTS.filter((key) => loaderData[key].length > 0).map((key) => (
 				<section data-nosnippet="" className={key === "missing" ? "main-section" : undefined} key={key}>
-					<h2>{t(`nav.${key}`)}{key === "missing" && <> <span className="meta">{t("tagline.missing")}</span></>}</h2>
-					<ItemList listed entries={loaderData[key].slice(0, SHOWN)} />
+					<h2>{t(`nav.${key}`)}</h2>
+					<ItemList listed={key !== "resources"} entries={loaderData[key].slice(0, SHOWN)} />
 					{loaderData[key].length > SHOWN && <p><a href={pagePath(lang, key)}>{t(`home.all.${key}`)}</a></p>}
 				</section>
 			))}

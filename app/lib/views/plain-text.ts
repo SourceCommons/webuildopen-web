@@ -1,7 +1,7 @@
 import { socialProfile, type TeamMember } from "../domain/team";
 import type { AddKind } from "./addition";
 import type { Repository } from "../repository/types";
-import { isPeople, isResource, type Item, type ItemCard, type Lang, type Link, type Space, type Verb } from "../domain/types";
+import { isPeople, isReusable, type Item, type ItemCard, type Lang, type Link, type Space, type Verb } from "../domain/types";
 import { formatNumber, languageName, licenseText, type MessageKey, t, verbBefore } from "../i18n/messages";
 import { communityPath, itemPath, itemTextPath, pagePath, searchTextPath } from "../i18n/paths";
 import { findItems } from "./find";
@@ -24,6 +24,10 @@ interface Said {
 export interface Surroundings {
 	neededBy: ItemCard[];
 	usedBy: ItemCard[];
+	/** What answers a request, the group build it belongs to, and the requests of a group build. */
+	solutions: ItemCard[];
+	builds: ItemCard[];
+	sections: ItemCard[];
 	maintainers: ItemCard[];
 	team?: { owner: string; maintainer: string; contributor: string };
 	communities: string[];
@@ -38,7 +42,7 @@ export interface Surroundings {
 /** What the facts of a page say, so that no sentence repeats it. */
 export function verbsInFacts(item: Item): ReadonlySet<string> {
 	const hasMaintainer = !isPeople(item.type) && item.type !== "standard";
-	return new Set(["verb.needs.in", "verb.uses.in", ...(hasMaintainer ? ["verb.maintained_by.out"] : [])]);
+	return new Set(["verb.needs.in", "verb.uses.in", "verb.solves.in", ...(item.isMissing ? ["verb.part_of.out"] : []), ...(item.type === "build" ? ["verb.part_of.in"] : []), ...(hasMaintainer ? ["verb.maintained_by.out"] : [])]);
 }
 
 /** The items at the other end of the links of an item. */
@@ -62,6 +66,9 @@ export function surroundings(
 	}).join(", ");
 	return {
 		neededBy: linked("needs", "from"), usedBy: linked("uses", "from"), maintainers: linked("maintained_by", "to"),
+		solutions: (item as Partial<ItemCard>).solutions?.flatMap((id) => items.get(id) ?? []) ?? [],
+		builds: item.isMissing ? linked("part_of", "to").filter((one) => one.type === "build") : [],
+		sections: item.type === "build" ? linked("part_of", "from") : [],
 		team: item.managed ? { owner: members("owner"), maintainer: members("maintainer"), contributor: members("contributor") } : undefined,
 		communities: spaces.map((space) => space.names[lang]),
 		topics: tagRefs(lang, item.tags, item.tagDetails).map(tag => link(tag.name, tag.href)),
@@ -89,7 +96,7 @@ const link = (title: string, address: string) => `[${title.replace(/[[\]\\]/g, "
 export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, origin: string): string {
 	const { fields: { title, summary, body, already, todo, goal }, state, from } = localize(lang, item.text);
 	const names = (items: Item[]) => items.map((one) => localize(lang, one.text).fields.title).join(", ");
-	const isWork = !isPeople(item.type) && item.type !== "standard";
+	const isWork = !isPeople(item.type) && item.type !== "standard" && item.type !== "build";
 	const license = item.license ?? item.github?.license;
 	const said = (messages: Said[]) => messages.map(({ author, at, text, domain }) =>
 		`${[author, domain && t(lang, "review.domain", { domain }), at.slice(0, 10)].filter(Boolean).join(", ")}\n\n${quoted(text)}`);
@@ -98,9 +105,12 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		["field.goal", goal ?? null],
 		["facts.moved_to", item.movedUrl ?? null],
 		["built.type", item.type === "person" ? null : t(lang, `tag.${item.type}`)],
+		["facts.offers", item.offers?.map((type) => t(lang, `type.${type}`)).join(", ") ?? null],
 		["facts.url", item.url],
 		["facts.stars", item.github ? formatNumber(lang, item.github.stars) : null],
 		["facts.last_commit", item.github?.pushedAt.slice(0, 10) ?? null],
+		["stage.build", names(around.builds)],
+		["solution.list", names(around.solutions)],
 		["facts.needed_by", names(around.neededBy)],
 		["facts.used_by", names(around.usedBy)],
 		["team.owner", around.team?.owner ?? null],
@@ -114,6 +124,10 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		["plain.page", origin + itemPath(lang, item.slugs[lang])],
 	];
 	const parts: [MessageKey, string][] = [
+		["build.sections", around.sections.map((one) => {
+			const section = localize(lang, one.text).fields;
+			return `- [${one.outcome || !one.isMissing ? "x" : " "}] ${link(section.title, `${origin}${itemTextPath(lang, one.slugs[lang])}`)}${section.goal ? ` (${t(lang, "plain.fact", { name: t(lang, "field.goal"), value: section.goal })})` : ""}`;
+		}).join("\n")],
 		[fieldKey(item, "already"), bullets(already)],
 		[fieldKey(item, "todo"), bullets(todo)],
 		["item.links", around.sentences.map(({ verb, others }) =>
@@ -181,7 +195,7 @@ function catalogue(lang: Lang, items: ItemCard[], origin: string): [MessageKey, 
 		["nav.missing", list((item) => stageOf(item) === "request")],
 		["nav.builds", list((item) => stageOf(item) === "build")],
 		["nav.projects", list((item) => !item.isMissing && item.type === "project")],
-		["nav.resources", list((item) => !item.isMissing && (isResource(item.type) || item.type === "standard"))],
+		["nav.resources", list((item) => isReusable(item) || item.type === "standard")],
 	];
 }
 

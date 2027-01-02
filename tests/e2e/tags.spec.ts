@@ -50,12 +50,11 @@ test("online suggestions outside the local set survive reloading a resource and 
 	await expect(page.locator("#tag-search")).toBeEditable();
 });
 
-test("a resource can answer a request after the reply is confirmed", async ({ page }) => {
+test("a resource can answer a request in one confirmation", async ({ page }) => {
 	await signIn(page, "en", "Ruth", "/en/join-between-relief-tiles");
-	await page.locator("#propose summary").click();
-	await page.fill("#solution-search", "Tree reader");
-	await page.locator("#propose [role=option]").first().click();
-	await expect(page.locator('#reply [name="solution"]')).toBeChecked();
-	await page.locator("#reply > button").first().click();
-	await expect(page.locator(".facts tr", { hasText: "Suggestions" })).toContainText(/Tree reader/i);
+	await page.locator("#solve summary").click();
+	await page.locator("#solve input[type=search]").fill("Tree reader");
+	await page.locator("#solve [role=option]").first().click();
+	await page.getByRole("button", { name: "Suggest this solution" }).click();
+	await expect(page.locator(".solutions")).toContainText(/Tree reader/i);
 });

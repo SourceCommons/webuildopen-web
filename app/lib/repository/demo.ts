@@ -1,7 +1,8 @@
 import { matchingTags } from "../domain/tags";
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
 import { RELIEF } from "~/content/demo/relief";
-import { WORKS_TO_BUILD, stageOf } from "../domain/stages";
+import { stageOf } from "../domain/stages";
+import { tasksOf } from "../domain/tasks";
 import type { Invitation } from "../domain/team";
 import { DomainError } from "../domain/errors";
 import { DEMO_LIMITS } from "../domain/limits";
@@ -9,7 +10,7 @@ import { checkLink } from "../domain/links";
 import { allFields, byInterest, duplicateIds, searchItems, similarItems } from "../domain/search";
 import { findSpace } from "../domain/spaces";
 import { fold, slugify } from "../domain/text";
-import { type Item, type ItemCard, otherLang, LANGS, EMPTY_STATS, type Revision, isPeople, isUsable, type WritingLang } from "../domain/types";
+import { type Item, type ItemCard, otherLang, LANGS, EMPTY_STATS, type Revision, isPeople, isUsable, type Verb, type WritingLang } from "../domain/types";
 import type { DemoAccount, DemoState } from "../session/demo-state";
 import type { Session } from "../session/session";
 import { namesIn } from "../views/rich-text";
@@ -28,12 +29,37 @@ function countProjects(graph: Graph, verb: "needs" | "uses", itemId: string): nu
 	return projects.size;
 }
 
-function solutions(graph: Graph, item: string) {
-	return [...new Set(graph.messages.flatMap(message => {
-		const work = message.solution && graph.items.get(message.solution);
-		return message.itemId === item && work && isUsable(work) && !work.outcome ? [work.id] : [];
-	}))];
-}
+/** The pages that start from this link, or lead to it, in the order they were linked. */
+const linkedTo = (graph: Graph, verb: Verb, to: string): Item[] =>
+	graph.links.flatMap((link) => (link.verb === verb && link.to === to && graph.items.get(link.from)) || []);
+
+const solutions = (graph: Graph, item: string) =>
+	[...new Set(linkedTo(graph, "solves", item).filter((work) => isUsable(work) && !work.outcome).map(({ id }) => id))];
+
+/** The open group build that a request belongs to. */
+const buildOf = (graph: Graph, request: string): Item | undefined =>
+	graph.links.flatMap((link) => (link.verb === "part_of" && link.from === request && graph.items.get(link.to)) || [])
+		.find((item) => item.type === "build" && !item.outcome);
+
+/** The whole team of a group build takes care of its sections, contributors included. */
+const worksOn = (graph: Graph, build: Item | undefined): boolean => {
+	const { user } = graph.state;
+	return !!user && build?.type === "build" && (user === "emile" || membersOf(graph, build.id).some((member) => member.profile === user));
+};
+
+/** What a group build adds to a card, for itself and for its sections. */
+const building = (graph: Graph, item: Item) => {
+	if (item.type === "build") {
+		const sections = linkedTo(graph, "part_of", item.id);
+		const needing = new Set(sections.flatMap((one) => linkedTo(graph, "needs", one.id).map(({ id }) => id)));
+		return {
+			canArrange: worksOn(graph, item), neededBy: needing.size,
+			sections: sections.length, sectionsDone: sections.filter((one) => one.outcome || !one.isMissing).length,
+		};
+	}
+	const build = buildOf(graph, item.id);
+	return build ? { buildId: build.id, canArrange: worksOn(graph, build) } : {};
+};
 
 const card = (graph: Graph, item: Item): ItemCard => {
 	const choices = graph.state.reactions?.[item.id] ?? {};
@@ -46,6 +72,7 @@ const card = (graph: Graph, item: Item): ItemCard => {
 		neededBy: countProjects(graph, "needs", item.id),
 		usedBy: countProjects(graph, "uses", item.id),
 		users: graph.state.uses?.filter((use) => use.item === item.id).length ?? 0,
+		...building(graph, item),
 	};
 };
 
@@ -174,7 +201,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 	/** In the demo, Émile is the superadmin: every page is open to them, without joining the teams. */
 	const manages = (graph: Graph, itemId: string): boolean => session.demo.user === "emile" || maintains(graph, itemId);
 
-	/** Who moves a request or a group build along: its team, or its author while it has no team. */
+	/** Who moves a page along: its team, or its author while it has no team. */
 	const leads = (graph: Graph, item: Item): boolean =>
 		manages(graph, item.id) || (item.createdBy === session.demo.user && !hasMaintainer(graph, item.id));
 
@@ -182,7 +209,9 @@ export function createDemoRepository(session: Session, translator: Translator): 
 	const newsOf = (graph: Graph) => {
 		const { user } = session.demo;
 		if (!user) return [];
-		const isMine = (id?: string) => Boolean(id) && (maintains(graph, id ?? "") || graph.items.get(id ?? "")?.createdBy === user);
+		const onTeam = new Set([...graph.items.values()].filter((item) => item.type === "build" && membersOf(graph, item.id).some((one) => one.profile === user))
+			.flatMap((build) => [build.id, ...linkedTo(graph, "part_of", build.id).map(({ id }) => id)]));
+		const isMine = (id?: string) => !!id && (maintains(graph, id) || graph.items.get(id)?.createdBy === user || onTeam.has(id));
 		const wrote = new Set(graph.messages.filter((message) => message.by === user).map((message) => message.itemId));
 		const needed = new Set(graph.links.filter((link) => link.verb === "needs" && isMine(link.from)).map((link) => link.to));
 		const joined = (session.demo.members ?? []).filter((member) => member.by === user);
@@ -217,7 +246,8 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			}
 			const follows = one.kind === "created" ? isNewThere(one) : isMine(one.itemId) || isMine(one.otherId) ||
 				((one.kind === "message_added" || one.kind === "built" || one.kind === "stage_changed") && wrote.has(one.itemId)) ||
-				((one.kind === "built" || one.kind === "stage_changed") && needed.has(one.itemId));
+				((one.kind === "built" || one.kind === "stage_changed") && needed.has(one.itemId)) ||
+				(one.verb === "solves" && needed.has(one.otherId ?? ""));
 			return follows ? [one] : [];
 		}).toReversed();
 	};
@@ -231,7 +261,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 	};
 
 	const addLinks = (
-		graph: Graph, state: DemoState, links: { from: string; verb: "needs" | "uses" | "maintained_by"; to: string }[],
+		graph: Graph, state: DemoState, links: { from: string; verb: Verb; to: string }[],
 	): DemoState => {
 		const { user } = requireUser(graph);
 		return {
@@ -437,7 +467,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 
 		async duplicateItems(title, types) {
-			const items = cards(await load(), { types });
+			const items = cards(await load()).filter((item) => types.includes(item.type));
 			const titles = items.flatMap(item => allFields(item).map(fields => ({ id: item.id, title: fields.title })));
 			const byId = new Map(items.map(item => [item.id, item]));
 			return duplicateIds(title, titles).map(id => byId.get(id)!);
@@ -709,7 +739,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			return new Set(session.demo.reports);
 		},
 
-		async publish({ item, maintain, forProject }) {
+		async publish({ item, maintain, forProject, need, forRequest, forBuild, sections = [] }) {
 			const graph = await load();
 			const { user, pageId } = requireUser(graph);
 			let state = session.demo;
@@ -724,6 +754,8 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				...(created.body && { body: created.body }),
 				...(created.already && { already: created.already }),
 				...(created.todo && { todo: created.todo }),
+				...(created.goal && { goal: created.goal }),
+				...(created.offers?.length && { offers: created.offers }),
 				...(created.url ? { url: created.url } : {}),
 				...(created.license ? { license: created.license } : {}),
 			});
@@ -732,13 +764,34 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				...state, additions: state.additions + 1, items: [...state.items, stored(item, id)],
 				...(item.tags?.length && { tags: { ...state.tags, [id]: { ids: item.tags, details: item.tagDetails ?? [] } } }),
 			};
-			if (maintain) {
+			if (item.type === "build" && !item.goal) throw new DomainError("error.goal");
+			// A group build always has someone to look after it.
+			if (maintain || item.type === "build") {
 				state = addLinks(graph, state, [{ from: id, verb: "maintained_by", to: pageId }]);
 			}
 			if (forProject) {
 				if (!manages(graph, forProject)) throw new DomainError("error.link.not_yours");
 				state = addLinks(graph, state, [{ from: forProject, verb: "needs", to: id }]);
 			}
+			if (need) {
+				if (requireItem(graph, need.existing).outcome) throw new DomainError("error.stage.closed");
+				state = addLinks(graph, state, [{ from: id, verb: "needs", to: need.existing }]);
+			}
+			if (forRequest) {
+				if (requireItem(graph, forRequest).outcome) throw new DomainError("error.stage.closed");
+				state = addLinks(graph, state, [{ from: id, verb: "solves", to: forRequest }]);
+			}
+			if (forBuild) {
+				if (!worksOn(graph, requireItem(graph, forBuild))) throw new DomainError("error.build.not_yours");
+				state = addLinks(graph, state, [{ from: id, verb: "part_of", to: forBuild }]);
+			}
+			for (const section of sections) {
+				const request = requireItem(graph, section);
+				if (!request.isMissing || request.outcome) throw new DomainError("error.stage.closed");
+				if (buildOf(graph, section)) throw new DomainError("error.build.taken");
+				if (!mayEdit(card(graph, request), graph.links, { itemId: pageId })) throw new DomainError("error.link.not_yours");
+			}
+			state = addLinks(graph, state, sections.map((section) => ({ from: section, verb: "part_of", to: id })));
 			const next = await save(state);
 			return card(next, requireItem(next, id));
 		},
@@ -751,14 +804,27 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const changed = changedFields(item, lang, withCurrent(item, lang, fields));
 			const state = session.demo;
 			checkEditCount(state);
+			// The marks of the former list are now in its text.
+			const { [itemId]: _written, ...ticks } = state.ticks ?? {};
 			const next = await save({
-				...state,
+				...state, ...(state.ticks && { ticks: changed.todo === undefined ? state.ticks : ticks }),
 				edits: [...state.edits, { item: itemId, lang, fields: changed, by: user, at: now() }],
 			});
 			return card(next, requireItem(next, itemId));
 		},
 
-		async editAddress(itemId, { url, license, type }) {
+		async checkTask(itemId, { place, label, done }) {
+			const graph = await load();
+			const { pageId } = requireUser(graph);
+			const item = requireItem(graph, itemId);
+			if (!mayEdit(card(graph, item), graph.links, { itemId: pageId })) throw new DomainError("error.edit.not_yours");
+			const isThere = allFields(item).some(({ todo }) => tasksOf(todo)?.[place - 1]?.label === label);
+			if (!item.isMissing || !isThere) throw new DomainError("error.task.changed");
+			const { ticks } = session.demo;
+			await save({ ...session.demo, ticks: { ...ticks, [itemId]: { ...ticks?.[itemId], [place]: done } } });
+		},
+
+		async editAddress(itemId, { url, license, type, offers }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
@@ -770,14 +836,15 @@ export function createDemoRepository(session: Session, translator: Translator): 
 					throw new DomainError("error.edit.needs");
 				}
 			}
-			if ((!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
+			const sameOffers = !offers || offers.toSorted().join() === (item.offers ?? []).toSorted().join();
+			if (sameOffers && (!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
 			const state = session.demo;
 			checkEditCount(state);
 			await save({
 				...state,
 				addresses: [
 					...state.addresses,
-					{ item: itemId, type, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
+					{ item: itemId, type, offers, ...(url ? { url } : {}), ...(license ? { license } : {}), by: user, at: now() },
 				],
 			});
 		},
@@ -812,8 +879,9 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const { user, pageId } = requireUser(graph);
 			const item = requireItem(graph, itemId);
 			if (!mayDelete(card(graph, item), graph.links, { id: user, itemId: pageId, superadmin: user === "emile" })) throw new DomainError("error.edit.not_yours");
-			const isCountedOn = (item.isMissing || item.type === "standard") &&
-				graph.links.some((link) => link.to === itemId && !maintains(graph, link.from));
+			const build = item.isMissing ? buildOf(graph, itemId) : undefined;
+			const isCountedOn = (build && !worksOn(graph, build)) || ((item.isMissing || item.type === "standard") &&
+				graph.links.some((link) => link.to === itemId && link.verb !== "solves" && !maintains(graph, link.from)));
 			if (isCountedOn && user !== "emile") throw new DomainError("error.delete.needed");
 			await save({ ...session.demo, removed: [...(session.demo.removed ?? []), itemId] });
 		},
@@ -844,7 +912,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user, pageId } = requireUser(graph);
 			const state = session.demo;
-			if (verb === "needs" && requireItem(graph, to).outcome) throw new DomainError("error.stage.closed");
+			if ((verb === "needs" || verb === "solves" || verb === "part_of") && requireItem(graph, to).outcome) throw new DomainError("error.stage.closed");
 			checkLink(requireItem(graph, from), verb, requireItem(graph, to), {
 				exists: graph.links.some(
 					(link) => link.from === from && link.verb === verb && link.to === to,
@@ -856,6 +924,10 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				if (hasMaintainer(graph, from)) throw new DomainError("error.link.has_maintainer");
 				if (user !== "emile" || to !== pageId || requireItem(graph, from).type === "standard") throw new DomainError("error.link.only_yourself");
 			}
+			if (verb === "part_of" && requireItem(graph, to).type === "build") {
+				if (buildOf(graph, from)) throw new DomainError("error.build.taken");
+				if (!worksOn(graph, requireItem(graph, to))) throw new DomainError("error.build.not_yours");
+			}
 			checkLinkCount(state);
 			await save({ ...state, links: [...state.links, { from, verb, to, origin, by: user, at: now() }] });
 		},
@@ -864,7 +936,10 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const link = graph.links.find((one) => one.id === linkId && one.verb === verb && one.verb !== "maintained_by");
-			if (!link || (link.by !== user && !manages(graph, link.from))) throw new DomainError("error.link.gone");
+			const to = link && graph.items.get(link.to);
+			const arranges = !!to && (link.verb === "solves" ? leads(graph, to) || worksOn(graph, buildOf(graph, to.id))
+				: link.verb === "part_of" && to.type === "build" && (worksOn(graph, to) || leads(graph, requireItem(graph, link.from))));
+			if (!link || (link.by !== user && !manages(graph, link.from) && !arranges)) throw new DomainError("error.link.gone");
 			await save({ ...session.demo, undone: [...(session.demo.undone ?? []), linkId] });
 		},
 
@@ -907,37 +982,15 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			await save(state);
 		},
 
-		async openBuild(itemId, lang, goal) {
-			const graph = await load();
-			const { user, pageId } = requireUser(graph);
-			const item = requireItem(graph, itemId);
-			if (stageOf(item) === "closed") throw new DomainError("error.stage.closed");
-			if (stageOf(item) !== "request") throw new DomainError("error.stage.changed");
-			const projects = new Set(graph.links.filter((link) => link.verb === "needs" && link.to === itemId).map((link) => link.from));
-			const owned = hasMaintainer(graph, itemId);
-			if (!leads(graph, item) && (owned || ![...projects].some((id) => maintains(graph, id)))) throw new DomainError("error.stage.not_yours");
-			if (user !== "emile" && new Set([...projects, ...solutions(graph, itemId)]).size < WORKS_TO_BUILD) throw new DomainError("error.stage.projects");
-			let state = session.demo;
-			checkLinkCount(state);
-			if (!owned) {
-				state = addLinks(graph, state, [{ from: itemId, verb: "maintained_by", to: pageId }]);
-				// The person who wrote the request keeps a say, without showing on the page.
-				const author = graph.profiles.get(item.createdBy)?.itemId;
-				if (author && item.createdBy !== user) state = { ...state, teams: { ...state.teams, [itemId]: [
-					{ id: crypto.randomUUID(), profile: pageId, role: "owner", visible: true, network: null, identifier: null },
-					{ id: crypto.randomUUID(), profile: author, role: "maintainer", visible: false, network: null, identifier: null },
-				] } };
-			}
-			await save({ ...state, stages: [...(state.stages ?? []), { item: itemId, to: "build", lang, goal, by: user, at: now() }] });
-		},
-
 		async moveStage(itemId, { to, outcome, url }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
-			if (!leads(graph, item)) throw new DomainError("error.stage.not_yours");
+			// The team of a group build says when a section is done, and opens it again.
+			const arranges = item.isMissing && worksOn(graph, buildOf(graph, itemId)) && (to === "open" || outcome === "solved");
+			if (!leads(graph, item) && !arranges) throw new DomainError("error.stage.not_yours");
 			const here = stageOf(item);
-			if (to === "request" ? here !== "build" : to === "open" ? here !== "closed" : here === null || here === "closed") {
+			if (to === "open" ? here !== "closed" : here === null || here === "closed") {
 				throw new DomainError("error.stage.changed");
 			}
 			await save({ ...session.demo, stages: [...(session.demo.stages ?? []), {
@@ -956,15 +1009,11 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			);
 		},
 
-		async addMessage(itemId, { lang, text, parentId, solution }) {
+		async addMessage(itemId, { lang, text, parentId }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const request = requireItem(graph, itemId);
 			if (isPeople(request.type)) throw new DomainError("error.message.unknown");
-			if (solution) {
-				const work = requireItem(graph, solution);
-				if (parentId || !request.isMissing || request.outcome || !isUsable(work) || work.outcome) throw new DomainError("error.solution");
-			}
 			const state = session.demo;
 			if (parentId && (!graph.messages.some(m => m.id === parentId && m.itemId === itemId && !m.parentId)
 				|| state.uses?.some(use => use.message === parentId))) throw new DomainError("error.message.unknown");
@@ -972,7 +1021,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				throw new DomainError("error.demo.messages", { max: DEMO_LIMITS.messages });
 			}
 			await save({
-				...state, messages: [...state.messages, { item: itemId, parentId, solution, lang, text, by: user, at: now() }],
+				...state, messages: [...state.messages, { item: itemId, parentId, lang, text, by: user, at: now() }],
 			});
 			return `n${state.messages.length + 1}`;
 		},

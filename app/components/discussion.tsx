@@ -156,28 +156,20 @@ function threadsOf(messages: MessageView[]) {
 		(b.root?.votes?.total ?? 0) - (a.root?.votes?.total ?? 0) || a.order - b.order);
 }
 
-type Solution = { id: string; title: string; text: string } | null;
-
-function ReplyForm({ here, parent, limit, failed, solution }: {
-	here: string; parent?: MessageView; limit: number; failed?: ItemActionResult; solution?: Solution;
+function ReplyForm({ here, parent, limit, failed }: {
+	here: string; parent?: MessageView; limit: number; failed?: ItemActionResult;
 }) {
 	const { lang, t } = useTexts();
 	const id = parent ? `reply-${parent.id}` : "reply";
-	const text = failed?.values.text ?? "";
-	const initial = solution?.text && !text.split("\n").includes(solution.text) ? [text, solution.text].filter(Boolean).join("\n\n") : text;
 	return (
-		<form method="post" action={`${here}#${id}`} id={id} data-solution={solution?.text || undefined} data-discard={t("add.discard")} data-write={id} className="stack">
+		<form method="post" action={`${here}#${id}`} id={id} data-discard={t("add.discard")} data-write={id} className="stack">
 			<CsrfField />
 			<input type="hidden" name="intent" value="reply" />
 			{parent && <input type="hidden" name="parent" value={parent.id} />}
-			{solution && <label className="choice">
-				<input type="checkbox" name="solution" value={solution.id} defaultChecked={!failed || !!failed.values.solution} />
-				<span>{t("solution.attach", { name: solution.title })}</span>
-			</label>}
 			<Field
 				id={id + "-text"} mentions name="text" label={parent ? t("discussion.reply_to", { name: parent.author }) : t("discussion.label")}
 				rows={parent ? 3 : 4} maxLength={limit} required
-				error={failed?.errors.text} defaultValue={initial}
+				error={failed?.errors.text} defaultValue={failed?.values.text ?? ""}
 			/>
 			<details className="more" open={Boolean(failed?.values.lang && failed.values.lang !== "auto" && failed.values.lang !== lang)}>
 				<summary>{t("form.language")}</summary>
@@ -199,7 +191,7 @@ function ReplyForm({ here, parent, limit, failed, solution }: {
 }
 
 export function Discussion({
-	messages, here, limit, failed, reportError, readOnly, revision, solution, replyTo,
+	messages, here, limit, failed, reportError, readOnly, revision, replyTo,
 }: {
 	messages: MessageView[];
 	here: string;
@@ -207,7 +199,6 @@ export function Discussion({
 	failed?: ItemActionResult;
 	reportError?: FormError;
 	readOnly: boolean;
-	solution: Solution;
 	replyTo: string | null;
 	revision?: ItemActionResult;
 }) {
@@ -258,7 +249,7 @@ export function Discussion({
 					<DiscardDraft id={failed?.values.draft} />
 				</form>
 			)}
-			{!readOnly && <ReplyForm here={here} limit={limit} failed={failed?.values.parent ? undefined : failed} solution={solution} />}
+			{!readOnly && <ReplyForm here={here} limit={limit} failed={failed?.values.parent ? undefined : failed} />}
 		</section>
 	);
 }

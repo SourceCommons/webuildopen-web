@@ -9,7 +9,7 @@ import { isResource } from "~/lib/domain/types";
 import { findSpace, isCommunity } from "~/lib/domain/spaces";
 import { completeUrl, parseHttpsUrl, parsePastedUrl } from "~/lib/domain/urls";
 import {
-	address, attempt, checkRate, type FormErrors, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, resourceType, spaceNames, typedValues, languageChoice, textLanguage, writingLang,
+	address, attempt, checkRate, type FormErrors, joinBoxes, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, resourceType, resourceTypes, spaceNames, typedValues, languageChoice, textLanguage, writingLang,
 } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
@@ -17,13 +17,14 @@ import { bothLangs, itemPath, pagePath, translatedPath } from "~/lib/i18n/paths"
 import { prefill } from "~/lib/importer/prefill.server";
 import type { ImportedPage } from "~/lib/importer/types";
 import { resizeImage, selectedImage } from "~/lib/photos/resize";
-import type { NewItem } from "~/lib/repository/types";
+import type { NewItem, Repository } from "~/lib/repository/types";
 import { getServices, type Services } from "~/lib/services.server";
 import {
 	type AdditionResult, type AddKind, checkNames, findLookAlikes, parseKind,
 } from "~/lib/views/addition";
 import { pageInfo } from "~/lib/views/page";
 import { isSuggested, writingMessage } from "~/lib/views/plain-text";
+import { requestsToGather } from "~/lib/views/build";
 import { itemRef } from "~/lib/views/present";
 import type { Route } from "./+types/add";
 
@@ -33,6 +34,19 @@ function importState(pasted: string, page: ImportedPage | null): "example" | "re
 	if (!pasted) return null;
 	if (!page || !page.summary) return "unknown";
 	return page.isExample ? "example" : "read";
+}
+
+/** A group build starts with what it is for: a dozen requests to tick is enough, the page adds the others. */
+const GATHERED = 12;
+const IDS = /^[\w-]{1,100}$/;
+
+/** What a page is prepared for: a request to answer or to need, or a group build to complete. */
+async function purposeOf(repository: Repository, { forRequest = "", forBuild = "" }: Record<string, string | undefined>) {
+	const needs = forRequest.startsWith("needs:");
+	const id = forBuild || (needs ? forRequest.slice(6) : forRequest);
+	const item = IDS.test(id) ? (await repository.getItems([id])).get(id) : undefined;
+	if (!item || item.outcome || !(forBuild ? item.type === "build" : item.isMissing)) return null;
+	return { kind: forBuild ? "section" as const : needs ? "need" as const : "solution" as const, item };
 }
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -63,6 +77,17 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		user && asked === "missing" ? repository.maintainedItems() : [],
 	]);
 	const imported = pasted && takesRepository && !draft ? await prefill(services, pasted, own) : null;
+	const forBuild = asked === "missing" ? draft?.forBuild ?? read("forBuild", 100) : "";
+	const forRequest = takesRepository ? draft?.forRequest ?? read("forRequest", 100) : "";
+	const picked = read("section", 100);
+	const [purpose, gathered] = await Promise.all([
+		purposeOf(repository, { forRequest, forBuild }),
+		asked === "build" ? requestsToGather(repository, user, spaces.filter((one) => one.names[lang] === community).map((one) => one.id)) : [],
+	]);
+	const first = gathered.find((one) => one.id === picked);
+	// A page that comes from another one starts in the same communities.
+	const near = purpose?.item ?? first ?? maintained.find((one) => one.id === read("project", 60));
+	const nearby = near ? spaces.filter((one) => near.spaces.includes(one.id)).map((one) => one.names[lang]).join(", ") : "";
 	const guessed: AddKind = imported && isResource(imported.type) ? "resource" : "project";
 	const kind = asked ?? guessed;
 	return {
@@ -83,16 +108,19 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			: null,
 		imported: importState(pasted, imported),
 		known: known.map((item) => itemRef(lang, item)),
+		purpose: purpose && { kind: purpose.kind, ref: itemRef(lang, purpose.item) },
+		requests: [...new Set([...(first ? [first] : []), ...gathered])].slice(0, GATHERED).map((one) => itemRef(lang, one)),
 		prefilled: draft ?? {
+			forBuild, sections: first?.id ?? "", goal: "", offers: "",
 			topics: imported?.topics?.join(",") ?? "",
-			forRequest: takesRepository ? read("forRequest", 100) : "",
+			forRequest,
 			importedFields: imported ? importFields.filter(key => imported[key] && (key !== "type" || isResource(imported.type))).join(",") : "",
 			title: imported?.title.slice(0, limits.title).toWellFormed() ?? written("title"),
 			summary: imported?.summary.slice(0, limits.summary).toWellFormed() ?? written("summary"),
 			url: parsePastedUrl(pasted) ?? imported?.url ?? parseHttpsUrl(completeUrl(written("url"))) ?? "",
 			license: imported?.license ?? written("license"),
 			type: imported && isResource(imported.type) ? imported.type : resourceType.safeParse(url.searchParams.get("type")).data ?? "",
-			spaces: written("communities") || community,
+			spaces: written("communities") || community || nearby,
 			lang: requestedLanguage && requestedLanguage !== lang ? requestedLanguage : "auto",
 			...(url.searchParams.has("project") ? { project: read("project", 60) } : {}),
 		} as Record<string, string>,
@@ -116,6 +144,7 @@ function schemaFor(kind: AddKind, limits: Services["limits"]) {
 		url: address(limits, needsAddress ? "error.url" : undefined),
 		license: line(limits.license),
 		type: hasType ? resourceType : z.string().transform(() => null),
+		goal: line(limits.goal, kind === "build" ? "error.goal" : undefined), offers: resourceTypes,
 		lang: languageChoice,
 		spaces: spaceNames, tags: tagField(kind === "project" || kind === "resource"),
 		project: z.string(),
@@ -131,6 +160,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 	const image = selectedImage(form);
 	joinPickedSpaces(form);
 	joinTags(form);
+	joinBoxes(form, "offers");
+	joinBoxes(form, "section", "sections");
 	const kind = parseKind(form.get("kind")) ?? "project";
 	const draftId = new URL(request.url).searchParams.get("draft");
 	const draft = session.draft(draftId);
@@ -177,22 +208,24 @@ export async function action({ request, context }: Route.ActionArgs) {
 	const tagDetails = await resolveTags(value.tags);
 	if (!tagDetails) return answer("form", { tags: { key: "error.tags.unknown" } });
 	form.set("tagData", JSON.stringify(tagDetails));
-	const details: Record<string, string> = kind === "missing" ? { body: value.body, already: value.already, todo: value.todo } : {};
+	const details: Record<string, string> = kind === "missing" ? { body: value.body, already: value.already, todo: value.todo, goal: value.goal }
+		: kind === "build" ? { goal: value.goal } : {};
 	const title = kind === "missing" ? nameFromPhrase(value.title, value.lang) : value.title;
 	const unreadable = checkNames({ title });
 	if (Object.keys(unreadable).length > 0) return answer("form", unreadable);
 
 	const forRequest = kind === "project" || kind === "resource" ? String(form.get("forRequest") ?? "") : "";
-	const needs = kind === "project" && forRequest.startsWith("needs:");
-	const requestId = needs ? forRequest.slice(6) : forRequest;
-	const target = /^[\w-]{1,100}$/.test(requestId) ? (await repository.getItems([requestId])).get(requestId) : null;
+	const forBuild = kind === "missing" ? String(form.get("forBuild") ?? "") : "";
+	const purpose = await purposeOf(repository, { forRequest, forBuild });
+	const target = purpose && !(purpose.kind === "need" && kind !== "project") ? purpose.item : null;
+	const sections = kind === "build" ? String(form.get("sections") ?? "").split(",").filter((id) => IDS.test(id)).slice(0, GATHERED) : [];
 
 	// A guest may prepare a page, never publish or link anything. Only store
 	// known, bounded fields. After sign-in the owner reviews the entire form.
 	if (!user) {
 		const auto = String(form.get("importedFields") ?? "").split(",");
 		const savedId = await session.saveDraft({
-			...(target?.isMissing ? { forRequest } : {}),
+			...(target ? { forRequest, forBuild } : {}), sections: sections.join(","), offers: value.offers.join(","),
 			importedFields: importFields.filter(key => auto.includes(key)).join(","),
 			kind, ...details, title: value.title, summary: value.summary, lang: parsed.value.lang, fallback: value.lang,
 			url: value.url ?? "", type: value.type ?? "", license: value.license,
@@ -240,9 +273,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 	}
 	const item: NewItem = {
 		lang: value.lang, spaces: value.spaces, tags: value.tags, tagDetails, title, ...details, summary: toSentence(value.summary, limits.summary), isMissing: kind === "missing",
-		type: kind === "project" || kind === "standard" ? kind : (value.type ?? "code"),
-		url: kind === "missing" ? null : value.url,
-		license: kind === "missing" || kind === "standard" ? null : value.license || null,
+		...(kind === "project" && value.offers.length > 0 && { offers: value.offers }),
+		type: kind === "project" || kind === "standard" || kind === "build" ? kind : (value.type ?? "code"),
+		url: kind === "missing" || kind === "build" ? null : value.url,
+		license: kind === "missing" || kind === "standard" || kind === "build" ? null : value.license || null,
 	};
 	const result = await attempt(async () => {
 		await checkRate(services, "publish");
@@ -250,17 +284,22 @@ export async function action({ request, context }: Route.ActionArgs) {
 			item,
 			maintain: kind === "project" || (kind === "resource" && value.maintain === "yes"),
 			...(kind === "missing" && value.project ? { forProject: value.project } : {}),
+			...(target && purpose?.kind === "need" && { need: { existing: target.id } }),
+			...(target && purpose?.kind === "solution" && { forRequest: target.id }),
+			...(target && purpose?.kind === "section" && { forBuild: target.id }),
+			...(sections.length > 0 && { sections }),
 		}, image && editor ? await resizeImage(editor, image) : undefined);
 	});
 	if (result.error) return answer(looksAlike ? "check" : "form", { form: result.error }, check);
 	if (draft) session.clearDraft();
 	session.finishWriting(kind);
-	if (target?.isMissing) {
-		session.setFlash(needs ? "project_added" : kind === "resource" ? "resource_ready" : "project_ready");
-		const next = needs ? "?need=1#need" : "?solution=" + encodeURIComponent(result.value.id) + "#reply";
-		return redirect(itemPath(lang, target.slugs[lang]) + next, 303);
+	if (target && purpose) {
+		const { kind: reason } = purpose;
+		session.setFlash(reason === "need" ? "needed" : reason === "solution" ? "solution_added" : "section_added");
+		const place = reason === "need" ? "" : reason === "solution" ? "#solutions" : `#section-${result.value.id}`;
+		return redirect(itemPath(lang, target.slugs[lang]) + place, 303);
 	}
-	session.setFlash("published");
+	session.setFlash(kind === "build" ? "build_opened" : "published");
 	return redirect(itemPath(lang, result.value.slugs[lang]), 303);
 }
 
@@ -276,7 +315,7 @@ export default function Add({ loaderData, actionData }: Route.ComponentProps) {
 			hasDraft={loaderData.hasDraft} expired={loaderData.expired} fromAction={Boolean(actionData)}
 			space={loaderData.space} imported={actionData ? null : loaderData.imported}
 			known={actionData ? [] : loaderData.known}
-			spaces={spaces} spaceIds={loaderData.spaceIds} projects={projects} repositories={loaderData.repositories} limits={limits}
+			spaces={spaces} spaceIds={loaderData.spaceIds} projects={projects} requests={loaderData.requests} purpose={loaderData.purpose} repositories={loaderData.repositories} limits={limits}
 			suggested={!actionData && loaderData.suggested} writing={loaderData.writing}
 		/>
 	);

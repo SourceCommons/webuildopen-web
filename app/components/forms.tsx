@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { WRITING_LANGS, type WritingLang } from "~/lib/domain/types";
+import { RESOURCE_TYPES, WRITING_LANGS, type WritingLang } from "~/lib/domain/types";
 import { slugify } from "~/lib/domain/text";
 import type { TextLimits } from "~/lib/domain/limits";
 import type { FormError, FormErrors } from "~/lib/http/forms";
@@ -49,9 +49,10 @@ export function Field({ mentions, id, label, hint, error, rows, type = "text", .
 	const described = [count && "summary-count", hint && `${id}-hint`, error && `${id}-error`].filter(Boolean).join(" ");
 	const shared = {
 		id,
-		"data-markdown": (rows && rows > 1) || input.name === "summary" ? "" : undefined,
+		// A goal is one plain sentence.
+		"data-markdown": input.name !== "goal" && (rows && rows > 1) || input.name === "summary" ? "" : undefined,
 		...input,
-		"data-mentions": mentions || ["title", "summary", "body", "already", "todo"].includes(input.name) ? "" : undefined,
+		"data-mentions": mentions || ["title", "summary", "body", "already", "todo", "goal"].includes(input.name) ? "" : undefined,
 		// The page comes back on the first field to correct.
 		autoFocus: error !== undefined || input.autoFocus,
 		"aria-describedby": described || undefined,
@@ -76,19 +77,22 @@ export function Field({ mentions, id, label, hint, error, rows, type = "text", .
 }
 
 /** The questions and limits stay the same when a request is reopened. */
-export function RequestFields({ values, limits, errors, lang, focusTitle, typeField }: {
-	values: Partial<Record<"title" | "summary" | "body" | "already" | "todo", string>>;
+export function RequestFields({ values, limits, errors, lang, focusTitle, typeField, isSection }: {
+	values: Partial<Record<"title" | "summary" | "goal" | "body" | "already" | "todo", string>>;
 	limits: TextLimits;
 	errors: FormErrors;
 	lang?: string;
 	focusTitle?: boolean;
 	/** The type is chosen when creating a request, before any optional questions. */
 	typeField?: ReactNode;
+	/** For a section of a group build, the goal comes right after the description. */
+	isSection?: boolean;
 }) {
 	const { t } = useTexts();
 	const questions = [
 		["title", "add.title.missing", 1, limits.title],
 		["summary", "add.summary.missing", 3, limits.summary],
+		["goal", "field.goal", 2, limits.goal],
 		["body", "field.body", 3, limits.body],
 		["already", "field.already", 2, limits.listField],
 		["todo", "field.todo", 2, limits.listField],
@@ -103,15 +107,40 @@ export function RequestFields({ values, limits, errors, lang, focusTitle, typeFi
 		);
 	});
 	if (!typeField) return fields;
-	const open = questions.slice(2).some(([name]) => values[name] || errors[name]);
+	const first = isSection ? 3 : 2;
+	const open = questions.slice(first).some(([name]) => values[name] || errors[name]);
 	return <>
-		{fields.slice(0, 2)}
+		{fields.slice(0, first)}
 		{typeField}
 		<details className="more request-extra" open={open}>
 			<summary>{t("add.request_details")}</summary>
-			<div className="stack wide">{fields.slice(2)}</div>
+			<div className="stack wide">{fields.slice(first)}</div>
 		</details>
 	</>;
+}
+
+/** What a project lets others reuse: it then also shows among the resources. */
+export function OffersField({ value = "" }: {
+	/** Types between commas. */
+	value?: string;
+}) {
+	const { t } = useTexts();
+	const offered = value.split(",");
+	return (
+		<fieldset className="communities">
+			<legend>{t("form.optional", { label: t("form.offers") })}</legend>
+			{/* Says that the boxes were shown, even when none is ticked. */}
+			<input type="hidden" name="asksOffers" value="yes" />
+			<div className="picks">
+				{RESOURCE_TYPES.map((type) => (
+					<label key={type}>
+						<input type="checkbox" name="offers" value={type} defaultChecked={offered.includes(type)} />
+						<span>{t(`type.${type}`)}</span>
+					</label>
+				))}
+			</div>
+		</fieldset>
+	);
 }
 
 const same = (a: string) => (b: string) => slugify(a) === slugify(b);

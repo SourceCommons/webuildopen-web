@@ -140,7 +140,7 @@ export function byVisits(items: ItemCard[]): ItemCard[] {
 	return items.toSorted((a, b) => (b.stats?.visits ?? 0) - (a.stats?.visits ?? 0));
 }
 
-const interest = (item: ItemCard) => (item.isMissing ? item.neededBy : item.usedBy + item.users);
+const interest = (item: ItemCard) => (item.isMissing || item.type === "build" ? item.neededBy : item.usedBy + item.users);
 
 /** The ways to order a list. The first one is what a list does by itself. */
 export const SORTS = ["use", "date", "views"] as const;

@@ -15,7 +15,7 @@ function RevisionText({ revision }: { revision: RevisionView }) {
 	switch (kind) {
 		case "created":
 			// The page of a person is born with their account.
-			return <Rich k={author.href === item.href ? "revision.joined" : "revision.created"} {...places} />;
+			return <Rich k={author.href === item.href ? "revision.joined" : item.type === "build" ? "revision.build" : "revision.created"} {...places} />;
 		case "message_added":
 			return <Rich k="revision.message_added" {...places} />;
 		case "use_declared":
@@ -37,7 +37,7 @@ function RevisionText({ revision }: { revision: RevisionView }) {
 		case "stage_changed":
 			return revision.move === "closed"
 				? <Rich k="revision.closed" {...places} outcome={revision.outcome ? t(`outcome.${revision.outcome}`) : ""} />
-				: <Rich k={`revision.${revision.move === "request" || revision.move === "open" ? revision.move : "build"}`} {...places} />;
+				: <Rich k="revision.open" {...places} />;
 		case "linked":
 		case "use_confirmed":
 			if (verb === "verb.maintained_by.out" && other?.href === author.href) return <Rich k="revision.in_charge" {...places} />;

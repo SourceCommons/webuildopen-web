@@ -88,9 +88,10 @@ a.missing,
 	--tint: #fff3f3;
 }
 .tone-build,
+.building #title,
 a.build {
-	--tone: #7d4300;
-	--tint: #fdeccf;
+	--tone: #15692d;
+	--tint: #e3f6e7;
 }
 .tone-closed,
 a.closed {
@@ -840,7 +841,7 @@ legend {
 	field-sizing: content;
 	resize: none;
 }
-.wanting #title {
+:is(.wanting, .building) #title {
 	border-bottom: 4px dotted currentColor;
 	color: var(--tone);
 }
@@ -2048,7 +2049,7 @@ html:has(#audience:not([hidden])) {
 	font-size: 16px;
 }
 .response-actions { margin: 24px 0 8px; gap: 10px 12px; }
-.response-actions summary {
+.response-actions summary, .response-actions > .button {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -2058,7 +2059,7 @@ html:has(#audience:not([hidden])) {
 	font: 600 16px/1.45 var(--font);
 	text-decoration: none;
 }
-.response-actions summary:hover, .response-actions details[open] summary { background: var(--wash); }
+.response-actions > .button:hover, .response-actions summary:hover, .response-actions details[open] summary { background: var(--wash); }
 .response-actions summary::after {
 	content: "";
 	width: 7px;
@@ -2104,6 +2105,81 @@ html:has(#audience:not([hidden])) {
 	.tabs.with-management { font-size: 14px; }
 	.tabs.with-management ul { flex-wrap: nowrap; overflow-x: auto; white-space: nowrap; }
 }
+
+/* A group build: one section for each request, along one line with its state. */
+.part-of { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 10px 0 0; }
+.progress progress {
+	appearance: none;
+	width: 96px;
+	height: 6px;
+	margin-right: 12px;
+	vertical-align: .15em;
+	border: 0;
+	background: var(--line);
+}
+.progress progress::-webkit-progress-bar { background: var(--line); }
+.progress progress::-webkit-progress-value { background: #15692d; }
+.progress progress::-moz-progress-bar { background: #15692d; }
+.build-sections { margin: 0; padding: 0; list-style: none; }
+.build-sections .goal + :is(ul, .list) { margin-top: 12px; }
+.build-sections > li {
+	padding: 20px 0 14px;
+	border-bottom: 1px solid var(--line);
+	scroll-margin-top: 20px;
+}
+.build-sections h3 { margin: 0; font-size: 24px; line-height: 1.3; }
+.build-sections h3 > a { margin-right: 6px; color: var(--link); text-decoration-style: solid; }
+/* Red, yellow, green: to start, in progress, solved. The word is always written. */
+.status-todo { --tone: #b94646; --tint: #fff0f0; }
+.status-doing { --tone: #6b4e00; --tint: #ffe79a; }
+.status-done { --tone: #15692d; --tint: #e3f6e7; }
+.build-sections .goal, .build-sections .offered { margin-top: 12px; }
+.section-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 0 22px; margin-top: 6px; font: var(--small); }
+.section-tools > a, .section-tools > form > .as-link, .solutions .as-link { display: inline-flex; align-items: center; min-height: var(--touch); }
+.section-tools .fill-in[open] { flex-basis: 100%; min-width: 0; }
+.section-tools .fill-in > form:not(.stack) { margin-top: 8px; }
+.add-section { margin-top: 28px; }
+.add-section h3 { margin: 0 0 10px; }
+.add-section .row { align-items: center; gap: 12px 20px; }
+.gather { display: flex; flex: 1 1 300px; gap: 8px; max-width: 420px; }
+.gather .suggestions { flex: 1; }
+.solutions { margin: 4px 0 0; padding: 0; list-style: none; }
+.solutions > li { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: var(--touch); }
+.solutions .as-link { font: var(--small); }
+.own-pages { margin-bottom: 14px; }
+.own-pages > a, .project-results > a { display: flex; align-items: center; min-height: var(--touch); width: fit-content; }
+.offer .row { align-items: center; gap: 4px 20px; }
+
+/* Tasks: a box to tick for the people who can edit, a mark for the others. */
+.tasks { margin: 10px 0 0; padding: 0; list-style: none; }
+.tasks > li { display: flex; align-items: flex-start; min-height: 36px; }
+.tasks > li > div { padding-top: 5px; min-width: 0; }
+.tasks > li > div > * { margin: 0; }
+.tasks .done > div { color: #15692d; }
+.tasks button, .tasks .box {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: var(--touch);
+	height: var(--touch);
+	margin: -4px 4px -4px -12px;
+	padding: 0;
+	border: 0;
+	background: none;
+}
+.tasks :is(button, .box)::before {
+	content: "";
+	width: 18px;
+	height: 18px;
+	border: 1.5px solid var(--second);
+}
+.tasks button:hover::before { border-color: var(--link); }
+.tasks .done :is(button, .box)::before {
+	border-color: #15692d;
+	background: #15692d url("/check.svg") center / 100%;
+}
+.add-task { display: flex; flex-wrap: wrap; gap: 8px; max-width: 500px; }
+.add-task input { flex: 1 1 200px; min-width: 0; }
 
 .request-actions .action .suggestions { flex: 1 1 150px; max-width: 330px; }
 .request-actions .as-link { font-size: 15px; margin-top: 8px; }
@@ -2484,7 +2560,7 @@ main blockquote > :last-child { margin-bottom: 0; }
 	text-underline-offset: 3px;
 }
 .mention-list a .missing { color: #b94646; text-decoration-style: dotted; }
-.mention-list a .build { color: #7d4300; text-decoration-style: dotted; }
+.mention-list a .build { color: #15692d; text-decoration-style: dotted; }
 .mention-list a .closed { color: #4d545a; }
 .mention-list summary {
 	display: flex;

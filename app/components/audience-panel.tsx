@@ -7,7 +7,7 @@ import { useShell, useTexts } from "./shell";
 import script from "./audience.js?raw";
 
 const confirmations: Partial<Record<Flash, string>> = {
-	published: "item_published", project_ready: "item_published", project_added: "item_published",
+	published: "item_published", build_opened: "item_published", solution_added: "solution_offered", section_added: "section_added",
 	existing: "existing_item_chosen", edited: "item_edited",
 	needed: "request_supported", joined: "existing_item_chosen", built: "request_fulfilled",
 	replied: "public_reply_posted", linked: "link_added", confirmed: "use_confirmed",
@@ -28,7 +28,7 @@ export function Audience() {
 	const section = sections.safeParse(route?.id.replace(/^(fr|en|routes)\//, ""));
 	const page = section.success && route?.loaderData && !(section.data === "sign-in" && shell.user)
 		? section.data : undefined;
-	const kind = item ? item.missing ? item.stage === "build" ? "build" : "missing" : isPeople(item.type) ? "profile"
+	const kind = item ? item.missing ? "missing" : isPeople(item.type) ? "profile"
 		: isResource(item.type) ? "resource" : item.type : add?.kind;
 	const count = search?.query ? search.entries.length + search.communities.length : undefined;
 	const results = count === undefined ? undefined : count === 0 ? "none" : count === 1 ? "one" : "many";

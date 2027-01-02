@@ -14,11 +14,13 @@ import { useLang, useTexts, WebLink } from "./shell";
  * colour says the type; it is filled when the thing exists, and only outlined when
  * it is still missing. The word always says it too. A person needs none.
  */
-export function Tags({ type, missing, stage, outcome, listed }: {
+export function Tags({ type, missing, stage, outcome, offers = [], listed }: {
 	type: ItemType;
 	missing: boolean;
 	stage?: Stage;
 	outcome?: Outcome;
+	/** What a project lets others reuse. */
+	offers?: ItemType[];
 	/** In a list of requests, projects or standards, whose title already says so. */
 	listed?: boolean;
 }) {
@@ -27,7 +29,9 @@ export function Tags({ type, missing, stage, outcome, listed }: {
 	// A list of closed pages mixes the endings: each line says its own.
 	const standing = tone === "closed" ? t(outcome ? `outcome.${outcome}` : "tag.closed")
 		: !listed && (tone === "missing" || tone === "build") ? t(`tag.${tone}`) : null;
-	if (type === "person" || (listed && !standing && !missing && (type === "project" || type === "standard"))) return null;
+	// The stage of a group build already says what it is.
+	const kind = type === "build" || (listed && !missing && (type === "project" || type === "standard")) ? null : type;
+	if (type === "person" || (!standing && !kind && !offers.length)) return null;
 	return (
 		<>
 			{" "}
@@ -37,7 +41,8 @@ export function Tags({ type, missing, stage, outcome, listed }: {
 						<span className={`tag tag-${tone} tone-${tone}`}>{standing}</span>{" "}
 					</>
 				)}
-				<span className={`tag tone-${type}${missing ? " tag-open" : ""}`}>{t(`tag.${type}`)}</span>
+				{kind && <span className={`tag tone-${kind}${missing ? " tag-open" : ""}`}>{t(`tag.${kind}`)}</span>}
+				{offers.map((one) => <Fragment key={one}>{" "}<span className={`tag tag-open tone-${one}`}>{t(`tag.${one}`)}</span></Fragment>)}
 			</span>
 		</>
 	);
@@ -48,7 +53,7 @@ export function Verified() {
 	return <span className="verified" role="img" aria-label={t("verified")} title={t("verified")} />;
 }
 
-/** Blue when the thing exists, red and dotted for a request, brown for a group build, grey once closed. */
+/** Blue when the thing exists, red and dotted for a request, green for a group build, grey once closed. */
 export function ItemLink({
 	item, label, tags, listed, newTab,
 }: {
@@ -107,6 +112,17 @@ export function NeededText({ value }: { value: number }) {
 	return <span className="meta">{value === 0 ? t("count.needed.none") : plural("count.needed", value)}</span>;
 }
 
+/** How many sections of a group build are done, in words and as a line. */
+export function Progress({ done, total }: { done: number; total: number }) {
+	const { t, plural } = useTexts();
+	return (
+		<span className="progress">
+			<progress value={done} max={total} aria-hidden="true" />
+			{plural("build.sections", total)}{done > 0 && <>, {done === total ? t("build.all_done") : plural("build.done", done)}</>}
+		</span>
+	);
+}
+
 /** How many requests a project shows in a list. The others are on its page. */
 const SOUGHT = 3;
 
@@ -134,7 +150,7 @@ export function ItemList({
 	if (entries.length === 0) return empty ? <p className="empty">{empty}</p> : null;
 	return (
 		<ul className="entries">
-			{entries.map(({ ref, summary, summaryLang, pending, needed, evidence }) => {
+			{entries.map(({ ref, summary, summaryLang, pending, needed, progress, evidence }) => {
 				const works = maintained[ref.id];
 				const sought = requests[ref.id] ?? [];
 				const proof = evidenceText(lang, evidence);
@@ -149,6 +165,7 @@ export function ItemList({
 								<Markdown value={summary} />
 							</div>
 							{pending && summary && <p className="meta">{t("translation.pending")}</p>}
+							{progress && <p className="meta"><Progress {...progress} /></p>}
 							{proof && <p className="meta">{proof}</p>}
 							{sought.length > 0 && (
 								<p className="meta">

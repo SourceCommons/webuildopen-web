@@ -5,7 +5,7 @@ import type { TabsData } from "~/components/item-tabs";
 import { repositoryPath } from "../domain/mentions";
 import { fold } from "../domain/text";
 import { allFields } from "../domain/search";
-import { WORKS_TO_BUILD, stageOf } from "../domain/stages";
+import { stageOf } from "../domain/stages";
 import { isPeople, isResource, isUsable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
 import { type Alternates, bothLangs, itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
@@ -48,19 +48,15 @@ export function management(item: Item, links: Link[], user: Profile | null) {
 }
 
 /** What this person can do with the stage of a page. The database decides again. */
-export function stageRights(item: ItemCard, links: Link[], user: Profile | null, maintained: { id: string }[]) {
+export function stageRights(item: ItemCard, user: Profile | null) {
 	const now = stageOf(item);
 	const team = !!user && !!item.canManage;
 	const leads = !!user && (team || (!item.managed && item.createdBy === user.id));
-	const works = new Set([...(item.solutions ?? []), ...links.filter(link => link.verb === "needs" && link.to === item.id).map(link => link.from)]);
-	const needsIt = !item.managed && links.some((link) =>
-		link.verb === "needs" && link.to === item.id && maintained.some((one) => one.id === link.from));
 	return {
-		open: now === "request" && (leads || needsIt) && (works.size >= WORKS_TO_BUILD || !!user?.superadmin),
-		undo: now === "build" && leads,
 		launch: item.isMissing && now !== "closed" && team,
 		close: now !== null && now !== "closed" && leads,
-		reopen: now === "closed" && leads,
+		// The team of a group build says when a section is done, and opens it again.
+		reopen: now === "closed" && (leads || (item.isMissing && !!item.canArrange)),
 	};
 }
 
@@ -76,7 +72,8 @@ export function itemTabs(lang: Lang, item: Item, messageCount: number, links: Li
 
 /** The list an item belongs to. */
 function listOf(item: Item): PageKey {
-	if (item.isMissing) return item.stage ? "builds" : "missing";
+	if (item.isMissing) return "missing";
+	if (item.type === "build") return "builds";
 	if (isResource(item.type)) return "resources";
 	if (item.type === "standard") return "standards";
 	return isPeople(item.type) ? "people" : "projects";
@@ -169,7 +166,7 @@ export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, 
 	const isRepository = item.type === "project" && repositoryPath(item.url ?? "") !== null;
 	const type = item.isMissing ? "WebPage" : isRepository ? "SoftwareSourceCode" : ({
 		code: "SoftwareSourceCode", data: "Dataset", person: "Person", organization: "Organization",
-		api: "WebAPI", project: "Project", model: "CreativeWork", standard: "CreativeWork",
+		api: "WebAPI", project: "Project", model: "CreativeWork", standard: "CreativeWork", build: "Project",
 	} as const)[item.type];
 	const details = {
 		"@type": type, name: fields.title, ...about,

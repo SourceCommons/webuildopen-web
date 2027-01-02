@@ -4,7 +4,7 @@ import { changedFields, withCurrent } from "../domain/edits";
 import { invitationRows, teamRows } from "../domain/team";
 import { DomainError } from "../domain/errors";
 import { byInterest, duplicateIds, similarItems } from "../domain/search";
-import { type ItemCard, type Link, otherLang, type Profile } from "../domain/types";
+import { isResource, type ItemCard, type Link, otherLang, type Profile } from "../domain/types";
 import { parsePastedUrl } from "../domain/urls";
 import { isMessageKey, type MessageKey } from "../i18n/messages";
 import {
@@ -215,10 +215,14 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			let query = client.from("item_cards").select(CARD_COLUMNS);
 			if (stage === "closed") query = query.not("outcome", "is", null);
 			else if (stage !== "any") query = query.is("outcome", null);
-			if (stage === "request") query = query.eq("is_missing", true).is("stage", null);
-			else if (stage === "build" || stage === "live") query = query.eq("stage", stage);
+			if (stage === "request") query = query.eq("is_missing", true);
+			else if (stage === "build") query = query.eq("type", "build");
+			else if (stage === "live") query = query.eq("stage", "live");
 			if (missing !== undefined) query = query.eq("is_missing", missing);
-			if (types) query = query.in("type", [...types]);
+			// A project is also found under each kind of resource it offers.
+			const offered = types?.filter(isResource);
+			if (types && offered?.length) query = query.or(`type.in.(${types.join()}),offers.ov.{${offered.join()}}`);
+			else if (types) query = query.in("type", [...types]);
 			if (anyTags) query = query.overlaps("tags", anyTags);
 			if (space) query = query.contains("communities", [space]);
 			query = query.order("created_at", { ascending: false }).order("id");
@@ -517,12 +521,13 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return requireCard(itemId);
 		},
 
-		async editAddress(itemId, { url, license, type }) {
+		async editAddress(itemId, { url, license, type, offers }) {
 			requireUser();
 			const item = await requireCard(itemId);
-			if ((!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
+			const sameOffers = !offers || offers.toSorted().join() === (item.offers ?? []).toSorted().join();
+			if (sameOffers && (!type || type === item.type) && item.url === url && item.license === license) throw new DomainError("error.edit.nothing");
 			// Someone else's item is out of reach: nothing is changed, nothing comes back.
-			const answer = await client.from("items").update({ url, license, type }).eq("id", itemId).select("id");
+			const answer = await client.from("items").update({ url, license, type, offers }).eq("id", itemId).select("id");
 			if ((check(answer) as unknown[]).length === 0) throw new DomainError("error.edit.not_yours");
 		},
 
@@ -586,9 +591,9 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("mark_built", { item: itemId, url, type, license }), "error.built.not_yours");
 		},
 
-		async openBuild(item, lang, goal) {
+		async checkTask(item, { place, label, done }) {
 			requireUser();
-			check(await client.rpc("open_build", { item, lang, goal }));
+			check(await client.rpc("check_task", { item, place, label, done }));
 		},
 
 		async moveStage(item, { to, outcome = null, url = null }) {
@@ -601,13 +606,11 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("claim", { item: itemId }), "error.link.has_maintainer");
 		},
 
-		async addMessage(itemId, { lang, text, parentId, solution }) {
+		async addMessage(itemId, { lang, text, parentId }) {
 			requireUser();
 			if (parentId && !UUID.test(parentId)) throw new DomainError("error.message.unknown");
 			const args = { item: itemId, lang, body: text };
-			if (solution && (parentId || !UUID.test(solution))) throw new DomainError("error.solution");
-			const answer = solution ? await client.rpc("add_solution", { ...args, solution })
-				: parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
+			const answer = parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
 			const id = String(check(answer, "error.item.unknown"));
 			if (parentId || text.includes("@")) await signalComment(id);
 			return id;
