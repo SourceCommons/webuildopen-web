@@ -42,9 +42,9 @@ async function translate(engine: TranslationEngine | undefined, from: Lang, text
 	async function run() {
 		for (let parts = batches.shift(); parts; parts = batches.shift()) {
 			const fields = Object.fromEntries(parts.map((value,i) => ["part"+i,value]));
-			const output = await engine!({ kind:"expert", target:"form", sourceAt:"", fields, from, to:opposite(from) }).catch(()=>null);
+			const response = await engine!({ kind:"expert", target:"form", sourceAt:"", fields, from, to:opposite(from) }).catch(()=>null);
 			parts.forEach((source,i) => {
-				const text = output?.["part"+i]?.trim();
+				const text = response?.["part"+i]?.trim();
 				if (text) result.set(source,text);
 			});
 		}

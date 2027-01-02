@@ -107,3 +107,16 @@ it("retries missing translations instead of marking a partial question as transl
 	const retried=await translateForm(async()=>({part0:"Choisissez",part1:"Oui",part2:"Non"}),partial,"en",undefined,"fr");
 	expect(retried.questions[0]?.translated?.options).toEqual(["Oui","Non"]);
 });
+
+it("localizes a legacy opinion and its previous wording without modifying the saved snapshot",async()=>{
+	const legacy={...initialQuestion,label:"Why do you use this data?"};
+	const opinion={id:crypto.randomUUID(),name:"Atlas",organization:"",proof:"",verified:false,photo:false,state:"published" as const,
+		questions:[legacy],answers:{[legacy.id]:["I use the maps."]}};
+	const page={settings:{...initialSettings,questions:[{...legacy,label:"What do you use?"}]},
+		identity:initialSettings.targets,opinions:[opinion],totals:[],allowed:true};
+	const engine:TranslationEngine=async job=>Object.fromEntries(Object.entries(job.fields).map(([k,v])=>[k,job.to+" "+v]));
+	const old=await translateExpertPage(engine,page,"fr","en","cards");
+	expect(old.opinions[0]?.questions[0]).toMatchObject({translated:{label:"fr Why do you use this data?"},reply:{values:["fr I use the maps."]}});
+	expect(opinion.questions[0]?.translated).toBeUndefined();
+	expect(opinion.questions[0]?.reply).toBeUndefined();
+});
