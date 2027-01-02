@@ -75,7 +75,7 @@ export const cardRows = z.array(
 		sections: z.number(), sections_done: z.number(),
 		tags: z.array(z.string()).optional(), communities: z.array(z.string()), needed_by: z.number(), used_by: z.number(), users: z.number(),
 		managed: z.boolean(), can_manage: z.boolean(), verified: z.boolean(),
-		stage: z.enum(["build", "live"]).nullable(), outcome: z.enum(OUTCOMES).nullable(), moved_url: z.string().nullable(),
+		stage: z.literal("live").nullable(), outcome: z.enum(OUTCOMES).nullable(), moved_url: z.string().nullable(),
 		visits: z.number(), likes: z.number(), thanks: z.number(), loves: z.number(), wows: z.number(), my_reaction: z.enum(REACTIONS).nullable(),
 		stars: z.number().nullable(), pushed_at: date.nullable(),
 		github_info: z.object({
@@ -86,7 +86,7 @@ export const cardRows = z.array(
 		const slug = (site: Lang) => row.texts.find((text) => text.lang === site)?.slug ?? "";
 		const item: Item = {
 			id: row.id, type: row.type, isMissing: row.is_missing, url: row.url, license: row.license,
-			...(row.stage === "live" && { stage: row.stage }), ...(row.offers.length > 0 && { offers: row.offers }), ...(row.outcome && { outcome: row.outcome }), ...(row.moved_url && { movedUrl: row.moved_url }),
+			...(row.stage && { stage: row.stage }), ...(row.offers.length > 0 && { offers: row.offers }), ...(row.outcome && { outcome: row.outcome }), ...(row.moved_url && { movedUrl: row.moved_url }),
 			tagDetails: row.tag_details, tags: row.tags, spaces: row.communities, createdBy: row.created_by, createdAt: row.created_at,
 			text: localized(row.texts), slugs: { fr: slug("fr"), en: slug("en") },
 		};

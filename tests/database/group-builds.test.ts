@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from "node:fs";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { newItem, openDatabase, type Visitor } from "./database";
 
@@ -166,14 +167,6 @@ describe("a solution", () => {
 		const stranger = await base.signUp("Noa");
 		expect(await unlink(stranger.id, kept, "solves", wanted)).toEqual([]);
 	});
-
-	it("keeps the suggestions once written as messages", async () => {
-		const wanted = await request("Liste des fontaines");
-		const work = await publish(owner.id, "Fontaines", { type: "data", url: "https://example.org/fontaines" });
-		await base.as(passer.id, "select add_solution($1, $2, 'fr', 'Une piste.')", [wanted, work]);
-		await link(helper.id, work, "solves", wanted);
-		expect(await card(wanted)).toMatchObject({ solutions: [work] });
-	});
 });
 
 describe("the tasks of a request", () => {
@@ -222,3 +215,29 @@ it("says what a project lets others reuse, until it becomes a resource", async (
 	await base.as(owner.id, "update items set type = 'api' where id = $1", [project]);
 	expect(await card(project)).toMatchObject({ offers: [] });
 });
+
+it("turns the suggestions once written as messages into links, without telling anyone again", async () => {
+	const last = "20270102150000_solutions_as_links.sql";
+	const files = readdirSync("supabase/migrations").toSorted();
+	const old = await openDatabase(files.filter((file) => file < last));
+	const [ruth, robin] = [await old.signUp("Ruth"), await old.signUp("Robin")];
+	const add = async (who: string, title: string, fields: Record<string, unknown>) => (await old.as<{ id: string }>(who,
+		"select publish($1::jsonb) as id", [JSON.stringify({ item: newItem(title, fields), maintain: false })]))[0]!.id;
+	const wanted = await add(ruth.id, "Liste des fontaines", { type: "data", isMissing: true });
+	const work = await add(robin.id, "Fontaines", { type: "data", url: "https://example.org/fontaines" });
+	await old.as(robin.id, "select add_solution($1, $2, 'fr', 'Une piste.')", [wanted, work]);
+	await old.as(ruth.id, "select add_solution($1, $2, 'fr', 'La même.')", [wanted, work]);
+	await old.db.exec("alter table items disable trigger user; update items set stage = 'build' where is_missing; alter table items enable trigger user");
+	const count = async () => (await old.db.query<{ n: number }>("select count(*)::int as n from revisions")).rows[0]!.n;
+	const before = await count();
+
+	for (const file of files.filter((one) => one >= last)) await old.db.exec(readFileSync(`supabase/migrations/${file}`, "utf8"));
+	expect(await old.as(null, "select solutions, stage, is_missing from item_cards where id = $1", [wanted]))
+		.toEqual([{ solutions: [work], stage: null, is_missing: true }]);
+	expect(await old.as(null, "select author from links where verb = 'solves'")).toEqual([{ author: robin.id }]);
+	expect(await old.as(null, "select body from message_texts where provenance = 'original' order by body")).toEqual([{ body: "La même." }, { body: "Une piste." }]);
+	expect(await count()).toBe(before);
+	// The rules of the links watch again.
+	await expect(old.as(robin.id, "insert into links(from_item, verb, to_item, author) values ($1, 'solves', $2, $3)", [wanted, work, robin.id]))
+		.rejects.toThrow("error.solution");
+}, 60_000);

@@ -137,8 +137,7 @@ or may not do, then undoes everything. **Every line must say `ok`.**
 
 ## Tags and request suggestions
 
-Install the draft capacity, Wikidata tags and request solutions migrations in that order before deploying the site.
-The two latter migrations extend `item_cards` without changing its existing columns. Check a signed-out tag search
+Install every migration, in order, before deploying the site. Check a signed-out tag search
 at `/fr/actions/tags?q=Paris` for Q90. Only the server contacts the Wikidata Action API. Local suggestions work offline.
 
 ## Agent drafts
