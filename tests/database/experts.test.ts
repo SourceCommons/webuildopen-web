@@ -73,3 +73,33 @@ it("checks authenticated invitations and never sends hidden or team answers with
 	await save(editor,{...config,version,publish:true});
 	expect((await read(null,"stats")).totals).toEqual([{id:scale,row:0,value:"9",count:1}]);
 });
+
+it("delivers once for multiple identities, accepts invitees in open calls and alerts managers only", async () => {
+	const guest = await base.signUp("Guest");
+	const second = await base.signUp("Second");
+	build = String(await run(editor,"publish($1)", [{item:newItem("New map",{type:"build",goal:"A plan"}),maintain:true}]));
+	await save(editor,{...initialSettings,targets:{...initialSettings.targets,language:"fr",message:"Test /experts/write",people:[
+		{network:"email",identifier:"guest@example.org"}, {network:"site",identifier:guest.page},
+		{network:"email",identifier:"second@example.org"}, {network:"x",identifier:"late"},
+	]}});
+	const version = (await read(guest.id,"write")).settings.version;
+	expect(JSON.stringify(await read(null,"public"))).not.toContain("guest@");
+	expect(await base.as(editor,"select body from direct_messages")).toHaveLength(2);
+	const late = await base.signUp("Arrival","google");
+	await run(late.id,"receive_expert_invitations()");
+	expect(await base.as(late.id,"select body from direct_messages")).toHaveLength(0);
+	await base.db.query("insert into auth.identities (user_id,provider,identity_data) values ($1,'x',$2)",[late.id,{preferred_username:"Late"}]);
+	for (const who of [guest.id,guest.id,second.id,author,late.id,late.id]) await run(who,"receive_expert_invitations()");
+	expect(await base.as(guest.id,"select body from direct_messages")).toEqual([{body:"Test /experts/write"}]);
+	expect(await base.as(second.id,"select body from direct_messages")).toHaveLength(1);
+	expect(await base.as(late.id,"select body from direct_messages")).toHaveLength(1);
+	expect(await base.as(author,"select body from direct_messages")).toHaveLength(0);
+	await run(editor,"read_news()");
+	expect(await submit(guest.id,{version})).toBe("published");
+	expect(await submit(author,{version})).toBe("pending");
+	expect(await run(editor,"unread_news()")).toBe(2);
+	expect(await base.as(editor,"select * from expert_news() n where n->>'build'=$1",[build])).toHaveLength(2);
+	expect(await base.as(second.id,"select expert_news()")).toEqual([]);
+	await run(editor,"read_news()");
+	expect(await run(editor,"unread_news()")).toBe(0);
+});
