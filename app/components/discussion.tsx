@@ -227,7 +227,7 @@ export function Discussion({
 						);
 						return root ? (
 							<MessageItem key={id} message={root} order={order} {...common}
-								replyHref={readOnly ? undefined : `${here}?replyTo=${id}#reply-${id}-text`}>
+								replyHref={readOnly ? undefined : `${here}${here.includes("?") ? "&" : "?"}replyTo=${id}#reply-${id}-text`}>
 								{branch}
 							</MessageItem>
 						) : (

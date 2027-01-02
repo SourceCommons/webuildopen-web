@@ -131,7 +131,6 @@ export interface ItemData {
 	author?: Signature;
 	/** Who the page says looks after it. */
 	maintainers?: Signature[];
-	communities?: string[];
 	reviews?: Said[];
 	messages?: Said[];
 }
@@ -140,7 +139,7 @@ export interface ItemData {
 const QUOTED = 10;
 
 /** Only what the page itself shows: public names, chosen image and agreed domains, never account details. */
-export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, maintainers = [], communities = [], reviews = [], messages = [] }: ItemData) {
+export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, maintainers = [], reviews = [], messages = [] }: ItemData) {
 	const { fields, lang: textLang } = localize(lang, item.text);
 	const url = origin + itemPath(lang, item.slugs[lang]);
 	const signature = ({ name, href, organization, domain }: Signature) => ({
@@ -148,7 +147,7 @@ export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, 
 		...(domain && { affiliation: { "@type": "Organization", name: domain, url: `https://${domain}` } }),
 	});
 	const context = { "@context": "https://schema.org", dateCreated: item.createdAt, inLanguage: textLang };
-	const about = { url, image: image && origin + image, keywords: (item.type !== "person" && communities.join(", ")) || undefined };
+	const about = { url, image: image && origin + image };
 	// Search engines only take a post with an author.
 	if (item.isMissing && author) {
 		return {

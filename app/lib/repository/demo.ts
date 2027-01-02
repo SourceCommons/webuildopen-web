@@ -164,6 +164,30 @@ const invitations = (graph: Graph): Invitation[] => {
 /** Both accounts of the demo have an address there. */
 const DEMO_DOMAIN = "example.org";
 
+// Seeded pages need the same UUIDs in every demo session.
+async function demoIds(item: Item, saved?: string[]) {
+	if (saved) return saved;
+	return Promise.all((tasksOf(item.text.original.todo) ?? []).map(async ({ place }) => {
+		const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(item.id + ":" + place));
+		const hex = [...new Uint8Array(bytes)].map(n => n.toString(16).padStart(2, "0")).join("");
+		return hex.slice(0,8) + "-" + hex.slice(8,12) + "-8" + hex.slice(13,16) + "-a" + hex.slice(17,20) + "-" + hex.slice(20,32);
+	}));
+}
+
+async function editedIds(item: Item, todo: string, saved?: string[]) {
+	const ids = await demoIds(item, saved);
+	const before = tasksOf(item.text.original.todo) ?? [];
+	const after = tasksOf(todo) ?? [];
+	const unused = new Set(before.map((_, index) => index));
+	const assigned = after.map(({ label }) => {
+		const index = before.findIndex((task, i) => unused.has(i) && task.label === label);
+		unused.delete(index);
+		return ids[index];
+	});
+	const remaining = before.length === after.length ? [...unused].map(i => ids[i]) : [];
+	return assigned.map(id => id ?? remaining.shift() ?? crypto.randomUUID());
+}
+
 /** Demonstration data, plus what this visitor keeps in their own cookie. */
 export function createDemoRepository(session: Session, translator: Translator): Repository {
 	let cached: Promise<Graph> | null = null;
@@ -214,9 +238,6 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		const isMine = (id?: string) => !!id && (maintains(graph, id) || graph.items.get(id)?.createdBy === user || onTeam.has(id));
 		const wrote = new Set(graph.messages.filter((message) => message.by === user).map((message) => message.itemId));
 		const needed = new Set(graph.links.filter((link) => link.verb === "needs" && isMine(link.from)).map((link) => link.to));
-		const joined = (session.demo.members ?? []).filter((member) => member.by === user);
-		const isNewThere = (one: Revision) => joined.some((member) =>
-			graph.items.get(one.itemId)?.spaces.includes(member.space) && Date.parse(one.at) > member.at * 1000);
 		const messages = new Map(graph.messages.map(m => [m.id, m]));
 		const profile = graph.profiles.get(user)?.itemId;
 		const handles = new Set<string>();
@@ -244,7 +265,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			if ((message && mentioned([message.text.original.text])) || pageMentions.get(one.itemId) === one.id) {
 				return [{ ...one, reason: "mention" }];
 			}
-			const follows = one.kind === "created" ? isNewThere(one) : isMine(one.itemId) || isMine(one.otherId) ||
+			const follows = one.kind === "created" ? false : isMine(one.itemId) || isMine(one.otherId) ||
 				((one.kind === "message_added" || one.kind === "built" || one.kind === "stage_changed") && wrote.has(one.itemId)) ||
 				((one.kind === "built" || one.kind === "stage_changed") && needed.has(one.itemId)) ||
 				(one.verb === "solves" && needed.has(one.otherId ?? ""));
@@ -532,8 +553,19 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				&& (link.verb !== "maintained_by" || membersOf(graph,link.from).some(m => m.profile === link.to && m.visible)));
 		},
 
-		async messagesOf(itemId) {
-			return (await load()).messages.filter((message) => message.itemId === itemId);
+		async taskIds(items) {
+			const graph = await load();
+			return Object.fromEntries(await Promise.all(items.map(async id =>
+				[id, await demoIds(requireItem(graph, id), graph.state.taskIds?.[id])] as const)));
+		},
+
+		async messageTasks(ids) {
+			const wanted = new Set(ids);
+			return new Map((await load()).messages.flatMap(m => m.taskId && wanted.has(m.id) ? [[m.id, m.taskId] as const] : []));
+		},
+
+		async messagesOf(itemId, taskId) {
+			return (await load()).messages.filter(message => message.itemId === itemId && message.taskId === taskId);
 		},
 
 		async messageVotes(itemId) {
@@ -762,6 +794,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const id = `a${state.items.length + 1}`;
 			state = {
 				...state, additions: state.additions + 1, items: [...state.items, stored(item, id)],
+				...(item.todo && { taskIds: { ...state.taskIds, [id]: (tasksOf(item.todo) ?? []).map(() => crypto.randomUUID()) } }),
 				...(item.tags?.length && { tags: { ...state.tags, [id]: { ids: item.tags, details: item.tagDetails ?? [] } } }),
 			};
 			if (item.type === "build" && !item.goal) throw new DomainError("error.goal");
@@ -807,7 +840,9 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			// The marks of the former list are now in its text.
 			const { [itemId]: _written, ...ticks } = state.ticks ?? {};
 			const next = await save({
-				...state, ...(state.ticks && { ticks: changed.todo === undefined ? state.ticks : ticks }),
+				...state,
+				...(changed.todo !== undefined && { taskIds: { ...state.taskIds, [itemId]: await editedIds(item, changed.todo, state.taskIds?.[itemId]) } }),
+				...(state.ticks && { ticks: changed.todo === undefined ? state.ticks : ticks }),
 				edits: [...state.edits, { item: itemId, lang, fields: changed, by: user, at: now() }],
 			});
 			return card(next, requireItem(next, itemId));
@@ -1009,19 +1044,20 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			);
 		},
 
-		async addMessage(itemId, { lang, text, parentId }) {
+		async addMessage(itemId, { lang, text, parentId, taskId }) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const request = requireItem(graph, itemId);
 			if (isPeople(request.type)) throw new DomainError("error.message.unknown");
 			const state = session.demo;
-			if (parentId && (!graph.messages.some(m => m.id === parentId && m.itemId === itemId && !m.parentId)
+			if (taskId && !(await demoIds(request, state.taskIds?.[itemId])).includes(taskId)) throw new DomainError("error.task.changed");
+			if (parentId && (!graph.messages.some(m => m.id === parentId && m.taskId === taskId && m.itemId === itemId && !m.parentId)
 				|| state.uses?.some(use => use.message === parentId))) throw new DomainError("error.message.unknown");
 			if (state.messages.length >= DEMO_LIMITS.messages) {
 				throw new DomainError("error.demo.messages", { max: DEMO_LIMITS.messages });
 			}
 			await save({
-				...state, messages: [...state.messages, { item: itemId, parentId, lang, text, by: user, at: now() }],
+				...state, messages: [...state.messages, { item: itemId, parentId, taskId, lang, text, by: user, at: now() }],
 			});
 			return `n${state.messages.length + 1}`;
 		},

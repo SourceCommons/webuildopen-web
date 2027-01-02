@@ -78,7 +78,7 @@ export default function News({ loaderData, actionData }: Route.ComponentProps) {
 				</form>)}
 			</section>}
 			{revisions.length > 0 ? <RevisionList revisions={revisions} /> : !invitations.length && (
-				<p className="empty">{t("news.none")} {t("news.join")} <a href={pagePath(lang, "communities")}>{t("news.see_communities")}</a></p>
+				<p className="empty">{t("news.none")}</p>
 			)}
 		</>
 	);

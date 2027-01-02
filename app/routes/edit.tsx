@@ -3,7 +3,7 @@ import { joinTags, tagField } from "~/lib/http/tags";
 import { TagField } from "~/components/tag-field";
 import { data, redirect } from "react-router";
 import { z } from "zod";
-import { CommunityField, ErrorText, Field, OffersField, RequestFields } from "~/components/forms";
+import { ErrorText, Field, OffersField, RequestFields } from "~/components/forms";
 import { LinkForm } from "~/components/link-form";
 import { ImageField } from "~/components/item-image";
 import { ItemTabs } from "~/components/item-tabs";
@@ -12,12 +12,11 @@ import { CsrfField, fromLanguage, useTexts, WebLink } from "~/components/shell";
 import { DRAWINGS, drawingLabel, drawingPath, drawingSeries, photoPath, picturePath } from "~/lib/domain/drawings";
 import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/edits";
 import { DomainError } from "~/lib/domain/errors";
-import { isCommunity } from "~/lib/domain/spaces";
 import { differingLicense } from "~/lib/domain/licenses";
-import { guessLang, slugify } from "~/lib/domain/text";
+import { guessLang } from "~/lib/domain/text";
 import { acceptsImage, isPeople, isUsable, RESOURCE_TYPES, type ItemCard, type ItemFields } from "~/lib/domain/types";
 import {
-	address, attempt, checkRate, type FormErrors, joinBoxes, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, resourceTypes, spaceNames, typedValues,
+	address, attempt, checkRate, type FormErrors, joinBoxes, line, paragraphs, parseForm, readIllustratedForm, resourceTypes, typedValues,
 } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { languageName, t } from "~/lib/i18n/messages";
@@ -31,8 +30,6 @@ import { pageInfo } from "~/lib/views/page";
 import { fieldKey, itemRef, localize } from "~/lib/views/present";
 import type { Route } from "./+types/edit";
 
-/** The same communities, whatever the order they were typed in. */
-const slugs = (names: string[]) => names.map(slugify).filter(Boolean).toSorted().join();
 
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
@@ -61,12 +58,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { type: item.type }), ...(item.type === "project" && { offers: (item.offers ?? []).toSorted().join() }) }
 		: null;
 	const tags = (item.tags ?? []).toSorted().join();
-	const spaces = !isMe && ((isOpen && item.createdBy === user.id) || looksAfter)
-		? {
-				typed: (await repository.spaces(item.spaces)).map((one) => one.names[lang]).join(", "),
-				known: (await repository.spaces()).filter((one) => isCommunity(one) || item.spaces.includes(one.id)).slice(0, 8).map((one) => one.names[lang]),
-			}
-		: null;
+	const canTag = !isMe && ((isOpen && item.createdBy === user.id) || looksAfter);
 	return {
 		ref: itemRef(lang, item),
 		mine: isMe || item.isMissing || item.type === "build" ? [] : removableLinks(lang, item, links,
@@ -96,10 +88,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		address: about,
 		// What GitHub says of the licence, to compare with the one typed.
 		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
-		spaces,
 		tagData: JSON.stringify(item.tagDetails ?? []),
-		tags: spaces && isUsable(item) ? tags : null,
-		shown: marks({ tags, ...fields, ...about, ...(spaces ? { spaces: slugs(spaces.typed.split(",")) } : {}) }),
+		tags: canTag && isUsable(item) ? tags : null,
+		shown: marks({ tags, ...fields, ...about }),
 		limits,
 	};
 }
@@ -166,8 +157,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		return redirect(itemPath(lang, result.value.slugs[lang]), 303);
 	}
 
-	const choosesSpaces = form.has("spaces");
-	joinPickedSpaces(form);
 	joinTags(form);
 	joinBoxes(form, "offers");
 	const parsed = parseForm(
@@ -175,12 +164,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			title: line(limits.title, "error.title.required"),
 			summary: paragraphs(limits.summary, "error.summary.required"),
 			body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField), goal: line(limits.goal, item.type === "build" ? "error.goal" : undefined), offers: resourceTypes,
-			spaces: spaceNames, tags: tagField(isUsable(item)), url: address(limits), license: line(limits.license),
+			tags: tagField(isUsable(item)), url: address(limits), license: line(limits.license),
 		}),
 		form,
 	);
 	if (parsed.errors) return refuse(parsed.errors);
-	const { spaces, tags, offers: ticked, ...typed } = parsed.value;
+	const { tags, offers: ticked, ...typed } = parsed.value;
 
 	// One button saves the page, and only what this person changed: what they left as it was
 	// shown may have been translated or edited by someone else since.
@@ -223,9 +212,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		if (!details) return refuse({ tags: { key: "error.tags.unknown" } });
 		changes.push({ save: () => repository.setTags(item.id, tags, details), shown: { tags: ids } });
 	}
-	if (choosesSpaces && touched("spaces", slugs(spaces)) && slugs(spaces) !== slugs((await repository.spaces(item.spaces)).map((one) => one.names[lang]))) {
-		changes.push({ save: () => repository.setSpaces(item.id, spaces, lang), shown: { spaces: slugs(spaces) } });
-	}
 	const offers = form.has("asksOffers") && (type ?? item.type) === "project" && touched("offers", ticked.toSorted().join()) ? ticked : undefined;
 	if (type || offers || (form.has("url") && (url !== item.url || license !== item.license))) {
 		changes.push({
@@ -261,7 +247,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 	const { lang, t } = useTexts();
-	const { page, tabs, fields, state, from, textLang, profile, missing, address: current, github: source, spaces, shown, limits } = loaderData;
+	const { page, tabs, fields, state, from, textLang, profile, missing, address: current, github: source, shown, limits } = loaderData;
 	const failed = actionData?.intent === "text" ? actionData : undefined;
 	const isProject = loaderData.type === "project";
 	const goal = loaderData.isBuild && <Field id="goal" name="goal" label={t("field.goal")} rows={2} maxLength={limits.goal} required
@@ -375,12 +361,6 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 					</>
 				)}
 				{loaderData.tags !== null && <TagField data={failed?.values.tagData ?? loaderData.tagData} value={failed?.values.tags ?? loaderData.tags} error={failed?.errors.tags} />}
-				{spaces && (
-					<CommunityField
-						label={t("add.spaces")} known={spaces.known} value={failed?.values.spaces ?? spaces.typed}
-						error={failed?.errors.spaces}
-					/>
-				)}
 				<button className="primary">{t("edit.button")}</button>
 			</form>
 			{!missing && !loaderData.isBuild && <section className="wide">

@@ -24,10 +24,6 @@ export interface PageInfo {
 	canonical?: string;
 	/** The page in each language, when the alternates only switch the interface. */
 	languages?: Alternates;
-	/** Community name in the shared address, independent of the interface language. */
-	communitySlug?: string;
-	/** The one community a page belongs to, named in the header. */
-	community?: { slug: string; href: string };
 	/** The same page as Markdown. */
 	text?: string;
 	/** What is new here, for a feed reader. */

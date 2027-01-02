@@ -6,7 +6,7 @@ import { pagePath } from "~/lib/i18n/paths";
 import { ADD_KINDS, type AddKind } from "~/lib/views/addition";
 import type { ItemRef } from "~/lib/views/present";
 import { EditorScript, PageField } from "./suggestions";
-import { CommunityField, ErrorText, Field, LanguageField, OffersField, RequestFields } from "./forms";
+import { ErrorText, Field, LanguageField, OffersField, RequestFields } from "./forms";
 import { ImageField } from "./item-image";
 import { ItemLink, ItemSeries } from "./items";
 import { CsrfField, Rich, TextToCopy, useShell, useTexts } from "./shell";
@@ -20,17 +20,12 @@ interface AddFormProps {
 	hasDraft: boolean;
 	fromAction: boolean;
 	expired: boolean;
-	/** The space someone comes from. */
-	space: string;
 	/** The address already held the words of the form. */
 	suggested: boolean;
 	/** What to give to one's assistant to get this page written. */
 	writing: string | null;
 	imported: "example" | "read" | "unknown" | null;
 	known: ItemRef[];
-	/** Names of the busiest spaces. */
-	spaces: string[];
-	spaceIds: Record<string, string>;
 	projects: ItemRef[];
 	/** The requests that a group build can gather, and the ones already ticked. */
 	requests: ItemRef[];
@@ -82,7 +77,7 @@ function AddressField({ kind, values, imported, known, repositories, limits, err
 
 /** The usual fields of a repository, nothing more. */
 export function AddForm(props: AddFormProps) {
-	const { kind, values, errors, spaces, projects, limits } = props;
+	const { kind, values, errors, projects, limits } = props;
 	const { lang, t } = useTexts();
 	const takesRepository = kind === "project" || kind === "resource";
 	const isRequest = kind === "missing";
@@ -110,7 +105,7 @@ export function AddForm(props: AddFormProps) {
 				<ul>
 					{ADD_KINDS.filter((other) => other !== "standard" || kind === other).map((other) => (
 						<li key={other}>
-							<a href={pagePath(lang, "add", { kind: other, ...(props.space ? { community: props.space } : {}) })} aria-current={other === kind ? "page" : undefined}>
+							<a href={pagePath(lang, "add", { kind: other })} aria-current={other === kind ? "page" : undefined}>
 								{t(`add.kind.${other}`)}
 							</a>
 						</li>
@@ -180,7 +175,6 @@ export function AddForm(props: AddFormProps) {
 					</div>
 				)}
 				{takesRepository && <TagField value={values.tags} data={values.tagData} suggest={!props.fromAction && !props.hasDraft} topics={values.topics} error={errors.tags} />}
-				<CommunityField label={t("add.spaces")} known={spaces} ids={props.spaceIds} value={values.spaces} error={errors.spaces} />
 				<details className="more" open={Boolean(values.license || errors.license || (values.lang && values.lang !== lang && values.lang !== "auto"))}>
 					<summary>{t(takesRepository ? "add.details" : "form.language")}</summary>
 					<div className="stack">

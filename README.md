@@ -1,7 +1,7 @@
 # We Build Open
 
 A place to stop building everything alone. People show their projects, ask for what they are missing, share code, data
-and models, and gather in communities. The site is in French and English: https://webuildopen.com
+and models. The site is in French and English: https://webuildopen.com
 
 It runs on Cloudflare Workers with React Router, and on Supabase for accounts and data. Every page works without JavaScript.
 

@@ -15,8 +15,8 @@ const fontBuffers = [bold, medium].map(font => Uint8Array.from(atob(font.split("
 const colours = {
 	project: "#689bff", code: "#48df96", data: "#ff89be", api: "#45d9ed", model: "#bc99ff",
 	standard: "#bac5d2", missing: "#b94646", build: "#f2a33a", closed: "#c9ced3", person: "#ff9075", organization: "#aadaff",
-	community: "#e0ef65", topic: "#bcd4e6", site: "#ffcd00",
-} satisfies Record<ItemType | "missing" | "build" | "closed" | "community" | "topic" | "site", string>;
+	topic: "#bcd4e6", site: "#ffcd00",
+} satisfies Record<ItemType | "missing" | "build" | "closed" | "topic" | "site", string>;
 
 type Picture = { portrait: string } | { drawing: number } | { screenshot: string };
 interface Card {
@@ -50,7 +50,7 @@ const lines = (values: string[], y: number, size: number, step: number) => value
 
 export function cardSvg({ lang, kind, title, description, picture }: Card) {
 	// The picture already says that a page is someone's.
-	const label = kind === "person" ? "" : t(lang, kind === "community" || kind === "topic" ? `facts.${kind}` : kind === "site" ? "site.name" : `tag.${kind}`).toUpperCase();
+	const label = kind === "person" ? "" : t(lang, kind === "topic" ? `facts.${kind}` : kind === "site" ? "site.name" : `tag.${kind}`).toUpperCase();
 	const action = t(lang, "share.more");
 	const { head, body } = layout(title, description, !!picture);
 	const height = head.lines.length * head.size + (body.lines.length ? 16 + body.lines.length * body.step : 0);

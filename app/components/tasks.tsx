@@ -7,7 +7,9 @@ import { Markdown } from "./markdown";
 import { CsrfField, useTexts } from "./shell";
 
 /** What is left to do. The people who can edit the request tick a task or add one in place. */
-export function Tasks({ target, todo, lang, names, seen, canEdit, limit, error }: {
+export function Tasks({ ids, href, target, todo, lang, names, seen, canEdit, limit, error }: {
+	ids: string[];
+	href: string;
 	target: string;
 	todo: string;
 	lang?: string;
@@ -22,8 +24,8 @@ export function Tasks({ target, todo, lang, names, seen, canEdit, limit, error }
 	const tasks = tasksOf(todo);
 	const label = (text: string) => <Markdown value={text} names={names} lang={lang} seen={seen} />;
 	return <>
-		{tasks && (canEdit || tasks.some(({ done }) => done)) ? (
-			<ul className="tasks">
+		{tasks && (ids.length > 0 || canEdit || tasks.some(({ done }) => done)) ? (
+			<ul className="tasks" lang={lang}>
 				{tasks.map((task) => (
 					<li key={task.place} className={task.done ? "done" : undefined}>
 						{canEdit ? (
@@ -36,7 +38,9 @@ export function Tasks({ target, todo, lang, names, seen, canEdit, limit, error }
 								<button type="submit" role="checkbox" aria-checked={task.done} aria-label={task.label} name="done" value={task.done ? "no" : "yes"} />
 							</form>
 						) : <span className="box" role="img" aria-label={t(task.done ? "task.done" : "task.open")} />}
-						<div>{label(task.label)}</div>
+						<div>{ids[task.place - 1]
+							? <a href={href + "?task=" + ids[task.place - 1]}><Markdown linkLabel value={task.label} lang={lang} /></a>
+							: label(task.label)}</div>
 					</li>
 				))}
 			</ul>

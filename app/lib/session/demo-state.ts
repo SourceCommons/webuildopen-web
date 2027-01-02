@@ -54,6 +54,7 @@ export const demoStateSchema = z.object({
 		item: z.string(), to: z.enum(MOVES), outcome: z.enum(OUTCOMES).optional(), url: z.string().optional(), ...signed,
 	})).optional(),
 	/** Tasks ticked or not any more, by page and by place. */
+	taskIds: z.record(z.string(), z.array(z.uuid())).optional(),
 	ticks: z.record(z.string(), z.record(z.string(), z.boolean())).optional(),
 	edits: z.array(
 		z.object({
@@ -69,7 +70,7 @@ export const demoStateSchema = z.object({
 	addresses: z.array(
 		z.object({ item: z.string(), type: z.enum(["project", ...RESOURCE_TYPES]).optional(), offers: z.array(z.enum(RESOURCE_TYPES)).optional(), url: z.string().optional(), license: z.string().optional(), ...signed }),
 	),
-	messages: z.array(z.object({ item: z.string(), parentId: z.string().optional(), lang, text: z.string(), ...signed })),
+	messages: z.array(z.object({ item: z.string(), parentId: z.string().optional(), taskId: z.uuid().optional(), lang, text: z.string(), ...signed })),
 	reworded: z.record(z.string(), z.union([z.string(), z.object({ text: z.string(), lang: lang.optional() })])).optional(),
 	direct: z.array(z.object({
 		id: z.string(), recipient: z.string(), lang, text: z.string(), edited: z.boolean(), read: z.boolean().optional(), ...signed,

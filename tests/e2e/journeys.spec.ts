@@ -344,60 +344,16 @@ test("the animal grid fits a phone and a new choice replaces the previous one", 
 	await expect(page.locator("h1 img")).toHaveAttribute("src", selected ?? "");
 });
 
-test("a word brings pages together, at a short address", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/ajouter");
-	await page.getByLabel("Nom").fill("Herbier de poche");
-	await page.getByLabel("Description").fill("Reconnaître une plante en balade");
-	await page.getByRole("checkbox", { name: "Cartes" }).check();
-	await page.getByLabel("D’autres communautés").fill("botanique, projets");
-	await page.getByRole("button", { name: "Publier" }).click();
-	await expect(page.locator("#spaces")).toBeFocused();
-	await expect(page.locator("#spaces")).toHaveAttribute("aria-invalid", "true");
-	await expect(page.locator("#spaces")).toHaveAccessibleDescription(/projets.*ne peut pas servir/);
-	await expect(page.locator(".error")).toContainText("projets");
-	// A ticked community stays ticked after a refusal.
-	await expect(page.getByRole("checkbox", { name: "Cartes" })).toBeChecked();
-	await page.getByLabel("D’autres communautés").fill("botanique, maps");
-	await page.getByRole("button", { name: "Publier" }).click();
-	const facts = page.getByRole("table", { name: "En bref" });
-	await expect(facts.getByRole("link", { name: "Cartes" })).toBeVisible();
-	await facts.getByRole("link", { name: "botanique" }).click();
-	await expect(page).toHaveURL("/botanique");
-	await expect(page.getByRole("link", { name: "Herbier de poche" })).toBeVisible();
-
-	await page.goto("/botanique");
-	await expect(page).toHaveURL("/botanique");
-	await page.getByRole("link", { name: "Ajouter un projet" }).click();
-	await expect(page.getByRole("checkbox", { name: "botanique" })).toBeChecked();
-
-	await page.goto("/fr/herbier-de-poche/modifier");
-	await page.getByRole("checkbox", { name: "botanique" }).uncheck();
-	await page.getByLabel("Description").fill("Reconnaître une plante au bord du chemin.");
-	// One button saves the whole page.
-	await page.getByRole("button", { name: "Enregistrer" }).click();
-	await expect(page.getByText("Reconnaître une plante au bord du chemin.")).toBeVisible();
-	await expect(facts.getByRole("link", { name: "botanique" })).toHaveCount(0);
-	// The creator can still delete the empty community. Visitors no longer see it.
-	await page.goto("/botanique");
-	await expect(page.getByText("Supprimer cette communauté", { exact: true })).toBeVisible();
-	await page.goto("/fr/connexion");
-	await page.getByRole("button", { name: "Se déconnecter" }).click();
-	expect((await page.request.get("/botanique")).status()).toBe(404);
-	expect((await page.request.get("/nulle-part")).status()).toBe(404);
-});
-
 test("guests can prepare a project and publish only after review", async ({ page }) => {
 	await page.goto("/fr/ajouter");
 	await expect(page.locator("main")).not.toContainText(/sans compte|30 minutes/i);
 	await page.getByLabel("Nom").fill("Atlas de poche");
 	await page.getByLabel("Description").fill("Repérer les jardins de quartier");
-	await page.getByLabel("D’autres communautés").fill("Jardins");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.getByText("Brouillon enregistré dans ce navigateur pour 30 minutes.")).toBeVisible();
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Ruth" }).click();
 	await expect(page.getByLabel("Nom")).toHaveValue("Atlas de poche");
-	await expect(page.getByLabel("D’autres communautés")).toHaveValue("Jardins");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page).toHaveURL(/\/fr\/atlas-de-poche$/);
 	await expect(page.locator(".flash")).toContainText("La page est publiée");
@@ -425,72 +381,12 @@ test("switching from a profile does not land on the previous account's photo", a
 	await expect(page.getByRole("link", { name: "Voir mon profil public" })).toHaveAttribute("href", "/fr/emile");
 });
 
-test("a search engine finds a community in each language", async ({ page, baseURL }) => {
-	await page.goto("/cartes?lang=fr");
-	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-	const link = (rel: string) => page.locator(`link[rel=${rel}`);
-	await expect(link("canonical]")).toHaveAttribute("href", `${baseURL}/cartes?lang=fr`);
-	await expect(link("alternate][hreflang=fr]")).toHaveAttribute("href", `${baseURL}/cartes?lang=fr`);
-	for (const lang of ["en", "x-default"]) await expect(link(`alternate][hreflang=${lang}]`)).toHaveAttribute("href", `${baseURL}/cartes`);
-	// People still share the short address, and the switch still changes the language.
-	await expect(page.locator(".community-actions .share-options .to-copy")).toHaveText(`${baseURL}/cartes`);
-	await page.locator(".language-choice summary").click();
-	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
-	await expect(page).toHaveURL("/cartes");
-	await expect(page.locator("html")).toHaveAttribute("lang", "en");
-	await expect(link("canonical]")).toHaveAttribute("href", `${baseURL}/cartes`);
-	// Someone who read French elsewhere keeps the language of the result they opened, once they joined.
-	await page.goto("/cartes?lang=fr");
-	await page.goto("/cartes");
-	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-	// A language chosen on the way to sign-in wins over the one of the first address.
-	await page.goto("/en/communities/cartes?lang=fr");
-	await expect(page).toHaveURL("/cartes");
-	await expect(page.locator("html")).toHaveAttribute("lang", "en");
-});
-
-test("a community shares one root URL across languages and sign-in", async ({ page, baseURL }) => {
-	await page.goto("/fr");
-	await page.getByRole("link", { name: "Communautés", exact: true }).click();
-	await expect(page).toHaveURL("/fr/communautes");
-	const maps = page.getByRole("main").getByRole("link", { name: "Cartes" });
-	await expect(maps).toHaveAttribute("href", "/cartes");
-	await maps.click();
-	await expect(page).toHaveURL("/cartes");
-	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-	await expect(page.locator('link[rel="canonical"]')).toHaveAttribute("href", baseURL + "/cartes");
-	await expect(page.locator(".brand")).toHaveText("we build open");
-	await expect(page).toHaveTitle("Cartes : projets, demandes et ressources – we build open");
-	await page.locator(".language-choice summary").click();
-	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
-	await expect(page.locator("html")).toHaveAttribute("lang", "en");
-	await expect(page.locator("h1")).toHaveText("Maps");
-	await expect(page.locator(".site-name")).toHaveAttribute("href", "/en");
-	await expect(page).toHaveURL("/cartes");
-	await page.getByRole("link", { name: "Sign in", exact: true }).click();
-	await page.getByRole("button", { name: "Continue with GitHub" }).click();
-	await page.getByRole("button", { name: /Ruth/ }).click();
-	await expect(page).toHaveURL("/cartes");
-	await expect(page.getByRole("link", { name: "My account" })).toBeVisible();
-	await expect(page.getByRole("status")).toContainText("You are signed in.");
-	await page.goto("/fr/espaces/cartes?ref=old");
-	await expect(page).toHaveURL("/cartes?ref=old");
-	await expect(page.locator("h1")).toHaveText("Cartes");
-	expect((await page.request.get("/cartes", { maxRedirects: 0 })).status()).toBe(200);
-});
-
-test("the search on the front page leads to a community, or to what comes closest", async ({ page }) => {
+test("the search on the front page finds related pages", async ({ page }) => {
 	await page.goto("/fr");
 	const search = page.getByRole("searchbox", { name: "Rechercher" });
 	await search.fill("maps");
 	await page.getByRole("button", { name: "Rechercher" }).click();
-	await expect(page).toHaveURL("/cartes");
-	await expect(page.locator("h1")).toHaveText("Cartes");
-	await page.goto("/fr");
-	await search.fill("des cartes");
-	await page.getByRole("button", { name: "Rechercher" }).click();
-	await expect(page).toHaveURL("/cartes");
-	await page.goto("/fr");
+	await expect(page).toHaveURL(/recherche/);
 	// Only French has this article: "des" belongs to the name elsewhere.
 	await page.goto("/en/search?from=home&q=des+moines");
 	await expect(page.locator("h1")).toContainText("des moines");
@@ -498,23 +394,6 @@ test("the search on the front page leads to a community, or to what comes closes
 	await search.fill("ancien");
 	await search.press("Enter");
 	await expect(page.getByRole("link", { name: "Registres anciens transcrits" })).toBeVisible();
-	// The search bar of every other page shows the community first, and stays on the results.
-	await page.goto("/fr/recherche?q=cartes");
-	await expect(page.getByRole("main").getByRole("link", { name: "Cartes", exact: true })).toHaveAttribute("href", "/cartes");
-	// The singular finds it as well. Left empty, the home search opens the communities.
-	await page.goto("/fr/recherche?q=carte");
-	await expect(page.getByRole("main").getByRole("link", { name: "Cartes", exact: true })).toBeVisible();
-	await page.goto("/fr");
-	await page.getByRole("button", { name: "Rechercher" }).click();
-	await expect(page).toHaveURL("/fr/communautes");
-});
-
-test("a community starts with its name", async ({ page }) => {
-	await page.goto("/en/communities");
-	await page.getByLabel("Name of the community").fill("beekeeping");
-	await page.getByRole("button", { name: "Publish a first request" }).click();
-	await expect(page.locator("input[name=kind]").last()).toHaveValue("missing");
-	await expect(page.getByLabel("Other communities")).toHaveValue("beekeeping");
 });
 
 test("saving one thing never brings back an older text", async ({ page, context }) => {
@@ -574,9 +453,6 @@ test("a project says what it does best and where to contribute", async ({ page }
 	await expect(page.getByRole("heading", { name: "Spécialité" })).toBeVisible();
 	const contribute = page.locator("section").filter({ has: page.getByRole("heading", { name: "Contribuer" }) });
 	await expect(contribute.getByRole("listitem")).toHaveText(["Relire les dates", "Traduire l’aide"]);
-	// What the project already links to is not repeated among its neighbours.
-	const nearby = page.locator("section").filter({ has: page.getByRole("heading", { name: "Dans la même communauté" }) });
-	await expect(nearby.getByRole("link")).toHaveText(["Lecteur d’actes", "Vieux papiers"]);
 	expect(await (await page.request.get("/fr/racines.md")).text()).toContain("## Où contribuer\n\n- Relire les dates");
 	// Written in one language only: the other one shows it as written.
 	await page.goto("/en/racines");
@@ -630,7 +506,7 @@ test("related pages can be added from the editor without losing Markdown", async
 		await expect(page.getByText(name, { exact: true }).and(page.locator("p > strong"))).toHaveCSS("font-size", size);
 	}
 	await expect(page.locator(".item-text ol li")).toHaveText(["Un", "Deux"]);
-	await expect(page.locator(".task")).toHaveText(["☑ Lire", "☐ Transcrire"]);
+	await expect(page.locator(".tasks a")).toHaveText(["Lire", "Transcrire"]);
 	await expect(page.locator(".relations").getByRole("link", { name: "Vieux papiers" })).toBeVisible();
 	const raw = await (await page.request.get("/fr/racines.md")).text();
 	expect(raw).not.toMatch(/^#{1,6} (Chapitre|Sources)$|^===/m);
@@ -705,20 +581,16 @@ test("confirming a reply twice in quick succession sends only one request", asyn
 	expect(posts).toBe(1);
 });
 
-test("first keystroke survives navigation and the community choices follow the language", async ({ page }) => {
+test("first keystroke survives navigation and the fields follow the language", async ({ page }) => {
 	await page.goto("/fr/ajouter");
 	await page.locator("#title").pressSequentially("A");
 	await page.goto("/fr");
 	await page.goto("/fr/ajouter");
 	await expect(page.locator("#title")).toHaveValue("A");
 	await page.locator("#summary").fill("À suivre");
-	await page.getByLabel("Cartes", { exact: true }).check();
-	await page.getByLabel("D’autres communautés").fill("Oiseaux");
 	await page.locator(".language-choice summary").click();
 	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await expect(page.locator("#summary-count")).toHaveText("8/320");
-	await expect(page.getByLabel("Maps", { exact: true })).toBeChecked();
-	await expect(page.locator("#spaces")).toHaveValue("Oiseaux");
 	await page.goto("/fr/ajouter?kind=missing");
 	await expect(page.locator("#title")).toHaveValue("");
 	await page.locator("#title").fill("Des cartes");

@@ -3,11 +3,11 @@
 		"state": "online",
 		"fr": {
 			"title": "Des chantiers pour construire ensemble",
-			"text": "Un chantier réunit plusieurs demandes autour d’un même objectif. Chacune en devient une section, avec son objectif, ses tâches et les solutions proposées. Toute l’équipe peut modifier les sections, y lier des ressources et les marquer comme résolues."
+			"text": "Un chantier réunit plusieurs demandes autour d’un même objectif. Chacune en devient une section, avec son objectif, ses tâches et les solutions proposées. Chaque tâche ouvre sa propre discussion. Toute l’équipe peut modifier les sections, y lier des ressources et les marquer comme résolues."
 		},
 		"en": {
 			"title": "Group builds to build together",
-			"text": "A group build brings several requests together around one goal. Each becomes a section, with its own goal, its tasks and the suggested solutions. The whole team can edit the sections, link resources to them and mark them as solved."
+			"text": "A group build brings several requests together around one goal. Each becomes a section, with its own goal, its tasks and the suggested solutions. Each task opens its own discussion. The whole team can edit the sections, link resources to them and mark them as solved."
 		}
 	},
 	{
@@ -30,28 +30,6 @@
 		"en": {
 			"title": "Basic measures",
 			"text": "Every project, request or resource shows its views, its reactions, the projects that use it and those that need it. For a GitHub repository, the page adds the stars and the latest commit."
-		}
-	},
-	{
-		"state": "online",
-		"fr": {
-			"title": "Des communautés par sujet",
-			"text": "Chaque communauté réunit ses projets, ses demandes et ses ressources sur une page. Un flux RSS permet de suivre ce qui s’y ajoute. Les responsables d’une communauté écrivent sa phrase et choisissent le dessin derrière son nom. Vous pouvez supprimer une communauté que vous avez créée si toutes ses pages sont de vous. Les pages restent en ligne."
-		},
-		"en": {
-			"title": "Communities by topic",
-			"text": "Every community brings its projects, requests and resources together on one page. An RSS feed lets you follow what gets added. The maintainers of a community write its sentence and choose the drawing behind its name. You can delete a community you created if every page in it is yours. The pages stay online."
-		}
-	},
-	{
-		"state": "online",
-		"fr": {
-			"title": "Des membres dans chaque communauté",
-			"text": "On rejoint une communauté en un clic. Ses nouvelles pages apparaissent dans les nouveautés."
-		},
-		"en": {
-			"title": "Members in every community",
-			"text": "You join a community in one click. Its new pages show up in your news."
 		}
 	},
 	{

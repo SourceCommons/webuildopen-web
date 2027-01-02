@@ -98,7 +98,7 @@ a.closed {
 	--tone: #4d545a;
 	--tint: #e9ecee;
 }
-h1 :is(.tone-missing, .tone-build, .tone-closed) {
+h1 :is(.tone-missing, .tone-closed) {
 	color: var(--tone);
 }
 .tone-project {
@@ -233,11 +233,12 @@ a.community-name {
 a.community-name:hover {
 	text-decoration: underline 2px;
 }
-:is(a.missing, a.build, a.closed),
-:is(a.missing, a.build, a.closed):visited {
+:is(a.missing, a.closed),
+:is(a.missing, a.closed):visited {
 	color: var(--tone);
 }
-:is(a.missing, a.build) {
+a.build, a.build:visited { color: var(--link); }
+a.missing {
 	text-decoration-style: dotted;
 	text-decoration-thickness: 2px;
 }
@@ -1497,6 +1498,7 @@ h1.with-picture {
 	font: 600 15px/1.5 var(--font);
 }
 /* Where a request stands: one drawing for each stage, on a line that goes down in time. */
+.build-label { --tone: var(--soft); --tint: #eef0f2; }
 .stage-icon { flex: none; vertical-align: -.22em; }
 .standing, .standing:visited { color: var(--tone); font-weight: 600; text-decoration-color: color-mix(in srgb, currentcolor 40%, transparent); }
 .goal { padding-left: 14px; border-left: 3px solid var(--rule); }
@@ -2107,7 +2109,8 @@ html:has(#audience:not([hidden])) {
 }
 
 /* A group build: one section for each request, along one line with its state. */
-.part-of { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 18px; margin: 10px 0 0; }
+.part-of { display: grid; justify-items: start; gap: 4px; margin-top: 10px; }
+.part-of .as-link, .section-tools .remove-section { color: #687078; font-size: 15px; }
 .progress progress {
 	appearance: none;
 	width: 96px;
@@ -2155,7 +2158,7 @@ html:has(#audience:not([hidden])) {
 .tasks > li { display: flex; align-items: flex-start; min-height: 36px; }
 .tasks > li > div { padding-top: 5px; min-width: 0; }
 .tasks > li > div > * { margin: 0; }
-.tasks .done > div { color: #15692d; }
+.tasks .done > div, .tasks .done > div > a { color: #15692d; }
 .tasks button, .tasks .box {
 	display: grid;
 	flex: none;
@@ -2560,7 +2563,7 @@ main blockquote > :last-child { margin-bottom: 0; }
 	text-underline-offset: 3px;
 }
 .mention-list a .missing { color: #b94646; text-decoration-style: dotted; }
-.mention-list a .build { color: #15692d; text-decoration-style: dotted; }
+.mention-list a .build { color: var(--link); }
 .mention-list a .closed { color: #4d545a; }
 .mention-list summary {
 	display: flex;

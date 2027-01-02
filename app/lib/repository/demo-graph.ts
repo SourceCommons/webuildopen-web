@@ -211,7 +211,7 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 
 	for (const [index, message] of state.messages.entries()) {
 		messages.push({
-			id: `n${index + 1}`, itemId: message.item, parentId: message.parentId, by: message.by, at: toIso(message.at),
+			id: `n${index + 1}`, itemId: message.item, parentId: message.parentId, taskId: message.taskId, by: message.by, at: toIso(message.at),
 			text: {
 				lang: message.lang,
 				original: { text: message.text },
