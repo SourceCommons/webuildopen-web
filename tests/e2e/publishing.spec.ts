@@ -31,11 +31,9 @@ test("optional request details work by keyboard and survive validation on a smal
 	await expect(page.locator(".request-extra > summary")).toBeFocused();
 	await page.keyboard.press("Enter");
 	await page.locator("#body").fill("Include seasonal ponds.");
-	await page.locator("#spaces").fill("Wetlands; Projects");
+	await page.locator("#title").fill("   ");
 	await page.getByRole("button", { name: "Publish", exact: true }).click();
-	await expect(page.locator("#spaces")).toBeFocused();
-	await expect(page.locator("#spaces")).toHaveAccessibleDescription(/Projects.*cannot be used/);
-	await expect(page.locator("#spaces")).toHaveValue("Wetlands, Projects");
+	await expect(page.locator("#title")).toBeFocused();
 	await expect(type).toHaveValue("data");
 	await expect(page.locator("#body")).toBeVisible();
 	await expect(page.locator("#body")).toHaveValue("Include seasonal ponds.");

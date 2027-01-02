@@ -2158,7 +2158,7 @@ html:has(#audience:not([hidden])) {
 .tasks > li { display: flex; align-items: flex-start; min-height: 36px; }
 .tasks > li > div { padding-top: 5px; min-width: 0; }
 .tasks > li > div > * { margin: 0; }
-.tasks .done > div { color: #15692d; }
+.tasks .done > div, .tasks .done > div > a { color: #15692d; }
 .tasks button, .tasks .box {
 	display: grid;
 	flex: none;

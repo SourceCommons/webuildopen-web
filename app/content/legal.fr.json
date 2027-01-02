@@ -44,7 +44,6 @@
 					"Votre nom affiché, votre photo ou votre dessin, votre profil, vos pages, vos messages dans les discussions publiques et l’historique de vos modifications sont visibles par tout le monde, moteurs de recherche compris.",
 					"Le nom affiché au départ vient de GitHub ou de X. Avec Google, le site en choisit un neutre. Vous pouvez le changer sur votre profil.",
 					"Les messages déjà publiés sur un profil restent publics.",
-					"Les communautés que vous rejoignez sont visibles sur votre profil public. Vous pouvez les quitter à tout moment.",
 					"Quand vous dites que vous utilisez un projet ou une ressource, votre nom et votre avis apparaissent sur sa fiche. Vous pouvez les retirer.",
 					"Si votre courriel est confirmé par Google ou GitHub, le site peut montrer son domaine sur la fiche concernée, sous le titre et à côté de votre nom, par exemple « @universite.example ». Rien n’apparaît sans votre accord, donné pour chaque fiche, et vous pouvez le retirer. Votre adresse complète reste privée. Le site écarte les messageries ouvertes à tous qu’il connaît, comme Gmail.",
 					"Tout le monde peut voir le nombre de visites et de réactions sur une fiche. Pour compter une seule visite en 60 secondes, le site calcule un code à partir de votre adresse IP et de la fiche. Ce code expire après 60 secondes. Le site l’efface dès que quelqu’un ouvre ensuite une fiche de projet, de ressource ou de demande. Le compteur ne conserve pas votre adresse IP.",

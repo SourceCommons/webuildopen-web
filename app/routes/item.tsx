@@ -22,7 +22,7 @@ import { StageIcon } from "~/components/stage-icon";
 import { CsrfField, TextToCopy, TopicLabels, useShell, useTexts, WebLink } from "~/components/shell";
 import { picturePath } from "~/lib/domain/drawings";
 import { openIssues, repositoryPath } from "~/lib/domain/mentions";
-import { allFields, byInterest, byVisits } from "~/lib/domain/search";
+import { allFields, byVisits } from "~/lib/domain/search";
 import { DomainError } from "~/lib/domain/errors";
 import { mark, withCurrent } from "~/lib/domain/edits";
 import { stageOf } from "~/lib/domain/stages";
@@ -34,7 +34,7 @@ import {
 import { tagRefs } from "~/lib/domain/tags";
 import { requestLang } from "~/lib/http/lang";
 import { formatNumber, languageName, licenseText, t, verbBefore } from "~/lib/i18n/messages";
-import { communityPath, itemPath, itemTextPath, messagesPath, pagePath } from "~/lib/i18n/paths";
+import { itemPath, itemTextPath, messagesPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import type { Flash } from "~/lib/session/session";
 import {
@@ -46,14 +46,13 @@ import { pageInfo } from "~/lib/views/page";
 import { buildSections, editedLang, requestsToGather, solutionsOf } from "~/lib/views/build";
 import { type Offering, offering } from "~/lib/views/solutions";
 import { assistantMessage, linkedItems, surroundings } from "~/lib/views/plain-text";
-import { communityRef, firstWritten, itemRef, listEntry, localize, proofText, stageText, toneOf } from "~/lib/views/present";
+import { firstWritten, itemRef, listEntry, localize, proofText, stageText, toneOf } from "~/lib/views/present";
+import { messageAnchor } from "~/lib/views/revisions";
+import { tasksOf } from "~/lib/domain/tasks";
 import { markdownText } from "~/lib/views/markdown";
 import { namesIn, resolve } from "~/lib/views/rich-text";
 import type { Route } from "./+types/item";
 
-/** How many pages of the same communities are shown. */
-const NEIGHBOURS = 5;
-const NEWEST = 15;
 /** Their items get a list of their own. */
 const LISTED_VERBS: ReadonlySet<string> = new Set(["verb.needs.out", "verb.maintained_by.in"]);
 
@@ -62,29 +61,33 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const { repository, user, origin, limits, session } = getServices(context);
 	const item = await requireItem(repository, lang, params.slug);
 	if (new URL(request.url).searchParams.has("team")) throw redirect(itemPath(lang, item.slugs[lang], "manage") + "#team");
-	// A profile also shows the communities that the person joined.
-	const joined = item.type === "person" && item.verified ? await repository.spacesOf(item.createdBy).catch(() => []) : [];
+	const taskId = new URL(request.url).searchParams.get("task") || undefined;
+	const taskIds = item.isMissing || taskId || item.text.original.todo
+		? (await repository.taskIds([item.id]))[item.id] ?? [] : [];
+	const task = taskId ? tasksOf(firstWritten(lang, item.text, "todo").text)?.[taskIds.indexOf(taskId)] : null;
+	if (taskId && !task) throw data(null, { status: 404 });
 	// Count browser navigations, never social previews, Markdown, prefetch or form submissions.
 	const headers = request.headers;
 	const visit = !isPeople(item.type) && request.method === "GET" && headers.get("Sec-Fetch-Dest") === "document"
 		&& !/prefetch|prerender/i.test([headers.get("Sec-Purpose"), headers.get("Purpose")].join(" "))
 		&& !isbot(headers.get("User-Agent") ?? "");
-	const [links, messages, spaces, maintained, reported, imageVersion, team, visits, nearby, uses, myDomain, mentions, votes] = await Promise.all([
+	const [links, messages, maintained, reported, imageVersion, team, visits, uses, myDomain, mentions, votes] = await Promise.all([
 		repository.linksOf([item.id]),
-		repository.messagesOf(item.id),
-		repository.spaces([...new Set([...item.spaces, ...joined])]),
+		repository.messagesOf(item.id, taskId),
+
 		user ? repository.maintainedItems() : [],
 		user ? repository.reportedMessages() : new Set<string>(),
 		acceptsImage(item) ? repository.images?.version(item.id) : null,
 		item.managed ? repository.team(item.id) : [],
 		visit ? repository.visit(item.id).catch(() => null) : null,
-		isPeople(item.type) ? [] : Promise.all(item.spaces.map((space) => repository.listItems({ space, newest: NEWEST }))).catch(() => []),
+
 		isUsable(item) ? repository.usesOf(item.id).catch(() => []) : [],
 		user && isUsable(item) ? repository.myDomain().catch(() => null) : null,
 		repository.mentionsOf(item.id),
 		isPeople(item.type) ? null : repository.messageVotes(item.id).catch(() => null),
 	]);
 	if (item.stats && visits != null) item.stats.visits = visits;
+	const mentionTasks = await repository.messageTasks(mentions.flatMap(m => m.messageId ?? []));
 	const items = await repository.getItems([...(item.solutions ?? []), ...mentions.map(m => m.itemId), ...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]);
 	const profiles = await repository.profiles([...[...messages, ...uses].map((one) => one.by), ...(isPeople(item.type) || item.isMissing ? [item.createdBy] : [])]);
 	const authors = await repository.getItems([...profiles.values()].flatMap((one) => one.itemId ?? []));
@@ -99,7 +102,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		...conversation.flatMap((one) => [one.passage.fields.text, one.passage.original?.text ?? ""]),
 	]);
 
-	const around = surroundings(lang, item, links, items, spaces, team);
+	const around = surroundings(lang, item, links, items, team);
 	const { neededBy, usedBy } = around;
 	const linked = linkedItems(item, links, items);
 	const isMine = maintained.some((one) => one.id === item.id);
@@ -159,11 +162,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		: `/images/share/${lang}/${item.id}?v=${version}${imageVersion ? `&image=${imageVersion}` : ""}`;
 	const needs = item.type === "project" ? linked("needs", "to").filter((one) => one.isMissing && !one.outcome) : [];
 	const works = isPeople(item.type) ? byVisits(linked("maintained_by", "from")) : [];
-	// The same subject, without what the page already links to.
-	const known = new Set([item.id, ...links.flatMap((link) => [link.from, link.to])]);
-	const neighbours = byInterest([...new Map(nearby.flat().map((one) => [one.id, one])).values()])
-		.filter((one) => !isPeople(one.type) && !known.has(one.id)).slice(0, NEIGHBOURS);
-	const draft = session.contribution(item.id);
+	const draft = session.contribution(taskId ?? item.id);
 	// Whoever the team keeps hidden stays out of what search engines read.
 	const maintainers = (item.managed
 		? team.flatMap((member) => (member.visible && member.role !== "contributor" && member.profile ? items.get(member.profile) ?? [] : []))
@@ -182,27 +181,27 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		isOpenRequest || (isBuild && stage !== "closed") ? offering(repository, lang, paramsForReply, { already: item.solutions ?? [], maintained, max: limits.query })
 			: ({ query: "", matches: [], chosen: null, own: [] } satisfies Offering),
 		isBuild ? buildSections(repository, lang, item, links, user) : null,
-		arranges ? requestsToGather(repository, user, item.spaces) : [],
+		arranges ? requestsToGather(repository, user, []) : [],
 		canMove && user ? repository.listItems({ stage: "build" }) : [],
 		repository.getItems([...new Set([...needs, ...linked("solves", "to")].flatMap((one) => one.buildId ?? []))]),
 	]);
 	const partLink = links.find((link) => link.verb === "part_of" && link.from === item.id && link.to === partOf?.id);
-	const onlySpace = spaces.length === 1 && !isPeople(item.type) ? spaces[0] : undefined;
+
 	return {
 		page: pageInfo(lang, {
-			title, titleLang: passage.lang === lang ? null : passage.lang,
-			headTitle: summary && !isPeople(item.type) ? t(lang, "plain.fact", { name: title, value: description }) : undefined,
+			title: task ? markdownText(task.label) : title, titleLang: passage.lang === lang ? null : passage.lang,
+			headTitle: !task && summary && !isPeople(item.type) ? t(lang, "plain.fact", { name: title, value: description }) : undefined,
 			description: description || works.map((one) => itemRef(lang, one).title).join(", ") || title,
-			noindex: isBareProfile(item, works.length),
+			noindex: !!task || isBareProfile(item, works.length),
 			shareImage: { path: preview, alt: title },
-			alternates: itemAlternates(item), crumbs: itemCrumbs(lang, item),
+			alternates: taskId ? { fr: itemPath("fr", item.slugs.fr) + "?task=" + taskId, en: itemPath("en", item.slugs.en) + "?task=" + taskId } : itemAlternates(item), crumbs: itemCrumbs(lang, item),
 			jsonLd: itemJsonLd(lang, item, {
 				origin, image: imageVersion ? `/images/${item.id}/${imageVersion}` : owner ? picturePath(owner) : undefined,
 				author: maintainers.find(({ href }) => href === authorOf(item.createdBy).href), maintainers,
-				communities: spaces.map((space) => space.names[lang]), reviews: said(true), messages: said(false),
+				reviews: said(true), messages: said(false),
 			}),
 			text: itemTextPath(lang, item.slugs[lang]),
-			...(onlySpace ? { community: { slug: onlySpace.slugs[lang], href: communityPath(onlySpace.slugs[lang]) } } : {}),
+
 		}),
 		tabs,
 		heading: title.includes("@") ? resolve(title, lookup) : null,
@@ -210,12 +209,14 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			const source = items.get(itemId);
 			if (!source) return [];
 			const ref = itemRef(lang, source);
-			if (messageId) ref.href += "#message-" + messageId;
+			if (messageId) ref.href += messageAnchor(mentionTasks, messageId);
 			return [{ ref, discussion: !!messageId }];
 		}),
 		item: itemRef(lang, item),
 		offering: offers, currentSection: paramsForReply.get("section"),
-		solutions: solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id),
+		solutions: parts ? [...new Map(parts.sections.flatMap(section => section.solutions)
+			.map(({ ref }) => [ref.id, { ref, link: null }])).values()]
+			: solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id),
 		/** The group build of a request. The link is there for the people who can take the request out. */
 		partOf: partOf ? { ref: itemRef(lang, partOf), link: !partOf.outcome && partLink && (leads || item.canArrange) ? partLink.id : null } : null,
 		sections: parts?.sections ?? null, canArrange: arranges,
@@ -255,10 +256,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				const person = m.profile && items.get(m.profile);
 				return { ...m, ref: person ? itemRef(lang, person) : null };
 			}),
-			communities: spaces.map((space) => communityRef(lang, space)),
+
 			topics: tagRefs(lang, item.tags, item.tagDetails),
 		},
-		neighbours: neighbours.map((one) => listEntry(lang, one)),
+
 		issues: item.url && !item.isMissing ? openIssues(item.url) : null,
 		needs: needs.map((one) => listEntry(lang, one)),
 		works: works.map((one) => listEntry(lang, one)),
@@ -303,6 +304,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 						: [],
 				}
 			: null,
+		taskIds, task: task && taskId ? { id: taskId, title: markdownText(task.label) || task.label } : null,
 		messages: discussion,
 		replyTo: replyTo && discussion.some(message => message.id === replyTo && !message.parentId) ? replyTo : null,
 		draft,
@@ -335,7 +337,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const { repository, limits, session, user } = services;
 	const form = await readForm(request, services);
 	const item = await requireItem(repository, lang, params.slug, undefined, 307);
-	const here = itemPath(lang, item.slugs[lang]);
+	const taskId = new URL(request.url).searchParams.get("task") || undefined;
+	if (taskId && !(await repository.taskIds([item.id]))[item.id]?.includes(taskId)) throw data(null, { status: 404 });
+	const here = itemPath(lang, item.slugs[lang]) + (taskId ? "?task=" + taskId : "");
 	const intent = String(form.get("intent"));
 	const refuse = (errors: FormErrors) =>
 		data<ItemActionResult>({ intent, errors, values: typedValues(form) }, { status: 400 });
@@ -349,7 +353,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	};
 
 	// No guest action writes to the register. Return to the same page and form for confirmation.
-	const contribution = session.contribution(item.id);
+	const contribution = session.contribution(taskId ?? item.id);
 	const draftId = text("draft");
 	const parent = intent === "reply" ? text("parent") : "";
 	if (parent && !/^[a-zA-Z0-9-]{1,64}$/.test(parent)) throw data(null, { status: 400 });
@@ -357,7 +361,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const target = text("target") || item.id;
 	if (!/^[\w-]{1,100}$/.test(target)) throw data(null, { status: 400 });
 	const place = target === item.id ? "" : `#section-${target}`;
-	const writing = (parent ? "reply-" + parent : intent) + ":" + item.id;
+	const writing = (parent ? "reply-" + parent : intent) + ":" + (taskId ?? item.id);
 	if (intent === "reply" || intent === "use") {
 		const reply = intent === "reply";
 		if (reply ? isPeople(item.type) : !isUsable(item)) throw data(null, { status: 403 });
@@ -376,9 +380,9 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 				lang: languageChoice, text: paragraphs(limits.message, reply ? "error.message.empty" : undefined),
 			}), form);
 			if (parsed.errors) return refuse(parsed.errors);
-			const id = await session.saveDraft({ item: item.id, intent, ...(parent && { parent }), ...parsed.value });
+			const id = await session.saveDraft({ item: taskId ?? item.id, intent, ...(parent && { parent }), ...parsed.value });
 			if (!id) return refuse({ form: { key: "error.draft" } });
-			const next = here + "?draft=" + id + anchor;
+			const next = here + (taskId ? "&draft=" : "?draft=") + id + anchor;
 			return redirect(pagePath(lang, "signIn", { next }), 303);
 		}
 	}
@@ -404,7 +408,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			if (parsed.errors) return refuse(parsed.errors);
 			const result = await attempt(async () => {
 				await checkRate(services, "message");
-				return repository.addMessage(item.id, { parentId: parent || undefined, text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
+				return repository.addMessage(item.id, { taskId, parentId: parent || undefined, text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
 			});
 			if (!result.error) {
 				if (draftId) session.clearContribution();
@@ -636,19 +640,6 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						</td>
 					</tr>
 				)}
-				{facts.communities.length > 0 && (
-					<tr>
-						<th scope="row">{t(facts.communities.length === 1 ? "facts.community" : "nav.communities")}</th>
-						<td>
-							{facts.communities.map((space, index) => (
-								<span key={space.id}>
-									{index > 0 && ", "}
-									<a href={space.href}>{space.name}</a>
-								</span>
-							))}
-						</td>
-					</tr>
-				)}
 				{facts.topics.length > 0 && (
 					<tr>
 						<th scope="row">{t(facts.topics.length === 1 ? "facts.topic" : "facts.topics")}</th>
@@ -693,7 +684,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const shell = useShell();
 	const signedIn = Boolean(shell?.user);
 	const {
-		item, picture, completeProfile, tabs, text, facts, viewer, assistant, needs, works, sentences, messages, linking, limits, neighbours, issues,
+		item, picture, completeProfile, tabs, text, facts, viewer, assistant, needs, works, sentences, messages, linking, limits, issues,
 	} = loaderData;
 	const failed = (intent: string): ItemActionResult | undefined => actionData?.intent === intent
 		? actionData : loaderData.draft?.intent === intent ? { intent, values: loaderData.draft, errors: {} } : undefined;
@@ -704,7 +695,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 		? <Markdown list value={before[name]} names={text.names} seen={seenBefore} /> : null;
 	const textLang = text.state === "pending" ? text.lang : undefined;
 	const isBuild = item.type === "build";
-	const hasFacts = item.missing || isBuild || item.type === "project" || isResource(item.type) || facts.url || facts.communities.length > 0 || facts.topics.length > 0;
+	const hasFacts = item.missing || isBuild || item.type === "project" || isResource(item.type) || facts.url || facts.topics.length > 0;
 	const isProject = item.type === "project";
 	const asksHelp = !viewer?.manage && !item.missing && !isPeople(item.type) && item.type !== "standard" && !isBuild;
 	const canSpecialise = viewer?.manage && isProject && !(text.already.lines.length && text.todo.lines.length);
@@ -714,8 +705,8 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 		text.state !== "original" && <div className="page-tools"><TranslationNote text={text} /></div>;
 	const taskError = (failed("task") ?? failed("add_task"))?.errors.form;
 	const openTasks = () => <Translated ofPage from={text.from} original={listBefore("todo")}>
-		{item.missing
-			? <Tasks target={item.id} todo={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} canEdit={loaderData.canTick} limit={limits.goal} error={taskError} />
+		{item.missing || loaderData.taskIds.length > 0
+			? <Tasks ids={loaderData.taskIds} href={tabs.page} target={item.id} todo={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} canEdit={loaderData.canTick} limit={limits.goal} error={taskError} />
 			: <Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />}
 	</Translated>;
 	const showsTasks = item.missing && (text.todo.lines.length > 0 || loaderData.canTick);
@@ -737,9 +728,14 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	</div>;
 	const discussion = tabs.messageCount !== null && <Discussion
 		readOnly={isPeople(item.type)} revision={failed("revise")}
-		messages={messages} replyTo={loaderData.replyTo} here={tabs.page} limit={limits.message} failed={failed("reply")}
+		messages={messages} replyTo={loaderData.replyTo} here={tabs.page + (loaderData.task ? "?task=" + loaderData.task.id : "")} limit={limits.message} failed={failed("reply")}
 		reportError={(failed("report") ?? failed("unsay"))?.errors.form}
 	/>;
+	if (loaderData.task) return <>
+		<p><ItemLink item={item} /></p>
+		<h1>{loaderData.task.title}</h1>
+		<div data-item={loaderData.task.id}>{discussion}</div>
+	</>;
 	return (
 		<>
 			<ItemTabs tabs={tabs} current="page" />
@@ -888,19 +884,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					)}
 					{linking && <LinkForm here={item} linking={linking} error={(failed("link") ?? failed("unlink"))?.errors.form} />}
 					{!item.missing && discussion}
-					{neighbours.length > 0 && (
-						<section>
-							<h2 id="neighbours">{t("item.neighbours")}</h2>
-							<ul className="relations">
-								{neighbours.map(({ ref, summary, summaryLang }) => (
-									<li key={ref.id}>
-										<ItemLink item={ref} tags />
-										<div className="meta" lang={summaryLang ?? undefined}><Markdown value={summary} /></div>
-									</li>
-								))}
-							</ul>
-						</section>
-					)}
+
 				</div>
 			</div>
 		</>

@@ -6,10 +6,9 @@ import { AddCheck } from "~/components/add-check";
 import { AddForm } from "~/components/add-form";
 import { nameFromPhrase, toSentence } from "~/lib/domain/text";
 import { isResource } from "~/lib/domain/types";
-import { findSpace, isCommunity } from "~/lib/domain/spaces";
 import { completeUrl, parseHttpsUrl, parsePastedUrl } from "~/lib/domain/urls";
 import {
-	address, attempt, checkRate, type FormErrors, joinBoxes, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, resourceType, resourceTypes, spaceNames, typedValues, languageChoice, textLanguage, writingLang,
+	address, attempt, checkRate, type FormErrors, joinBoxes, line, paragraphs, parseForm, readIllustratedForm, resourceType, resourceTypes, typedValues, languageChoice, textLanguage, writingLang,
 } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
@@ -59,7 +58,6 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	/** Kept whole when too long: the form then says so, and nothing is cut in silence. */
 	const written = (name: string) => read(name, 1000).toWellFormed();
 	const pasted = read("address", limits.url);
-	const community = read("community", 40) || read("space", 40);
 	const requestedLanguage = writingLang.safeParse(url.searchParams.get("lang")).data;
 	const asked = parseKind(url.searchParams.get("kind"));
 	// A plain return to the form also finds a draft left at sign-in.
@@ -70,10 +68,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const saved = session.draft(url.searchParams.get("draft"));
 	const draft = saved && saved.kind === asked ? saved : null;
 	const takesRepository = asked === null || asked === "project" || asked === "resource";
-	const [own, known, spaces, maintained] = await Promise.all([
+	const [own, known, maintained] = await Promise.all([
 		user && takesRepository && !draft ? ownRepositories.list(!pasted && request.method === "GET") : [],
 		pasted ? repository.searchItems(pasted) : [],
-		repository.spaces(),
 		user && asked === "missing" ? repository.maintainedItems() : [],
 	]);
 	const imported = pasted && takesRepository && !draft ? await prefill(services, pasted, own) : null;
@@ -82,12 +79,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const picked = read("section", 100);
 	const [purpose, gathered] = await Promise.all([
 		purposeOf(repository, { forRequest, forBuild }),
-		asked === "build" ? requestsToGather(repository, user, spaces.filter((one) => one.names[lang] === community).map((one) => one.id)) : [],
+		asked === "build" ? requestsToGather(repository, user, []) : [],
 	]);
 	const first = gathered.find((one) => one.id === picked);
-	// A page that comes from another one starts in the same communities.
-	const near = purpose?.item ?? first ?? maintained.find((one) => one.id === read("project", 60));
-	const nearby = near ? spaces.filter((one) => near.spaces.includes(one.id)).map((one) => one.names[lang]).join(", ") : "";
 	const guessed: AddKind = imported && isResource(imported.type) ? "resource" : "project";
 	const kind = asked ?? guessed;
 	return {
@@ -99,12 +93,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		hasDraft: Boolean(draft),
 		canIllustrate: Boolean(images && repository.images && (kind === "project" || kind === "resource")),
 		expired: url.searchParams.has("draft") && !draft,
-		space: community,
 		// Someone else, or an assistant, prepared this address: what it says has to be read again.
-		suggested: !imported && !draft && ["summary", "url", "license", "communities"].some((name) => url.searchParams.has(name)),
-		// Only a community of the site is named in a message that people hand to their assistant.
+		suggested: !imported && !draft && ["summary", "url", "license"].some((name) => url.searchParams.has(name)),
 		writing: isSuggested(kind)
-			? writingMessage(lang, kind, origin, limits, (community && findSpace(spaces, community)?.names[lang]) || "")
+			? writingMessage(lang, kind, origin, limits)
 			: null,
 		imported: importState(pasted, imported),
 		known: known.map((item) => itemRef(lang, item)),
@@ -120,13 +112,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			url: parsePastedUrl(pasted) ?? imported?.url ?? parseHttpsUrl(completeUrl(written("url"))) ?? "",
 			license: imported?.license ?? written("license"),
 			type: imported && isResource(imported.type) ? imported.type : resourceType.safeParse(url.searchParams.get("type")).data ?? "",
-			spaces: written("communities") || community || nearby,
 			lang: requestedLanguage && requestedLanguage !== lang ? requestedLanguage : "auto",
 			...(url.searchParams.has("project") ? { project: read("project", 60) } : {}),
 		} as Record<string, string>,
-		spaceIds: Object.fromEntries(spaces.map(one => [one.names[lang], one.id])),
-		spaces: spaces.filter((one) => isCommunity(one) || one.names[lang] === community).toSorted((a, b) => Number(b.names[lang] === community) - Number(a.names[lang] === community))
-			.slice(0, 12).map((one) => one.names[lang]),
 		projects: maintained.filter((one) => one.type === "project" && !one.isMissing).map((one) => itemRef(lang, one)),
 		repositories: own.map((one) => ({ name: one.name, url: one.url })),
 		limits,
@@ -146,7 +134,7 @@ function schemaFor(kind: AddKind, limits: Services["limits"]) {
 		type: hasType ? resourceType : z.string().transform(() => null),
 		goal: line(limits.goal, kind === "build" ? "error.goal" : undefined), offers: resourceTypes,
 		lang: languageChoice,
-		spaces: spaceNames, tags: tagField(kind === "project" || kind === "resource"),
+		tags: tagField(kind === "project" || kind === "resource"),
 		project: z.string(),
 		maintain: z.string(),
 	});
@@ -158,7 +146,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 	const { repository, limits, session, user } = services;
 	const form = await readIllustratedForm(request, services);
 	const image = selectedImage(form);
-	joinPickedSpaces(form);
+	form.delete("spaces");
 	joinTags(form);
 	joinBoxes(form, "offers");
 	joinBoxes(form, "section", "sections");
@@ -229,7 +217,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 			importedFields: importFields.filter(key => auto.includes(key)).join(","),
 			kind, ...details, title: value.title, summary: value.summary, lang: parsed.value.lang, fallback: value.lang,
 			url: value.url ?? "", type: value.type ?? "", license: value.license,
-			spaces: value.spaces.join(", "), tags: value.tags.join(","),
+			tags: value.tags.join(","),
 			tagData: JSON.stringify(tagDetails.map(({ id, name }) => ({ id, name, fr: name }))), maintain: value.maintain === "yes" ? "yes" : "",
 			project: "",
 			...(imageKey && (kind === "project" || kind === "resource") ? { imageKey } : {}),
@@ -272,7 +260,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		return answer("form", { image: { key: "error.photo" } });
 	}
 	const item: NewItem = {
-		lang: value.lang, spaces: value.spaces, tags: value.tags, tagDetails, title, ...details, summary: toSentence(value.summary, limits.summary), isMissing: kind === "missing",
+		lang: value.lang, spaces: [], tags: value.tags, tagDetails, title, ...details, summary: toSentence(value.summary, limits.summary), isMissing: kind === "missing",
 		...(kind === "project" && value.offers.length > 0 && { offers: value.offers }),
 		type: kind === "project" || kind === "standard" || kind === "build" ? kind : (value.type ?? "code"),
 		url: kind === "missing" || kind === "build" ? null : value.url,
@@ -304,7 +292,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function Add({ loaderData, actionData }: Route.ComponentProps) {
-	const { limits, spaces, projects } = loaderData;
+	const { limits, projects } = loaderData;
 	if (actionData?.step === "check" && actionData.check) {
 		return <AddCheck canIllustrate={loaderData.canIllustrate} result={actionData} check={actionData.check} />;
 	}
@@ -313,9 +301,9 @@ export default function Add({ loaderData, actionData }: Route.ComponentProps) {
 			kind={actionData?.kind ?? loaderData.kind} values={actionData?.values ?? loaderData.prefilled}
 			errors={actionData?.errors ?? {}} canIllustrate={loaderData.canIllustrate} reselect={actionData?.reselect}
 			hasDraft={loaderData.hasDraft} expired={loaderData.expired} fromAction={Boolean(actionData)}
-			space={loaderData.space} imported={actionData ? null : loaderData.imported}
+			imported={actionData ? null : loaderData.imported}
 			known={actionData ? [] : loaderData.known}
-			spaces={spaces} spaceIds={loaderData.spaceIds} projects={projects} requests={loaderData.requests} purpose={loaderData.purpose} repositories={loaderData.repositories} limits={limits}
+			projects={projects} requests={loaderData.requests} purpose={loaderData.purpose} repositories={loaderData.repositories} limits={limits}
 			suggested={!actionData && loaderData.suggested} writing={loaderData.writing}
 		/>
 	);

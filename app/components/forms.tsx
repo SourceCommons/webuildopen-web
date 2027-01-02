@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { RESOURCE_TYPES, WRITING_LANGS, type WritingLang } from "~/lib/domain/types";
-import { slugify } from "~/lib/domain/text";
 import type { TextLimits } from "~/lib/domain/limits";
 import type { FormError, FormErrors } from "~/lib/http/forms";
 import { languageName } from "~/lib/i18n/messages";
@@ -139,38 +138,6 @@ export function OffersField({ value = "" }: {
 					</label>
 				))}
 			</div>
-		</fieldset>
-	);
-}
-
-const same = (a: string) => (b: string) => slugify(a) === slugify(b);
-
-/** The communities of a page: tick those that exist, type the others. */
-export function CommunityField({ label, known, ids, value = "", error }: {
-	label: string;
-	known: string[];
-	ids?: Record<string, string>;
-	/** Names between commas. */
-	value?: string;
-	error?: FormError;
-}) {
-	const { t } = useTexts();
-	const names = value.split(/[,;\n]/).map((name) => name.trim()).filter(Boolean);
-	const others = names.filter((name) => !known.some(same(name)));
-	const input = { id: "spaces", name: "spaces", maxLength: 240, defaultValue: others.join(", ") };
-	if (known.length === 0) return <Field {...input} label={label} hint={t("add.spaces_hint")} error={error} />;
-	return (
-		<fieldset className="communities">
-			<legend>{label}</legend>
-			<div className="picks">
-				{known.map((name) => (
-					<label key={name}>
-						<input type="checkbox" name="picked" value={name} data-space={ids?.[name]} defaultChecked={names.some(same(name))} />
-						<span>{name}</span>
-					</label>
-				))}
-			</div>
-			<Field {...input} label={t("add.spaces_other")} hint={t("add.spaces_commas")} error={error} />
 		</fieldset>
 	);
 }

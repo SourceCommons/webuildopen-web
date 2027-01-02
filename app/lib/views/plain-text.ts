@@ -1,15 +1,14 @@
 import { socialProfile, type TeamMember } from "../domain/team";
 import type { AddKind } from "./addition";
 import type { Repository } from "../repository/types";
-import { isPeople, isReusable, type Item, type ItemCard, type Lang, type Link, type Space, type Verb } from "../domain/types";
+import { isPeople, isReusable, type Item, type ItemCard, type Lang, type Link, type Verb } from "../domain/types";
 import { formatNumber, languageName, licenseText, type MessageKey, t, verbBefore } from "../i18n/messages";
-import { communityPath, itemPath, itemTextPath, pagePath, searchTextPath } from "../i18n/paths";
+import { itemPath, itemTextPath, pagePath, searchTextPath } from "../i18n/paths";
 import { findItems } from "./find";
 import { type LinkSentence, linkSentences } from "./links-view";
 import { asListMarkdown } from "./rich-text";
 import { fieldKey, localize, stageText } from "./present";
 import { tagRefs } from "../domain/tags";
-import { isCommunity } from "../domain/spaces";
 import { stageOf } from "../domain/stages";
 
 interface Said {
@@ -30,7 +29,6 @@ export interface Surroundings {
 	sections: ItemCard[];
 	maintainers: ItemCard[];
 	team?: { owner: string; maintainer: string; contributor: string };
-	communities: string[];
 	topics: string[];
 	sentences: LinkSentence[];
 	messages?: Said[];
@@ -54,7 +52,7 @@ export function linkedItems(item: Item, links: Link[], items: Map<string, ItemCa
 }
 
 export function surroundings(
-	lang: Lang, item: Item, links: Link[], items: Map<string, ItemCard>, spaces: Space[], team: TeamMember[] = [],
+	lang: Lang, item: Item, links: Link[], items: Map<string, ItemCard>, team: TeamMember[] = [],
 ): Surroundings {
 	const linked = linkedItems(item, links, items);
 	const inFacts = verbsInFacts(item);
@@ -70,7 +68,6 @@ export function surroundings(
 		builds: item.isMissing ? linked("part_of", "to").filter((one) => one.type === "build") : [],
 		sections: item.type === "build" ? linked("part_of", "from") : [],
 		team: item.managed ? { owner: members("owner"), maintainer: members("maintainer"), contributor: members("contributor") } : undefined,
-		communities: spaces.map((space) => space.names[lang]),
 		topics: tagRefs(lang, item.tags, item.tagDetails).map(tag => link(tag.name, tag.href)),
 		sentences: linkSentences(lang, item, links, items).filter(({ verb }) => !inFacts.has(verb)),
 	};
@@ -118,7 +115,6 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		["team.contributors", around.team?.contributor ?? null],
 		["facts.maintained_by", isWork && !around.team ? names(around.maintainers) || t(lang, "facts.nobody") : null],
 		["facts.license", isWork ? (license ? licenseText(lang, license) : t(lang, item.isMissing ? "facts.license_open" : "facts.license_unknown")) : null],
-		[around.communities.length === 1 ? "facts.community" : "nav.communities", around.communities.join(", ")],
 		[around.topics.length === 1 ? "facts.topic" : "facts.topics", around.topics.join(", ")],
 		["plain.original", state === "original" ? null : languageName(lang, from)],
 		["plain.page", origin + itemPath(lang, item.slugs[lang])],
@@ -153,22 +149,21 @@ export function assistantMessage(lang: Lang, item: ItemCard, around: Surrounding
 
 /** What an assistant can fill in, by kind of page. */
 const SUGGESTED = {
-	project: ["title", "summary", "url", "license", "communities"],
-	resource: ["title", "summary", "type", "url", "license", "communities"],
-	missing: ["title", "summary", "type", "communities"],
+	project: ["title", "summary", "url", "license"],
+	resource: ["title", "summary", "type", "url", "license"],
+	missing: ["title", "summary", "type"],
 } as const;
 export type SuggestedKind = keyof typeof SUGGESTED;
 export const isSuggested = (kind: AddKind): kind is SuggestedKind => kind in SUGGESTED;
 
 /** The address of a form already filled in, with each value left to replace. */
-function filledAddress(lang: Lang, kind: SuggestedKind, origin: string, community = ""): string {
-	const value = (name: string) => (name === "communities" && community ? encodeURIComponent(community) : "…");
-	return `${origin}${pagePath(lang, "add", { kind, lang })}${SUGGESTED[kind].map((name) => `&${name}=${value(name)}`).join("")}`;
+function filledAddress(lang: Lang, kind: SuggestedKind, origin: string): string {
+	return `${origin}${pagePath(lang, "add", { kind, lang })}${SUGGESTED[kind].map((name) => `&${name}=…`).join("")}`;
 }
 
 /** The message someone gives to the assistant that knows their work, to get their page written. */
 export function writingMessage(
-	lang: Lang, kind: SuggestedKind, origin: string, limits: { title: number; summary: number }, community: string,
+	lang: Lang, kind: SuggestedKind, origin: string, limits: { title: number; summary: number },
 ): string {
 	const fields = SUGGESTED[kind].map((name) => {
 		const key: MessageKey = name === "title" || name === "summary" ? `writing.${name}.${kind}` : `writing.${name}`;
@@ -177,14 +172,14 @@ export function writingMessage(
 	return t(lang, "writing.message", {
 		what: t(lang, `writing.what.${kind}`), about: t(lang, `writing.about.${kind}`), which: t(lang, `writing.which.${kind}`),
 		list: `${origin}/llms.txt`, address: filledAddress(lang, kind, origin),
-		fields: [...fields, ...(community ? [`- ${t(lang, "writing.community", { community })}`] : [])].join("\n"),
+		fields: fields.join("\n"),
 	});
 }
 
 /** Enough for an assistant to find its way. The lists of the site hold the rest. */
 const LISTED = 200;
 
-/** The pages of the site or of a community, each with the address of its text. */
+/** The pages of the site, each with the address of its text. */
 function catalogue(lang: Lang, items: ItemCard[], origin: string): [MessageKey, string[]][] {
 	const line = (item: ItemCard) => {
 		const { title, summary } = localize(lang, item.text).fields;
@@ -202,18 +197,6 @@ function catalogue(lang: Lang, items: ItemCard[], origin: string): [MessageKey, 
 const written = (lang: Lang, sections: [MessageKey, string[]][]) =>
 	sections.flatMap(([key, lines]) => (lines.length > 0 ? [`## ${t(lang, key)}`, lines.join("\n")] : []));
 
-/** What a community looks for, builds and shares, in one text. */
-export async function communityMarkdown(lang: Lang, repository: Repository, space: Space, origin: string): Promise<string> {
-	const name = space.names[lang];
-	return [
-		`# ${name}`,
-		space.summaries?.[lang] ?? t(lang, "space.intro", { name }),
-		`- ${t(lang, "plain.fact", { name: t(lang, "plain.page"), value: origin + communityPath(space.slugs[lang]) })}`,
-		t(lang, "plain.suggest", { address: filledAddress(lang, "missing", origin, name) }),
-		`- ${t(lang, "plain.fact", { name: "type", value: t(lang, "writing.type") })}`,
-		...written(lang, catalogue(lang, await repository.listItems({ space: space.id }), origin)),
-	].join("\n\n");
-}
 
 /** Where an assistant checks what exists, with the words to look for left to replace. */
 const searchAddress = (lang: Lang, origin: string) => t(lang, "plain.search", { address: `${origin}${searchTextPath(lang, "")}…` });
@@ -233,7 +216,7 @@ export async function searchMarkdown(lang: Lang, repository: Repository, query: 
 
 /** What the site holds, for the assistants that look for this address (llmstxt.org). */
 export async function siteMarkdown(lang: Lang, repository: Repository, origin: string): Promise<string> {
-	const [spaces, items] = await Promise.all([repository.spaces(), repository.listItems({})]);
+	const items = await repository.listItems({});
 	return [
 		`# ${t(lang, "site.name")}`,
 		`> ${t(lang, "about.what")}`,
@@ -243,8 +226,6 @@ export async function siteMarkdown(lang: Lang, repository: Repository, origin: s
 		t(lang, "plain.how", { origin }),
 		t(lang, "plain.suggest", { address: filledAddress(lang, "project", origin) }),
 		...written(lang, [
-			["nav.communities", spaces.filter(isCommunity).map(({ names, id, summaries }) =>
-				`- ${link(names[lang], `${origin}${communityPath(id)}.md?lang=${lang}`)}${summaries?.[lang] ? `: ${summaries[lang]}` : ""}`)],
 			...catalogue(lang, items, origin),
 		]),
 	].join("\n\n");

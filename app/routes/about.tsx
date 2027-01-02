@@ -45,7 +45,6 @@ export default function About() {
 		{ key: "project", href: pagePath(lang, "add") },
 		{ key: "missing", href: pagePath(lang, "add", { kind: "missing" }) },
 		{ key: "resource", href: pagePath(lang, "add", { kind: "resource" }) },
-		{ key: "community", href: pagePath(lang, "communities") },
 	] as const;
 	const legend = [
 		{ key: "existing", href: pagePath(lang, "projects"), className: undefined },
@@ -65,7 +64,6 @@ export default function About() {
 				<h2>{t("about.start_title")}</h2>
 				<ol className="list">
 					<li><Rich k="about.start_search" link={<a href={homePath(lang)}>{t("about.start_search_link")}</a>} /></li>
-					<li><Rich k="about.start_join" link={<a href={pagePath(lang, "communities")}>{t("about.start_join_link")}</a>} /></li>
 					<li><Rich k="about.start_choose" link={<a href={pagePath(lang, "missing")}>{t("about.start_choose_link")}</a>} /></li>
 				</ol>
 			</section>

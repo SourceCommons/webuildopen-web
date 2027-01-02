@@ -4,7 +4,7 @@ import type { Lang, WritingLang } from "~/lib/domain/types";
 import { formatAgo, formatDate, languageName, localDay, message, type MessageKey, type Params, plural, type PluralKey, t } from "~/lib/i18n/messages";
 import { langFromPath } from "~/lib/i18n/paths";
 import type { PageInfo } from "~/lib/views/page";
-import { type CommunityRef, labelColours } from "~/lib/views/present";
+import { type TopicRef, labelColours } from "~/lib/views/present";
 import type { loader } from "~/root";
 
 type Shell = Awaited<ReturnType<typeof loader>>;
@@ -61,27 +61,12 @@ export function Rich({ k, ...places }: { k: MessageKey } & Record<string, ReactN
 	));
 }
 
-/** Communities by their names, set large: there is nothing else to say. */
-export function CommunityNames({ communities }: { communities: CommunityRef[] }) {
-	const texts = useTexts();
-	return (
-		<ul className="names">
-			{communities.map(({ id, name, href, uses }) => (
-				<li key={id}>
-					<a href={href}>{name}</a> <span className="meta">{texts.plural("count.pages", uses)}</span>
-				</li>
-			))}
-		</ul>
-	);
-}
-
-/** A topic looks like a label to tie on, with a hole. A community is a plain name. */
-export function TopicLabel({ id, name, href, colour = labelColours([id])[0] }: Pick<CommunityRef, "id" | "name"> & { href?: string; colour?: number }) {
+export function TopicLabel({ id, name, href, colour = labelColours([id])[0] }: Pick<TopicRef, "id" | "name"> & { href?: string; colour?: number }) {
 	const look = `label label-${colour}`;
 	return href ? <a className={look} href={href}><span>{name}</span></a> : <span className={look}><span>{name}</span></span>;
 }
 
-export function TopicLabels({ topics }: { topics: Pick<CommunityRef, "id" | "name" | "href">[] }) {
+export function TopicLabels({ topics }: { topics: Pick<TopicRef, "id" | "name" | "href">[] }) {
 	const colours = labelColours(topics.map(({ id }) => id));
 	return (
 		<ul className="labels">

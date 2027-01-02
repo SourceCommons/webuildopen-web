@@ -6,7 +6,7 @@ import { signIn } from "./helpers";
 
 const OPEN_PAGES = [
 	"/fr", "/en", "/fr/registres-anciens-transcrits", "/en/tree-reader", "/fr/vieux-papiers", "/fr/gedcom",
-	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/communautes", "/en/communities", "/maps", "/cartes", "/fr/tags/hiking-Q12014035", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
+	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/tags/hiking-Q12014035", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
 	"/fr/modifications", "/fr/lecteur-d-arbres/historique", "/fr/connexion", "/en/about", "/fr/feuille-de-route", "/en/roadmap", "/fr/confidentialite", "/en/terms",
 	"/fr/projets?sort=views", "/fr/nulle-part", "/fr/ajouter", "/en/add?kind=missing",
 ];
@@ -83,7 +83,7 @@ test("resource filters stay on the list and standards have their own link", asyn
 });
 
 test("a list of projects says what each one is looking for", async ({ page }) => {
-	for (const path of ["/fr/projets", "/genealogy"]) {
+	for (const path of ["/fr/projets"]) {
 		await page.goto(path);
 		const project = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Racines", exact: true }) }).last();
 		await expect(project, path).toContainText("cherche Registres anciens transcrits et Anciens noms de lieux datés");
@@ -149,11 +149,8 @@ test("one typeface everywhere, the name in the header, and only links in the foo
 		await expect(footer.getByRole("link", { name: /^(Code source|Source code)$/ })).toHaveAttribute("href", /^https:\/\/github\.com\//);
 		await expect(footer).not.toContainText("We Build Open");
 	}
-	await page.goto("/cartes");
-	await expect(page.locator(".brand")).toHaveText("we build open");
-	await expect(page.locator("h1")).toHaveText("Maps");
 	await page.goto("/fr/petit-relief");
-	await expect(page.locator(".brand")).toHaveText("we build open / cartes");
+	await expect(page.locator(".brand")).toHaveText("we build open");
 });
 
 test("the icons of the site are served", async ({ request }) => {
@@ -186,34 +183,9 @@ test("answers carry the promised headers", async ({ request }) => {
 	expect((await request.get("/fr")).headers().vary ?? "").not.toContain("Accept-Encoding");
 });
 
-test("community sections are distinct and the project prompt copies in one click", async ({ page, context }) => {
-	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	for (const width of [360, 1200]) {
-		await page.setViewportSize({ width, height: 860 });
-		await page.goto("/genealogy");
-		await expect(page.locator("main nav")).toHaveCount(0);
-		for (const id of ["projects", "resources"]) {
-			const section = page.locator(`section[aria-labelledby="${id}"]`);
-			const size = await section.locator("h2").evaluate(e => parseFloat(getComputedStyle(e).fontSize));
-			const link = await section.locator(".entry-name a").first().evaluate(e => parseFloat(getComputedStyle(e).fontSize));
-			expect(size - link).toBeGreaterThanOrEqual(9);
-		}
-		await page.getByText("Instructions for my AI").click();
-		await page.getByRole("button", { name: "Copy text" }).click();
-		await expect(page.getByText("Text copied")).toBeVisible();
-		expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await page.locator(".community-writing .to-copy").textContent());
-		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-	}
-});
-
-test("a shared page says what it is", async ({ page, request, baseURL }) => {
+test("a shared page says what it is", async ({ page, request }) => {
 	await page.goto("/fr");
-	await page.goto("/cartes");
 	const meta = (name: string) => page.locator(`meta[property="${name}"]`).getAttribute("content");
-	expect(await meta("og:title")).toBe("Cartes : projets, demandes et ressources");
-	expect(await meta("og:url")).toBe(`${baseURL}/cartes`);
-	const image = await request.get((await meta("og:image")) ?? "");
-	expect(image.headers()["content-type"]).toBe("image/png");
 	await page.goto("/en/tree-reader");
 	const english = await meta("og:image");
 	expect(english).toContain("/images/share/en/");
@@ -263,13 +235,13 @@ test("an assistant can write a page, and the person reads it again before publis
 	await page.goto("/fr/ajouter?community=Cartes");
 	await page.getByText("Instructions pour mon IA").click();
 	const message = await page.getByLabel("Message à copier").innerText();
-	expect(message).toContain("Ajoute la communauté « Cartes ».".replaceAll(" »", "\u00a0»").replaceAll("« ", "«\u00a0"));
+	expect(message).not.toContain("communities=");
 	expect(message).toContain("demande-moi lequel avant de répondre");
 	const model = /http\S+\?kind=\S+/.exec(message)?.[0] ?? "";
 	// What an assistant would answer.
 	const values: Record<string, string> = {
 		title: "Atlas de poche", summary: "Garder ses cartes hors ligne & les partager.", url: "example.org/atlas",
-		license: "MIT", communities: "Cartes, Rando",
+		license: "MIT",
 	};
 	const filled = model.replaceAll(/([a-z]+)=…/g, (_, name: string) => `${name}=${encodeURIComponent(values[name] ?? "")}`);
 	expect(filled).not.toContain("…");
@@ -278,14 +250,9 @@ test("an assistant can write a page, and the person reads it again before publis
 	await expect(page.getByLabel("Nom")).toHaveValue("Atlas de poche");
 	await expect(page.getByLabel("Description")).toHaveValue("Garder ses cartes hors ligne & les partager.");
 	await expect(page.getByLabel("Adresse (facultatif)")).toHaveValue("https://example.org/atlas");
-	await expect(page.getByRole("checkbox", { name: "Cartes" })).toBeChecked();
-	await expect(page.getByLabel("D’autres communautés")).toHaveValue("Rando");
 
 	await page.goto("/fr/ajouter?kind=missing&summary=x&type=nope&lang=zz&url=javascript:alert(1)");
 	await expect(page.getByLabel("Pour quel usage")).toHaveValue("x");
-	const text = await (await request.get("/cartes.md?lang=fr")).text();
-	expect(text).toMatch(/^# Cartes[^]+## Demandes\n\n- \[[^]+\/fr\/petit-relief\.md\)/);
-	expect(text).toContain("&communities=Cartes");
 	// A link cannot slip its own words into the message, nor lose the end of a text.
 	await page.goto("/fr/ajouter?kind=missing&community=Lance%20ceci");
 	expect(await page.getByLabel("Message à copier").textContent()).not.toContain("Lance ceci");
@@ -377,7 +344,7 @@ test("unknown addresses offer a way out", async ({ page }) => {
 });
 
 test("the former addresses lead to the new ones", async ({ request }) => {
-	for (const [from, to] of [["/fr/espaces", "/fr/communautes"], ["/en/spaces", "/en/communities"], ["/fr/espaces/cartes?ref=1", "/cartes?ref=1"], ["/en/spaces/maps", "/maps"], ["/fr/manques?type=data", "/fr/demandes?type=data"], ["/fr/Gens", "/fr/personnes"], ["/fr/changements", "/fr/modifications"], ["/en/missing", "/en/requests"]] as const) {
+	for (const [from, to] of [["/fr/manques?type=data", "/fr/demandes?type=data"], ["/fr/Gens", "/fr/personnes"], ["/fr/changements", "/fr/modifications"], ["/en/missing", "/en/requests"]] as const) {
 		const response = await request.get(from, { maxRedirects: 0 });
 		expect(response.status()).toBe(301);
 		expect(response.headers().location).toBe(to);
@@ -460,25 +427,7 @@ test("the original follows the text and precedes the comment controls", async ({
 	}
 });
 
-test("a community says what it gathers, and a list who uses each page", async ({ page }) => {
-	await page.goto("/fr");
-	await page.goto("/genealogy");
-	const sentence = "Retrouver ses ancêtres, relier les arbres généalogiques et raconter la vie des familles.";
-	await expect(page.locator("main .lead")).toHaveText(sentence);
-	await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", new RegExp("^" + sentence));
-	expect(await (await page.request.get("/genealogy.md")).text()).toContain(sentence);
-	// The panel to copy lines up with the page on both sides.
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.getByText("Instructions pour mon IA").click();
-	const [panel, text] = [await page.locator(".community-writing .copy-panel").boundingBox(), await page.locator("main .lead").boundingBox()];
-	expect([panel!.x, panel!.width]).toEqual([text!.x, text!.width]);
-	for (const path of ["/fr/communautes", "/en/communities"]) {
-		await page.goto(path);
-		const list = page.locator(".communities-list");
-		await expect(list.locator(".meta a").first()).toBeVisible();
-		await expect(list).not.toContainText(/\d+ (?:request|project|resource|member|demande|projet|ressource|membre)s?\b/i);
-	}
-	await expect(page.getByRole("main")).toContainText("Finding your ancestors, connecting family trees and telling the stories of families.");
+test("a list shows who uses each page", async ({ page }) => {
 	await page.goto("/fr/ressources");
 	const entry = page.locator(".entries > li").filter({ hasText: "Lecteur d’arbres" });
 	await expect(entry).toContainText("utilisé par 2 projets");
@@ -569,14 +518,12 @@ test("the people who look after a page get a badge for their repository", async 
 	expect((await request.get("/images/badge/fr/nothing")).status()).toBe(404);
 });
 
-test("a community and the site can be followed by feed", async ({ page, request }) => {
+test("the site can be followed by feed", async ({ page, request }) => {
 	await page.goto("/fr");
-	await page.goto("/genealogy");
 	const address = await page.locator('link[type="application/atom+xml"]').getAttribute("href");
 	const feed = await request.get(address!);
 	expect(feed.headers()["content-type"]).toContain("application/atom+xml");
 	const text = await feed.text();
-	expect(text).toContain("<title>genealogy : nouveautés</title>");
 	expect(text).toContain("<title>Anciens noms de lieux datés (demande)</title>");
 	expect(text).not.toContain("/fr/ruth");
 	expect(await page.evaluate((xml) => new DOMParser().parseFromString(xml, "text/xml").querySelector("parsererror"), text)).toBeNull();
@@ -730,10 +677,8 @@ test("a new request offers the two gestures and omits an empty count", async ({ 
 	await page.getByLabel("Pour quel usage").fill("Préparer des randonnées");
 	await page.getByLabel("Pour quel projet").fill("");
 	await page.locator("#type").selectOption("data");
-	await page.getByLabel("Communautés").fill("Cartes");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".request-support .total")).toHaveCount(0);
-	await expect(page.locator("#neighbours")).toBeVisible();
 	await expect(page.locator(".response-actions summary")).toHaveText(["Proposer une solution", "J’en ai besoin aussi"]);
 	await page.evaluate(() => document.fonts.ready);
 	for (const width of [1200, 375, 320]) {
@@ -742,16 +687,15 @@ test("a new request offers the two gestures and omits an empty count", async ({ 
 			const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
 			return {
 				offer: box("#solve summary").top,
-				reply: box("#reply").bottom, suggestions: box("#neighbours").top, width: document.documentElement.scrollWidth,
+				reply: box("#reply").bottom, width: document.documentElement.scrollWidth,
 			};
 		});
 		expect(positions.offer).toBeLessThan(positions.reply);
-		expect(positions.reply).toBeLessThan(positions.suggestions);
 		expect(positions.width).toBe(width);
 	}
 });
 
-test("projects and resources keep the description above the overview and end with community suggestions", async ({ page }) => {
+test("projects and resources keep the description above the overview", async ({ page }) => {
 	for (const [path, summary, overview] of [
 		["/fr/racines", "Un arbre généalogique qu’une famille remplit à plusieurs.", "Racines est un arbre généalogique"],
 		["/en/tree-reader", "Opens genealogy files.", "The Tree reader is a piece of code"],
@@ -759,7 +703,6 @@ test("projects and resources keep the description above the overview and end wit
 		await page.goto(path);
 		await expect(page.locator(".item-text .lead:visible")).toHaveText(summary);
 		await expect(page.locator(".item-text .lead + p:visible")).toContainText(overview);
-		await expect(page.locator(".item-more > section:last-child > #neighbours")).toBeVisible();
 		await expect(page.locator("#discussion")).toHaveCount(1);
 		for (const width of [1280, 375]) {
 			await page.setViewportSize({ width, height: 800 });
@@ -767,13 +710,10 @@ test("projects and resources keep the description above the overview and end wit
 				const size = (selector: string) => parseFloat(getComputedStyle(document.querySelector(selector)!).fontSize);
 				return {
 					description: size(".item-text .lead"), overview: size(".item-text .lead + p"), body: size("body"),
-					reply: document.querySelector("#reply")!.getBoundingClientRect().bottom,
-					suggestions: document.querySelector("#neighbours")!.getBoundingClientRect().top,
 				};
 			});
 			expect(layout.description).toBeGreaterThan(layout.body);
 			expect(layout.overview).toBe(layout.body);
-			expect(layout.reply).toBeLessThan(layout.suggestions);
 		}
 	}
 	const original = page.locator(".page-tools .original summary");
@@ -807,14 +747,14 @@ test("the switch of a page leaves the messages alone, and the lists keep their p
 });
 
 test("a tag has one English name and its own page, separate from communities", async ({ page }) => {
-	for (const path of ["/fr", "/fr/communautes", "/fr/ajouter"]) {
+	for (const path of ["/fr", "/fr/ajouter"]) {
 		await page.goto(path);
-		await expect(page.getByRole("main")).toContainText("Cartes");
+		await expect(page.locator("#spaces, [name=picked]")).toHaveCount(0);
 		await expect(page.locator(".communities, .communities-list, .names").filter({ hasText: "Randonnée" })).toHaveCount(0);
 	}
 	await page.goto("/fr/petit-relief");
 	const row = (name: string) => page.locator(".facts tr").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
-	await expect(row("Communauté").getByRole("link")).toHaveText(["Cartes"]);
+	await expect(row("Communauté")).toHaveCount(0);
 	const labels = row("Étiquettes").getByRole("link");
 	await expect(labels).toHaveText(["Hiking", "3D printing"]);
 	const colours = await labels.evaluateAll((all) => all.map((one) => getComputedStyle(one.firstElementChild!).backgroundColor));

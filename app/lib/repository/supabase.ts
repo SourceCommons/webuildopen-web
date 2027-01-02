@@ -302,9 +302,25 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return [...new Map(links.map((link): [string, Link] => [link.id, link])).values()];
 		},
 
-		async messagesOf(itemId) {
-			const answer = await client.from("messages").select(MESSAGE_COLUMNS)
-				.eq("item_id", itemId).order("created_at").order("id");
+		async taskIds(items) {
+			const result: Record<string, string[]> = {};
+			if (!items.length) return result;
+			const answer = await client.from("request_tasks").select("item_id,id,place").in("item_id", items).order("place");
+			for (const row of check(answer) as {item_id: string; id: string; place: number}[]) {
+				(result[row.item_id] ??= [])[row.place - 1] = row.id;
+			}
+			return result;
+		},
+
+		async messageTasks(ids) {
+			const rows = await inBatches(ids, async batch => check(await client.from("messages")
+				.select("id,task_id").in("id", batch).not("task_id", "is", null)) as { id: string; task_id: string }[]);
+			return new Map(rows.map(row => [row.id, row.task_id]));
+		},
+
+		async messagesOf(itemId, taskId) {
+			const query = client.from("messages").select(MESSAGE_COLUMNS).eq("item_id", itemId);
+			const answer = await (taskId ? query.eq("task_id", taskId) : query.is("task_id", null)).order("created_at").order("id");
 			return messageRows.parse(check(answer));
 		},
 
@@ -606,11 +622,12 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("claim", { item: itemId }), "error.link.has_maintainer");
 		},
 
-		async addMessage(itemId, { lang, text, parentId }) {
+		async addMessage(itemId, { lang, text, parentId, taskId }) {
 			requireUser();
 			if (parentId && !UUID.test(parentId)) throw new DomainError("error.message.unknown");
 			const args = { item: itemId, lang, body: text };
-			const answer = parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
+			const answer = taskId ? await client.rpc("add_task_message", { ...args, task: taskId, parent: parentId ?? null })
+				: parentId ? await client.rpc("add_reply", { ...args, parent: parentId }) : await client.rpc("add_message", args);
 			const id = String(check(answer, "error.item.unknown"));
 			if (parentId || text.includes("@")) await signalComment(id);
 			return id;

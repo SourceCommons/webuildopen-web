@@ -26,9 +26,10 @@ export function PageDescription({ text: { summary, body }, lead, ...options }: M
 }
 
 /** Only render known elements. Never insert raw HTML or load a third-party image. */
-export function Markdown({ value, names = [], lang, seen, list, lead }: MarkdownOptions & {
+export function Markdown({ value, names = [], lang, seen, list, lead, linkLabel }: MarkdownOptions & {
 	value: string;
 	list?: boolean;
+	linkLabel?: boolean;
 	lead?: string;
 }) {
 	const lookup = lookupIn(names);
@@ -45,7 +46,7 @@ export function Markdown({ value, names = [], lang, seen, list, lead }: Markdown
 				if (depth > 24) return token.raw;
 				switch (token.type) {
 					case "space": case "def": return null;
-					case "paragraph": return <p lang={language} className={first && lead ? "lead" : undefined}>{render(token.tokens, depth + 1, false, first ? lead : undefined)}</p>;
+					case "paragraph": return linkLabel ? render(token.tokens, depth + 1, true) : <p lang={language} className={first && lead ? "lead" : undefined}>{render(token.tokens, depth + 1, false, first ? lead : undefined)}</p>;
 					// Only the site creates headings. Keep the words at the size of the surrounding text.
 					case "heading": return <p lang={language}><strong>{nested(token.tokens)}</strong></p>
 					case "br": return <br />;
@@ -80,5 +81,5 @@ export function Markdown({ value, names = [], lang, seen, list, lead }: Markdown
 			return <Fragment key={index}>{element()}</Fragment>;
 		});
 	}
-	return render(blocks);
+	return render(blocks, 0, linkLabel);
 }

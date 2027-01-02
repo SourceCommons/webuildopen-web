@@ -12,8 +12,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, origin } = getServices(context);
 	const item = await requireItem(repository, lang, params.slug, "text");
-	const [links, messages, spaces, team, uses] = await Promise.all([
-		repository.linksOf([item.id]), repository.messagesOf(item.id), repository.spaces(item.spaces),
+	const [links, messages, team, uses] = await Promise.all([
+		repository.linksOf([item.id]), repository.messagesOf(item.id),
 		item.managed ? repository.team(item.id) : [], isUsable(item) ? repository.usesOf(item.id).catch(() => []) : [],
 	]);
 	const [items, profiles] = await Promise.all([
@@ -26,7 +26,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		author: nameOf(by), at, text: localize(lang, text).fields.text, domain: useOf(id)?.domain,
 	}));
 	return markdownResponse(itemMarkdown(lang, item, {
-		...surroundings(lang, item, links, items, spaces, team), messages: said(false), reviews: said(true),
+		...surroundings(lang, item, links, items, team), messages: said(false), reviews: said(true),
 		users: uses.filter((use) => !use.messageId).map(({ by, domain }) => [nameOf(by), domain && `(@${domain})`].filter(Boolean).join(" ")),
 	}, origin));
 }

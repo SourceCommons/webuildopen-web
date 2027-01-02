@@ -42,11 +42,9 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 		origin,
 		timeZone,
 		path,
-		// Keep auth redirects under an allowlisted language prefix, even for /cartes.
-		here: (langFromPath(path) ? path : pagePath(lang, "communities") + path) + (url.search.length <= 1600 ? url.search : ""),
+		here: path + (url.search.length <= 1600 ? url.search : ""),
 		query: path === pagePath(lang, "search") ? (url.searchParams.get("q") ?? "").slice(0, LIMITS.query) : "",
-		// A community return redirects once before the confirmation can be shown.
-		flash: path.startsWith(pagePath(lang, "communities") + "/") ? null : session.takeFlash(),
+		flash: session.takeFlash(),
 		csrf: hasForm ? session.csrfToken() : null,
 		user: user && {
 			id: user.id, name: user.name, picture: picturePath(user), unread,
@@ -72,7 +70,7 @@ function Head() {
 	const isHome = shell && shell.path === homePath(shell.lang);
 	const brand = t("site.brand");
 	const address = shell && page ? shell.origin + (page.canonical ?? page.alternates[shell.lang]) : null;
-	const sharedTitle = isHome ? t("home.sentence") : page?.communitySlug ? page.headTitle : page?.title;
+	const sharedTitle = isHome ? t("home.sentence") : page?.title;
 	const image = shell && shell.origin + (page?.shareImage?.path ?? `/images/share/${shell.lang}?v=10`);
 	const languages = page?.languages ?? page?.alternates;
 	const imageAlt = page?.shareImage?.alt ?? t("home.sentence");
@@ -160,7 +158,6 @@ function DemoLine() {
 
 function TopBar() {
 	const shell = useShell();
-	const page = usePageInfo();
 	const { lang, t } = useTexts();
 	const here = shell?.here ?? homePath(lang);
 	// The thread loader has the up-to-date total after marking the displayed messages.
@@ -171,16 +168,6 @@ function TopBar() {
 		<div className={isSignIn ? "top compact" : "top"}>
 			<div className="brand">
 				<a className="site-name" href={homePath(lang)} title={t("nav.home")}><img src="/mark.svg?v=10" alt="" width="28" height="28" />{t("site.brand")}</a>
-				{/* The page of a community says its name once, in large. */}
-				{page?.community && (
-					<>
-						{" "}
-						<span className="community">
-							<span className="slash">/</span>{" "}
-							<a className="community-name" href={page.community.href}><bdi>{page.community.slug}</bdi></a>
-						</span>
-					</>
-				)}
 			</div>
 			{/* The front page shows it in large, under its introduction. */}
 			{!isSignIn && shell?.path !== homePath(lang) && <SearchForm />}
@@ -209,7 +196,7 @@ function TopBar() {
 	);
 }
 
-const MENU = ["missing", "builds", "projects", "resources", "communities"] as const;
+const MENU = ["missing", "builds", "projects", "resources"] as const;
 
 /** One line on every page. The list that holds the current page stands out too. */
 function Menu() {

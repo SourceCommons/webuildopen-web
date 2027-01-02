@@ -61,7 +61,7 @@ function Section({ section, here, limits, offering, current, failed: last }: Bui
 			<h3><ItemLink item={ref} /> <span className={`tag ${state in STATUSES ? `status-${state}` : "tone-closed"}`}>{t(statusKey(state))}</span></h3>
 			<Markdown value={section.summary.text} lang={section.summary.lang} names={section.names} />
 			{section.goal.text && <p className="goal"><b>{t("field.goal")}</b> <span lang={section.goal.lang}>{section.goal.text}</span></p>}
-			<Tasks target={id} todo={section.todo.text} lang={section.todo.lang} names={section.names} canEdit={section.canEdit}
+			<Tasks ids={section.taskIds} href={ref.href} target={id} todo={section.todo.text} lang={section.todo.lang} names={section.names} canEdit={section.canEdit}
 				limit={limits.goal} error={error("task", "add_task")} />
 			{section.solutions.length > 0 && <div className="offered"><b>{t("solution.list")}</b><SolutionList solutions={section.solutions} section={id} /></div>}
 			{section.neededBy.length > 0 && <p className="meta">{t("facts.needed_by")} <ItemSeries items={section.neededBy} /></p>}

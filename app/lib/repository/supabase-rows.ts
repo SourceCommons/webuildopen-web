@@ -114,14 +114,14 @@ export const linkRows = z.array(
 	})),
 );
 
-export const MESSAGE_COLUMNS = "id, item_id, parent_id, author, created_at, message_texts (lang, provenance, body, edited_at)";
+export const MESSAGE_COLUMNS = "id, item_id, parent_id, task_id, author, created_at, message_texts (lang, provenance, body, edited_at)";
 
 export const messageVote = z.object({ total: z.number().int().nonnegative(), mine: z.boolean() });
 export const messageVoteRows = z.array(messageVote.extend({ message_id: z.string() }));
 
 export const messageRows = z.array(
 	z.object({
-		id: z.string(), item_id: z.string(), parent_id: z.string().nullable(), author, created_at: date,
+		id: z.string(), item_id: z.string(), parent_id: z.string().nullable(), task_id: z.string().nullish(), author, created_at: date,
 		message_texts: z.array(
 			z.object({ lang, provenance, body: z.string(), edited_at: date.nullable() }).transform((text) => ({
 				edited: Boolean(text.edited_at),
@@ -129,7 +129,7 @@ export const messageRows = z.array(
 			})),
 		),
 	}).transform((row): Message => ({
-		id: row.id, itemId: row.item_id, parentId: row.parent_id ?? undefined, by: row.author, at: row.created_at, text: localized(row.message_texts),
+		id: row.id, itemId: row.item_id, taskId: row.task_id ?? undefined, parentId: row.parent_id ?? undefined, by: row.author, at: row.created_at, text: localized(row.message_texts),
 		edited: row.message_texts.some((text) => text.edited),
 	})),
 );

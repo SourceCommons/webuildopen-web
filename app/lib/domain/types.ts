@@ -126,6 +126,7 @@ export interface MessageVotes {
 
 export interface Message {
 	parentId?: string;
+	taskId?: string;
 	id: string;
 	edited?: boolean;
 	itemId: string;

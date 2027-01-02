@@ -3,9 +3,9 @@
 (() => {
 	const { writer, finished } = document.body.dataset;
 	const lifetime = 30 * 60 * 1000;
-	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "spaces", "tagData", "tags", "picked", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest", "forBuild", "goal", "offers", "section"]);
+	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "tagData", "tags", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest", "forBuild", "goal", "offers", "section"]);
 	const source = new URLSearchParams([...new URLSearchParams(location.search)].filter(([name]) =>
-		(fields.has(name) && name !== "lang") || ["address", "community", "communities", "space"].includes(name)));
+		(fields.has(name) && name !== "lang") || name === "address"));
 	source.sort();
 
 	for (const form of document.querySelectorAll("form[data-write]")) {
@@ -25,7 +25,7 @@
 				for (const el of controls) {
 					if (el.type === "checkbox") {
 						const selected = values[el.name] ??= [];
-						if (el.checked) selected.push(el.dataset.space || el.value);
+						if (el.checked) selected.push(el.value);
 					} else if (el.multiple) values[el.name] = Array.from(el.selectedOptions, option => option.value);
 					else values[el.name] = el.value;
 				}
@@ -67,7 +67,7 @@
 		if (!item && !server && source.size && record.source !== source.toString()) continue;
 		for (const el of controls) {
 			const value = record.values[el.name];
-			if (el.type === "checkbox") el.checked = Array.isArray(value) && value.includes(el.dataset.space || el.value);
+			if (el.type === "checkbox") el.checked = Array.isArray(value) && value.includes(el.value);
 			else if (el.multiple && Array.isArray(value)) {
 				el.dataset.restored = JSON.stringify(value);
 				for (const option of el.options) option.selected = value.includes(option.value);

@@ -14,8 +14,7 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	expect(response?.headers()["cache-control"]).toContain("no-store");
 	await expect(page.locator(".draft-banner")).toContainText("Draft");
 	await page.getByRole("link", { name: "Modifier", exact: true }).click();
-	await expect(page.getByRole("checkbox", { name: "Cartes" })).toBeChecked();
-	await expect(page.locator("#spaces")).toHaveValue("");
+	await expect(page.locator("#spaces")).toHaveCount(0);
 	await page.locator(".language-choice summary").click();
 	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await page.locator("#ownerNetwork").selectOption("x");
@@ -29,7 +28,6 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 		await expect(page.locator(".item-text > .lead + p strong")).toHaveText("walking");
 	};
 	await checkDescription();
-	await expect(page.locator(".facts")).toContainText("Maps");
 	expect((await page.request.get("/en/atlas-trails.md")).status()).toBe(404);
 	expect(await (await page.request.get("/en/search.md?q=Atlas")).text()).not.toContain("Atlas Trails");
 	await page.getByRole("button", { name: "Remove Map", exact: true }).click();

@@ -22,6 +22,7 @@ export interface SectionView {
 	summary: Written;
 	goal: Written;
 	todo: Written;
+	taskIds: string[];
 	names: (readonly [string, ItemRef])[];
 	solutions: Solution[];
 	neededBy: ItemRef[];
@@ -66,7 +67,7 @@ export async function buildSections(
 	const parts = links.filter((link) => link.verb === "part_of" && link.to === build.id).toSorted(byDate);
 	const ids = parts.map((link) => link.from);
 	const around = ids.length ? await repository.linksOf(ids) : [];
-	const requests = await repository.getItems(ids);
+	const [requests, taskIds] = await Promise.all([repository.getItems(ids), repository.taskIds(ids)]);
 	const items = await repository.getItems([...around.flatMap((link) => [link.from, link.to]), ...[...requests.values()].flatMap((one) => one.solutions ?? [])]);
 	const lookup = await lookupNames(repository, lang, [...requests.values()].flatMap((one) => allFields(one).flatMap((f) => [f.summary, f.goal ?? "", f.todo])));
 	const open = !build.outcome;
@@ -89,7 +90,7 @@ export async function buildSections(
 		const goal = firstWritten(lang, item.text, "goal");
 		return [{
 			ref: itemRef(lang, item), state: stateOf(item, todo.text),
-			summary: { text: fields.summary, lang: shown === lang ? undefined : shown }, goal, todo,
+			summary: { text: fields.summary, lang: shown === lang ? undefined : shown }, goal, todo, taskIds: taskIds[item.id] ?? [],
 			names: namesIn([fields.summary, goal.text, todo.text]).flatMap((name) => {
 				const ref = lookup(name);
 				return ref ? [[name, ref] as const] : [];

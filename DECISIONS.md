@@ -12,11 +12,9 @@ one sentence: "Let’s build it in common", « Construisons en commun ».
   have already found their speciality, and makes them stronger.
 - **Four kinds of pages, one for each thing people come to say.** A request: "I need this". A group build: "we are building it
   together". A project: "I am building it". A resource: "help yourself". A group build
-  brings several requests together and ends one day. A community gathers the people of one field and lasts.
+  brings several requests together and ends one day.
 - **A project uses, a resource is used.** A project says what it needs. A project that also lets others reuse its code, its data,
   its API or its model ticks them: it keeps one page, which then shows among the resources too.
-- **Communities set the site apart.** They bring the critical mass that makes people want to post their projects and
-  their questions. A choice that helps a community live comes before the others.
 - **Trust is built in steps**: basic measures, then reviews verified by the domain of an email address, then reviews by
   people recognised in their field.
 
@@ -39,10 +37,10 @@ button, a menu, a search or a form works as it does everywhere else.
 
 - **A very minimal wiki**: clear hierarchy, a few colours, nothing decorative.
 - **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions, sharing and the
-  stages of a request. The drawing behind the name of a community is the only picture that fills the width.
+  stages of a request.
 - **A topic looks like a label to tie on**, with two cut corners and a small hole. It keeps one of ten pastel
-  colours, with its name in a darker shade. Two labels side by side never share a colour. A community is a plain link.
-- **The black logo** is the favicon and stands next to "we build open / community" in the header. A small blue W marks
+  colours, with its name in a darker shade. Two labels side by side never share a colour.
+- **The black logo** is the favicon and stands next to "we build open" in the header. A small blue W marks
   verified accounts that can be reached.
 - **A link keeps its colour after a visit**, in the menu too. Links to external websites open a new tab.
   Navigation within the site stays in the current tab.
@@ -82,7 +80,6 @@ button, a menu, a search or a form works as it does everywhere else.
 - **In a group build, the name of a section is a blue link, with its status next to it and no type**: red "to start", yellow
   "in progress", green "solved". A section is in progress once a task is done or a solution is suggested. A finished task is green.
 - **One blue button on each page**, for the main action. In the add form, "Publish" takes the full width on a phone.
-  Communities are chosen with checkboxes.
 - **The same menu everywhere**, on one line and in the same order, on a phone too.
 - **The search stays visible in the header.** On a phone, it goes under the logo and the account. On the front page, the
   same search is shown large, under the introduction.
@@ -108,16 +105,15 @@ button, a menu, a search or a form works as it does everywhere else.
   until then. Nothing is ever published in their place. Rights are checked at the moment of the action, and private data and
   management tools stay reserved to the people allowed to use them.
 - **The description comes first** in the preview and on the published page. The overview follows in normal body type.
-  When present, “In the same community” is always the last section, after the discussion.
 - **A request goes through three stages, at the same address**: request, live, closed. A group build is open, then closed.
-  Closing says why: solved, moved elsewhere, or stopped. A closed page leaves the lists and the communities, stays in the
+  Closing says why: solved, moved elsewhere, or stopped. A closed page leaves the lists, stays in the
   search, and can reopen. A project published as such has no stages.
 - **The stages are in the History tab**, with their dates. Other changes unfold under the stage they belong to, and what can
   still come is grey, with the three ways to end. What a person can do stands next to the stage it leads to. The page itself
   only names its stage, and "About" explains them once.
 - **A group build gathers requests around one goal**, "Done when". Each request becomes a section and keeps its own page, goal,
-  tasks and discussion. A request belongs to one group build at a time. A group build opens from a request, from the list or
-  from a community, and can start empty.
+  tasks and discussion. A request belongs to one group build at a time. A group build opens from a request or from the list.
+  Each task has a permanent UUID and its own discussion. Group builds list the distinct solutions of their sections.
 - **Everything about a section is done on the page of the group build**: edit its description, its goal and its tasks, tick a
   task, link a solution, mark it as solved, take it out. Its name leads to its own page.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
@@ -158,8 +154,7 @@ button, a menu, a search or a form works as it does everywhere else.
   after "History". Depending on rights, it gathers the team and deleting the page with a confirmation.
 - **One button saves a page**, and only what the person changed is saved, so that an old text never comes back.
 - **People can go back**: delete their message, their page or a link added by mistake.
-- **A project says its speciality and where to contribute.** Its page leads to the open issues of its GitHub repository,
-  then to the other pages of the same community, so that people strengthen what exists before they redo it.
+- **A project says its speciality and where to contribute.** Its page leads to the open issues of its GitHub repository.
 - **A list of projects says what each one is looking for.** The filter "those looking for help" only appears when it
   changes the list.
 - **A search with no exact result shows the closest pages**, then offers to edit the query or publish a request.
@@ -168,7 +163,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **Two gestures answer a request: "Suggest a solution" and "I need it too".** The first links a project or a resource: one’s own
   pages come first, then a search, then a new page. The second links the person’s own project. One click confirms, with no
   message: the link shows on both pages, in the History tab and in News. The discussion is only for talking.
-  It follows the request and its tasks, before other pages from the community.
+  It follows the request and its tasks.
   The instructions for an assistant sit with the facts about the request.
 - **No invented content online.** The projects of the demo only exist on the computer of whoever runs it.
 
@@ -212,32 +207,13 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The roadmap says what is online, in progress and planned next.** A step changes place in `app/content/roadmap.json`, in
   the same pull request as the feature. The business model is not part of it.
 
-## Communities
+## Tags
 
-- **The community directory shows names, descriptions and popular links.** Leave out the line of totals. List a community from
-  its first request or group build. Its name is free and people can join it at its own address.
-- **Tags describe a subject independently of communities.** Projects and resources can have up to five.
+- **Tags describe a subject.** Projects and resources can have up to five.
   Offer removable suggestions from the title, summary and repository topics. Once a person chooses, keep their choices.
   Use one Wikidata item per subject. Match English and French names and aliases, keep the English name on the label
   and the same slug in both languages. Link to the source at the bottom of the tag page.
 - **The language menu sits at the right end of the footer.** Write “English” and “Français” in full.
-- **The creator looks after the community with the members they name.** They write its sentence, choose its drawing and take out
-  pages that do not belong there, which stay online. Only the creator and superadmins name the others. Anyone can step down.
-- **The drawing behind the name is an SVG of 500 KB at most**, shown in the blue of the site whatever its colours. It fills
-  the width, fades to white behind the words and at the top, and ends above the first section. The file is cleaned before it is saved.
-- **The creator can delete a community if every page in it is theirs.** A superadmin can delete any community.
-  Pages stay online and keep their other communities. Superadmins can assign projects without a community from the draft inbox.
-- **A community fits on a single page.** Section titles are larger than links. Publishing buttons stand next to the titles.
-- **A community keeps the name it was given**, in both languages and in its address, at the root of the site. The
-  translation of the name only helps to find it: "maps" leads to "cartes". That short address is always the one shared.
-  Search engines read the French page at the same address followed by `?lang=fr`.
-- **People join and leave in one click.** Each public profile lists the communities joined. News shows the pages added
-  after the person arrived.
-- **Its page says its name once**, in large letters. The tab and the shared link say "Cartes: projects, requests and
-  resources".
-- **A sentence under the name says what is there.** It is written in French, then in English, in
-  `community_texts.summary`. Without a sentence, the page only shows the name.
-
 ## Translation and AI
 
 - **The text decides the language**, whatever the account. When a page or a message is published, the site recognises
@@ -246,10 +222,9 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A version written by a person is never replaced** by an automatic translation, and a doubtful translation is dropped.
 - **The site does not choose an assistant for people.** It gives them a message to copy into their own, and they read again
   before publishing.
-- **Every project, request, resource and community exists as text**, at the same address followed by `.md`. So does the
+- **Every project, request, group build and resource exists as text**, at the same address followed by `.md`. So does the
   search, so that an assistant can check what exists before building: `/en/search.md?q=map`. An assistant that prefers
-  Markdown gets it at the usual address of the page. A community can also be followed by feed, at its address followed by
-  `.atom`, and the whole site at `/feed.atom`.
+  Markdown gets it at the usual address of the page. Follow the site at `/feed.atom`.
 - **The share icon, left of the reactions, opens the links in place**, in lists and on pages. No script or button from
   another site is loaded. The owner and the maintainers of a page find the code of the badge there, under "Add a badge to your README".
 
@@ -337,7 +312,6 @@ One line for each term that could be said differently, with the French-language 
 | Entreprise, numéro d’entreprise du Québec (NEQ) | Company, Québec enterprise number (NEQ) | [Québec](https://www.quebec.ca/entreprises-et-travailleurs-autonomes/obtenir-renseignements-entreprise/numero-entreprise-quebec) |
 | Feuille de route | Roadmap | [Système de design GC](https://systeme-design.canada.ca/fr/feuille-de-route/) |
 | Avis, donner son avis | Review | « avis d’utilisateurs vérifiés », [Capterra](https://www.capterra.fr/blog/7569/comment-capterra-recueille-avis) |
-| Rejoindre et quitter une communauté, membre | Join, leave, member | [X help](https://help.x.com/fr/using-x/communities) |
 | Mesure d’audience | Analytics | [CNIL](https://www.cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/que-dit-la-loi) |
 | Chantier | Group build | « chantier participatif », [ADEME](https://experimentationsurbaines.ademe.fr/wp-content/uploads/2023/01/FO_Concertation_ChantierParticipatif.pdf). In English, model makers build one theme together in a [group build](https://cs.finescale.com/fsm/modeling_subjects/f/6/t/35406.aspx?page=1) |
 | En service | Live | « mise en service », [Québec](https://www.quebec.ca/gouvernement/services-organisations-publiques/services-transformation-numerique/accompagnement-des-organismes-publics/demarche-conception-services-numeriques) |
@@ -357,7 +331,6 @@ One line for each term that could be said differently, with the French-language 
 | Dérivé de | Derived from | « œuvre dérivée », [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Derivative_works/fr) |
 | Données, API, licence, organisation | Data, API, licence, organisation | [data.gouv.fr](https://guides.data.gouv.fr/jeux-de-donnees/publier-un-jeu-de-donnees.md) |
 | Sujet | Topic | « des données sur tous les sujets », [data.gouv.fr](https://www.data.gouv.fr/) |
-| Modèle, communauté | Model, community | [Hugging Face](https://huggingface.co/docs/course/fr/chapter4/4) |
 | Assistant | Assistant | the most common word, with no brand name |
 | Message privé | Private message | [X](https://help.x.com/fr/using-x/direct-messages) |
 | Image de profil | Profile picture | covers the photo and the drawing |

@@ -1,11 +1,10 @@
 import {
-	isPeople, isUsable, type Item, type ResourceType, type ItemCard, type ItemFields, type ItemType, type Stats, type Lang, type Localized, type Provenance, type Space, type Use, type WritingLang,
+	isUsable, type Item, type ResourceType, type ItemCard, type ItemFields, type ItemType, type Stats, type Lang, type Localized, type Provenance, type Use, type WritingLang,
 } from "../domain/types";
-import { byVisits } from "../domain/search";
 import { type Outcome, type Stage, stageOf } from "../domain/stages";
 import { openSourceLicense } from "../domain/licenses";
 import { licenseText, type MessageKey, t, usersText } from "../i18n/messages";
-import { communityPath, itemPath } from "../i18n/paths";
+import { itemPath } from "../i18n/paths";
 
 /** A text as one reader sees it, with what is needed to say where it is from. */
 export interface Passage<Fields> {
@@ -102,16 +101,10 @@ export function linkClass(ref: Pick<ItemRef, "type" | "missing" | "stage">): str
 	return tone === "missing" || tone === "build" || tone === "closed" ? tone : undefined;
 }
 
-/** A community, by the name it has for this reader. */
-export interface CommunityRef {
+export interface TopicRef {
 	id: string;
 	name: string;
 	href: string;
-	uses: number;
-}
-
-export function communityRef(lang: Lang, space: Space): CommunityRef {
-	return { id: space.id, name: space.names[lang], href: communityPath(space.slugs[lang]), uses: space.uses };
 }
 
 const LABEL_COLOURS = 10;
@@ -125,22 +118,6 @@ export function labelColours(ids: string[]): number[] {
 		taken.push(colour);
 	}
 	return taken;
-}
-
-/** The community description and the pages people open most. */
-export interface CommunityEntry extends CommunityRef {
-	sentence: string | null;
-	top: ItemRef[];
-}
-
-const TOP = 4;
-
-export function communityEntry(lang: Lang, space: Space, items: ItemCard[]): CommunityEntry {
-	const own = items.filter((item) => item.spaces.includes(space.id));
-	return {
-		...communityRef(lang, space), sentence: space.summaries?.[lang] ?? null,
-		top: byVisits(own.filter((item) => !isPeople(item.type))).slice(0, TOP).map((item) => itemRef(lang, item)),
-	};
 }
 
 /** What helps to choose a project or a resource. */

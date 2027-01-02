@@ -144,7 +144,9 @@ export interface Repository {
 	/** Every link that starts from or leads to one of these items. */
 	linksOf(ids: string[]): Promise<Link[]>;
 	/** Oldest first. */
-	messagesOf(itemId: string): Promise<Message[]>;
+	taskIds(items: string[]): Promise<Record<string, string[]>>;
+	messageTasks(ids: string[]): Promise<Map<string, string>>;
+	messagesOf(itemId: string, taskId?: string): Promise<Message[]>;
 	messageVotes(itemId: string): Promise<Map<string, MessageVotes>>;
 	voteMessage(messageId: string, enabled: boolean): Promise<MessageVotes>;
 	/** Most recent first. */
@@ -241,7 +243,7 @@ export interface Repository {
 	/** Takes the use back, with its review. */
 	withdrawUse(itemId: string): Promise<void>;
 	/** Returns the id of the new message. */
-	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string }): Promise<string>;
+	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string; taskId?: string }): Promise<string>;
 	/** Deletes a message of the signed-in person, or any message for a superadmin. */
 	deleteMessage(messageId: string): Promise<void>;
 	editMessage(messageId: string, text: string, lang?: WritingLang): Promise<void>;

@@ -41,14 +41,5 @@ export async function loader({ params: { lang, id }, context, request }: Route.L
 			picture: version && acceptsImage(item) ? await screenshot(services, id, version) : undefined,
 		});
 	}
-	const slug = query.get("community");
-	if (slug) {
-		const space = await services.repository.findSpace(slug);
-		if (!space) throw new Response(null, { status: 404 });
-		return shareCard({
-			lang, kind: "community", title: space.names[lang],
-			description: space.summaries?.[lang] ?? t(lang, "space.lead"),
-		});
-	}
 	return shareCard({ lang, kind: "site", title: t(lang, "home.sentence"), description: `${t(lang, "home.look")} ${t(lang, "home.intro")}` });
 }

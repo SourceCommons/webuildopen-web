@@ -41,7 +41,6 @@ test("a request goes live, is closed, then opens again", async ({ page }) => {
 });
 
 test("a group build gathers requests, and each section has its goal, its tasks and its solutions", async ({ page }) => {
-	// It opens from a request, already ticked, in the same community.
 	await signIn(page, "fr", "Ruth", "/fr/registres-anciens-transcrits");
 	await page.getByRole("link", { name: "Ouvrir un chantier" }).click();
 	await expect(page.getByLabel("Registres anciens transcrits")).toBeChecked();
@@ -82,6 +81,7 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await first.getByRole("option").first().click();
 	await sections.first().getByRole("button", { name: "Proposer cette solution" }).click();
 	await expect(first.locator(".solutions")).toContainText("Lecteur d’actes");
+	await expect(page.locator(".item-text > .offered")).toContainText("Lecteur d’actes");
 	await page.goto("/fr/lecteur-d-actes");
 	await expect(page.locator(".facts")).toContainText("Lire tous les registres");
 
@@ -141,34 +141,30 @@ test("only the people concerned see what they can do", async ({ page }) => {
 	for (const form of refused) expect((await post("/en/shared-map-of-parishes", form)).status(), form.intent).toBe(400);
 });
 
-test("a community has its drawing, and the people who run it change its sentence and take a page out", async ({ page }) => {
-	await page.goto("/cartes?lang=fr");
-	await expect(page.locator(".community-manager")).toHaveCount(0);
-	const picture = page.locator(".backdrop img");
-	expect(await picture.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0)).toBe(true);
-	const answer = await page.request.get(await picture.getAttribute("src") ?? "");
-	expect(answer.headers()).toMatchObject({ "content-type": "image/svg+xml; charset=utf-8", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox" });
-	// It ends above the first section, from one edge of the window to the other.
-	for (const width of [1440, 375]) {
-		await page.setViewportSize({ width, height: 800 });
-		const [drawing, first] = [await page.locator(".backdrop").boundingBox(), await page.locator("h2").first().boundingBox()];
-		expect(drawing!.x).toBeLessThanOrEqual(0);
-		expect(drawing!.width).toBeGreaterThanOrEqual(width);
-		expect(drawing!.y + drawing!.height).toBeLessThan(first!.y);
-	}
+test("a task keeps its own discussion after completion", async ({ page }) => {
+	await signIn(page, "fr", "Ruth", "/fr/registres-anciens-transcrits");
+	const tasks = page.locator(".tasks a");
+	const first = tasks.first();
+	const title = await first.innerText();
+	const url = await first.getAttribute("href");
+	expect(url).toMatch(/\?task=[a-f0-9-]{36}$/);
+	await first.click();
+	await expect(page.locator("h1")).toHaveText(title);
+	await page.fill("#reply-text", "Discussion de cette tâche");
+	await page.locator("#reply > button").first().click();
+	await expect(page.locator(".threads")).toContainText("Discussion de cette tâche");
+	await page.goto("/fr/registres-anciens-transcrits");
+	await expect(page.locator(".threads")).not.toContainText("Discussion de cette tâche");
+	await page.locator(".tasks button").first().click();
+	await expect(first).toHaveAttribute("href", url!);
+	await tasks.nth(1).click();
+	await expect(page.locator(".threads")).toHaveCount(0);
+	await page.goto(url!);
+	await expect(page.locator(".threads")).toContainText("Discussion de cette tâche");
+});
 
-	await signIn(page, "fr", "Émile", "/fr/communautes");
-	await expect(page).toHaveURL(/communautes$/);
-	await page.goto("/cartes?lang=fr");
-	await page.getByText("Gérer la communauté").click();
-	expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);
-	await page.getByLabel("En français").fill("Les lieux d’hier et d’aujourd’hui.");
-	await page.getByRole("button", { name: "Enregistrer" }).click();
-	await expect(page.locator(".community-intro .lead")).toHaveText("Les lieux d’hier et d’aujourd’hui.");
-	await page.getByText("Gérer la communauté").click();
-	await page.getByLabel("Page", { exact: true }).selectOption({ label: "Petit Relief" });
-	await page.getByRole("button", { name: "Retirer de la communauté" }).click();
-	await expect(page.getByRole("status")).toContainText("La communauté est à jour.");
-	await expect(page.getByRole("link", { name: "Petit Relief", exact: true })).toHaveCount(0);
-	expect((await page.request.get("/fr/petit-relief")).status()).toBe(200);
+test("communities are retired", async ({ request }) => {
+	for (const path of ["/fr/communautes", "/en/communities", "/cartes", "/maps.atom", "/cartes.md"]) {
+		expect((await request.get(path)).status()).toBe(404);
+	}
 });
