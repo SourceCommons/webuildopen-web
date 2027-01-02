@@ -259,6 +259,7 @@ it("counts what the storage really holds", async () => {
 	for (const name of "abcd") await run(people.reader, "open_prompt_file($1,$2,1)", [many, `${name}.txt`]);
 	await expect(run(people.reader, "open_prompt_file($1,'e.txt',1)", [many])).rejects.toThrow("error.too_fast");
 	await run(people.reader, "delete_prompt($1)", [many]);
+	await run(people.reader, "leave_pro()");
 	// Small files announced together do not let large ones in.
 	const second = await run<string>(people.reader, "open_prompt_file($1,'b.pdf',1)", [prompt]);
 	await base.db.query("update storage.objects set metadata = '{\"size\":10485760}' where name like $1", [`${prompt}/%`]);
