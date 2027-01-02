@@ -6,7 +6,6 @@ import { type Outcome, type Stage, stageOf } from "../domain/stages";
 import { openSourceLicense } from "../domain/licenses";
 import { licenseText, type MessageKey, t, usersText } from "../i18n/messages";
 import { communityPath, itemPath } from "../i18n/paths";
-import { isCommunity } from "../domain/spaces";
 
 /** A text as one reader sees it, with what is needed to say where it is from. */
 export interface Passage<Fields> {
@@ -98,18 +97,16 @@ export function linkClass(ref: Pick<ItemRef, "type" | "missing" | "stage">): str
 	return tone === "missing" || tone === "build" || tone === "closed" ? tone : undefined;
 }
 
-/** A community or a topic, by the name it has for this reader. */
+/** A community, by the name it has for this reader. */
 export interface CommunityRef {
 	id: string;
 	name: string;
 	href: string;
 	uses: number;
-	/** False for a topic, shown as a coloured label and left out of the lists. */
-	active: boolean;
 }
 
 export function communityRef(lang: Lang, space: Space): CommunityRef {
-	return { id: space.id, name: space.names[lang], href: communityPath(space.slugs[lang]), uses: space.uses, active: isCommunity(space) };
+	return { id: space.id, name: space.names[lang], href: communityPath(space.slugs[lang]), uses: space.uses };
 }
 
 const LABEL_COLOURS = 10;

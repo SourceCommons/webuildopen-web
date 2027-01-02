@@ -34,7 +34,7 @@ export function parseSpaces(text: string): string[] {
 	return [...names.values()];
 }
 
-/** A first request or group build makes a community. Until then, the name is a topic: a label on the pages that carry it. */
+/** List a community in the directory once a request or group build brings people together. */
 export function isCommunity({ efforts }: Pick<Space, "efforts">): boolean {
 	return efforts > 0;
 }

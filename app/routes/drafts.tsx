@@ -1,3 +1,6 @@
+import { resolveTags } from "~/lib/wikidata.server";
+import { joinTags, tagField } from "~/lib/http/tags";
+import { TagField } from "~/components/tag-field";
 import { data, redirect } from "react-router";
 import { z } from "zod";
 import { CommunityField, ErrorText, Field, LanguageField } from "~/components/forms";
@@ -83,6 +86,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 	const lang = requestLang(request);
 	const form = await readForm(request, services);
 	joinPickedSpaces(form);
+	joinTags(form);
 	const intent = form.get("intent");
 	const fail = (errors: FormErrors) => data({ errors, values: typedValues(form), key: null }, { status: 400 });
 	if (!draft && intent === "assign") {
@@ -131,14 +135,25 @@ export async function action({ request, context }: Route.ActionArgs) {
 	if (edit && intent === "save") {
 		const parsed = readDraft(form, draftKind(content), limits);
 		if (parsed.errors) return fail(parsed.errors);
+		const details = await resolveTags(parsed.value.tags ?? [], content.tagDetails);
+		if (!details) return fail({ tags: { key: "error.tags.unknown" } });
+		parsed.value.tagDetails = details;
 		const saved = await attempt(() => repository.saveDraft(id, revision, parsed.value));
 		if (saved.error) return fail({ form: saved.error });
 		return redirect(draftsPath(lang, id), 303);
 	}
 	if (!edit && intent === "approve") {
+		let selection: Required<Pick<DraftContent, "tags" | "tagDetails">> | undefined;
+		if (form.has("tags") && !content.isMissing) {
+			const parsed = tagField(true).safeParse(form.get("tags"));
+			if (!parsed.success) return fail({ tags: { key: "error.tags.unknown" } });
+			const tagDetails = await resolveTags(parsed.data, content.tagDetails);
+			if (!tagDetails) return fail({ tags: { key: "error.tags.unknown" } });
+			selection = { tags: parsed.data, tagDetails };
+		}
 		const result = await attempt(async () => {
 			await checkRate(services, "publish");
-			return repository.approveDraft(id, revision);
+			return repository.approveDraft(id, revision, selection);
 		});
 		if (result.error) return fail({ form: result.error });
 		session.setFlash("published");
@@ -201,6 +216,7 @@ function Editor({ item, revision, limits, communities, actionData }: {
 				<Field id="license" name="license" label={t("form.license")}
 					defaultValue={values?.license ?? item.license ?? ""} maxLength={limits.license} error={errors.license} />
 			</>}
+			{!item.isMissing && <TagField suggest={!values && !item.tags} data={values?.tagData ?? JSON.stringify(item.tagDetails ?? [])} value={values?.tags ?? item.tags?.join()} error={errors.tags} />}
 			<CommunityField label={t("add.spaces")} known={communities.known} ids={communities.ids}
 				value={values?.spaces ?? communities.typed} error={errors.spaces} />
 			<LanguageField id="lang" value={values?.lang ?? item.lang} />
@@ -337,6 +353,9 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 			{item && <form method="post" className="draft-approve">
 				<CsrfField />
 				<input type="hidden" name="revision" value={revision} />
+				{!item.isMissing && <TagField suggest={!item.tags && !actionData?.values?.tags && !actionData?.values?.tagPicker}
+					topics={item.title + " " + item.summary} error={actionData?.errors.tags}
+					value={actionData?.values?.tags ?? item.tags?.join()} data={actionData?.values?.tagData ?? JSON.stringify(item.tagDetails ?? [])} />}
 				<a className="button" href={draftsPath(lang, id, true)}>{t("tabs.edit")}</a>
 				<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
 			</form>}

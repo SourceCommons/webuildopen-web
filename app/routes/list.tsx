@@ -1,5 +1,5 @@
 import { ItemList } from "~/components/items";
-import { useTexts } from "~/components/shell";
+import { Rich, useTexts } from "~/components/shell";
 import { byVisits, type Sort, sorted, SORTS } from "~/lib/domain/search";
 import { RESOURCE_TYPES, type ResourceType } from "~/lib/domain/types";
 import { requestLang } from "~/lib/http/lang";
@@ -108,7 +108,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					</a>
 				)}
 			</div>
-			{key !== "standards" && key !== "people" && <p className="tagline">{t(`tagline.${key}`)}</p>}
+			{key === "missing" && <p className="tagline">{t("tagline.missing")}</p>}
 			{states.length > 0 && (
 				<nav className="filters" aria-label={t("list.filter_state")}>
 					<ul>
@@ -157,7 +157,9 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					</ul>
 				</nav>
 			)}
-			{entries.length === 0 && <p className="empty">{t(help ? "list.empty.help" : state ? "list.empty.state" : `list.empty.${key}`)}</p>}
+			{entries.length === 0 && <p className="empty">{key === "builds" && !state
+				? <Rich k="list.empty.builds" request={<a href={pagePath(lang, "missing")}>{t("tag.missing")}</a>} />
+				: t(help ? "list.empty.help" : state ? "list.empty.state" : `list.empty.${key}`)}</p>}
 			<ItemList listed views={sort === "views"} entries={entries} requests={requests} contribute={contribute} maintained={maintained} pictures={pictures} />
 			{key === "resources" && <p><a href={pagePath(lang, "standards")}>{t("list.see_standards")}</a></p>}
 		</>

@@ -215,7 +215,7 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 
 	for (const [index, message] of state.messages.entries()) {
 		messages.push({
-			id: `n${index + 1}`, itemId: message.item, parentId: message.parentId, by: message.by, at: toIso(message.at),
+			id: `n${index + 1}`, itemId: message.item, parentId: message.parentId, solution: message.solution, by: message.by, at: toIso(message.at),
 			text: {
 				lang: message.lang,
 				original: { text: message.text },
@@ -251,6 +251,10 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 	}
 	revisions.sort((a, b) => a.at.localeCompare(b.at) || rank(a) - rank(b));
 	messages.sort((a, b) => a.at.localeCompare(b.at));
+	for (const [id, tags] of Object.entries(state.tags ?? {})) {
+		const item = items.get(id);
+		if (item) items.set(id, { ...item, tags: tags.ids, tagDetails: tags.details });
+	}
 	for (const [id, spaces] of Object.entries(state.tagged ?? {})) {
 		const item = items.get(id);
 		if (item) items.set(id, { ...item, spaces });

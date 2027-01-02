@@ -1,3 +1,6 @@
+import { resolveTags } from "~/lib/wikidata.server";
+import { joinTags, tagField } from "~/lib/http/tags";
+import { TagField } from "~/components/tag-field";
 import { data, redirect } from "react-router";
 import { z } from "zod";
 import { CommunityField, ErrorText, Field, RequestFields } from "~/components/forms";
@@ -58,6 +61,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const about = looksAfter && !item.isMissing
 		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { type: item.type }) }
 		: null;
+	const tags = (item.tags ?? []).toSorted().join();
 	const spaces = !isMe && ((isOpen && item.createdBy === user.id) || looksAfter)
 		? {
 				typed: (await repository.spaces(item.spaces)).map((one) => one.names[lang]).join(", "),
@@ -94,7 +98,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		// What GitHub says of the licence, to compare with the one typed.
 		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
 		spaces,
-		shown: marks({ ...fields, ...about, ...(spaces ? { spaces: slugs(spaces.typed.split(",")) } : {}) }),
+		tagData: JSON.stringify(item.tagDetails ?? []),
+		tags: spaces && isUsable(item) ? tags : null,
+		shown: marks({ tags, ...fields, ...about, ...(spaces ? { spaces: slugs(spaces.typed.split(",")) } : {}) }),
 		limits,
 	};
 }
@@ -163,17 +169,18 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 
 	const choosesSpaces = form.has("spaces");
 	joinPickedSpaces(form);
+	joinTags(form);
 	const parsed = parseForm(
 		z.object({
 			title: line(limits.title, "error.title.required"),
 			summary: paragraphs(limits.summary, "error.summary.required"),
 			body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField), goal: line(limits.goal),
-			spaces: spaceNames, url: address(limits), license: line(limits.license),
+			spaces: spaceNames, tags: tagField(isUsable(item)), url: address(limits), license: line(limits.license),
 		}),
 		form,
 	);
 	if (parsed.errors) return refuse(parsed.errors);
-	const { spaces, ...typed } = parsed.value;
+	const { spaces, tags, ...typed } = parsed.value;
 
 	// One button saves the page, and only what this person changed: what they left as it was
 	// shown may have been translated or edited by someone else since.
@@ -209,6 +216,12 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			save: async () => store.save(item.id, previous, image ? await resizeImage(images, image) : null),
 			shown: { image: "" },
 		});
+	}
+	const ids = tags.toSorted().join();
+	if (form.has("tags") && touched("tags", ids) && ids !== (item.tags ?? []).toSorted().join()) {
+		const details = await resolveTags(tags, item.tagDetails);
+		if (!details) return refuse({ tags: { key: "error.tags.unknown" } });
+		changes.push({ save: () => repository.setTags(item.id, tags, details), shown: { tags: ids } });
 	}
 	if (choosesSpaces && touched("spaces", slugs(spaces)) && slugs(spaces) !== slugs((await repository.spaces(item.spaces)).map((one) => one.names[lang]))) {
 		changes.push({ save: () => repository.setSpaces(item.id, spaces, lang), shown: { spaces: slugs(spaces) } });
@@ -361,6 +374,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						/>
 					</>
 				)}
+				{loaderData.tags !== null && <TagField data={failed?.values.tagData ?? loaderData.tagData} value={failed?.values.tags ?? loaderData.tags} error={failed?.errors.tags} />}
 				{spaces && (
 					<CommunityField
 						label={t("add.spaces")} known={spaces.known} value={failed?.values.spaces ?? spaces.typed}

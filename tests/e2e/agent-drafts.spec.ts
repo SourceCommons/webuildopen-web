@@ -16,7 +16,8 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await page.getByRole("link", { name: "Modifier", exact: true }).click();
 	await expect(page.getByRole("checkbox", { name: "Cartes" })).toBeChecked();
 	await expect(page.locator("#spaces")).toHaveValue("");
-	await page.getByRole("banner").getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await page.locator("#ownerNetwork").selectOption("x");
 	await page.locator("#ownerHandle").fill("@Atlas_Trails");
 	await page.locator("#title").fill("Atlas Trails");
@@ -31,8 +32,12 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await expect(page.locator(".facts")).toContainText("Maps");
 	expect((await page.request.get("/en/atlas-trails.md")).status()).toBe(404);
 	expect(await (await page.request.get("/en/search.md?q=Atlas")).text()).not.toContain("Atlas Trails");
+	await page.getByRole("button", { name: "Remove Map", exact: true }).click();
+	await page.fill("#tag-search", "Paris");
+	await page.locator("#tag-search").press("Enter");
 	await page.getByRole("button", { name: "Approve and publish" }).click();
 	await expect(page).toHaveURL(/\/en\/atlas-trails/);
+	await expect(page.locator(".facts .label")).toHaveText("Paris");
 	await expect(page.locator(".draft-banner")).toHaveCount(0);
 	await checkDescription();
 	await expect(page.locator('a[href="https://x.com/atlas_trails"]')).toBeVisible();

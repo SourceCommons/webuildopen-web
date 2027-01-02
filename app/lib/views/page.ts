@@ -1,5 +1,5 @@
 import { shorten } from "../domain/text";
-import { type Lang, otherLang } from "../domain/types";
+import type { Lang } from "../domain/types";
 import { t } from "../i18n/messages";
 import { type Alternates, bothLangs, homePath } from "../i18n/paths";
 import { withoutBrackets } from "./rich-text";
@@ -71,10 +71,6 @@ export function collection(origin: string, name: string, entries: { title: strin
 }
 
 export const HOME_ALTERNATES = bothLangs(homePath);
-
-export function alternateOf(lang: Lang, alternates: Alternates): string {
-	return alternates[otherLang(lang)];
-}
 
 /** What search engines read: the path to the page, then the page itself. */
 export function structuredData({ crumbs, jsonLd }: PageInfo, address: string): Record<string, unknown>[] {

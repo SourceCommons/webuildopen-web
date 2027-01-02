@@ -3,7 +3,7 @@
 (() => {
 	const { writer, finished } = document.body.dataset;
 	const lifetime = 30 * 60 * 1000;
-	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "spaces", "picked", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest"]);
+	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "spaces", "tagData", "tags", "picked", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest"]);
 	const source = new URLSearchParams([...new URLSearchParams(location.search)].filter(([name]) =>
 		(fields.has(name) && name !== "lang") || ["address", "community", "communities", "space"].includes(name)));
 	source.sort();
@@ -26,11 +26,12 @@
 					if (el.type === "checkbox") {
 						const selected = values[el.name] ??= [];
 						if (el.checked) selected.push(el.dataset.space || el.value);
-					} else values[el.name] = el.value;
+					} else if (el.multiple) values[el.name] = Array.from(el.selectedOptions, option => option.value);
+					else values[el.name] = el.value;
 				}
 				if (search) values.query = search.value;
 				if (!server && !values.query && !controls.some(el => el.type === "checkbox" ? el.checked :
-					el.tagName === "SELECT" ? el.selectedIndex > 0 : el.value)) {
+					el.name === "tagData" ? false : el.multiple ? el.selectedIndex >= 0 : el.tagName === "SELECT" ? el.selectedIndex > 0 : el.value)) {
 					localStorage.removeItem(key);
 					if (erase) erase.hidden = true;
 					return;
@@ -67,8 +68,11 @@
 		for (const el of controls) {
 			const value = record.values[el.name];
 			if (el.type === "checkbox") el.checked = Array.isArray(value) && value.includes(el.dataset.space || el.value);
-			else if (typeof value === "string" && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === value))) el.value = value;
-			if (el.value) {
+			else if (el.multiple && Array.isArray(value)) {
+				el.dataset.restored = JSON.stringify(value);
+				for (const option of el.options) option.selected = value.includes(option.value);
+			} else if (typeof value === "string" && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === value))) el.value = value;
+			if (el.value && el.name !== "tagData") {
 				const section = el.closest("details.more");
 				if (section && (el.name !== "lang" || el.value !== "auto")) section.open = true;
 			}
@@ -89,6 +93,7 @@
 			clear.addEventListener("click", () => {
 				form.reset();
 				form.elements.text.value = "";
+				if (form.elements.solution) form.elements.solution.checked = false;
 				localStorage.removeItem(key);
 				clear.remove();
 				form.elements.text.focus();

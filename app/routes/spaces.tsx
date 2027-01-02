@@ -33,7 +33,6 @@ export default function Spaces({ loaderData }: Route.ComponentProps) {
 	return (
 		<>
 			<h1>{page.title}</h1>
-			<p className="tagline">{t("tagline.communities")}</p>
 			<ul className="entries communities-list">
 				{communities.map(({ id, name, href, sentence, top }) => (
 					<li key={id}>

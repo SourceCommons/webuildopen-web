@@ -135,6 +135,12 @@ or may not do, then undoes everything. **Every line must say `ok`.**
   is refused and the rest works.
 - **Workers AI** translates for free up to a daily limit. The database stops before it, and texts wait in their original language.
 
+## Tags and request suggestions
+
+Install the draft capacity, Wikidata tags and request solutions migrations in that order before deploying the site.
+The two latter migrations extend `item_cards` without changing its existing columns. Check a signed-out tag search
+at `/fr/actions/tags?q=Paris` for Q90. Only the server contacts the Wikidata Action API. Local suggestions work offline.
+
 ## Agent drafts
 
 A superadmin reviews a private inbox under **News → Agent drafts**. Verify the confirmed address and linked provider
@@ -170,6 +176,8 @@ requires a verified account and acceptance of the invitation. Include the source
 Use `project`, `resource` or `request`. The last two require `type` set to `code`, `data`, `api` or `model`.
 A resource needs an address. Omit address and licence on requests. Optional fields include `license`, `body`,
 `already`, `todo` (projects and requests only), and up to five community names in `spaces`. The usual page limits apply.
+Projects and resources also accept up to five distinct Wikidata item IDs in `tags`, for example `["Q90"]`.
+The site resolves other subjects beyond its starter list through Wikidata. Omit tags on requests.
 
 For projects and resources, inspect original screenshots or visualizations from the creator. Pick one that shows
 the work clearly at a glance, with little text and permission for reuse. Skip logos, ads, synthetic images,

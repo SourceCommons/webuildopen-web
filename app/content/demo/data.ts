@@ -28,9 +28,7 @@ export const SPACES: Omit<Space, "uses" | "members" | "efforts">[] = [
 		id: "maps", slugs: { fr: "cartes", en: "maps" }, names: { fr: "Cartes", en: "Maps" }, backdrop: "demo",
 		summaries: { fr: "Dessiner, mesurer et raconter les lieux.", en: "Drawing, measuring and telling the story of places." },
 	},
-	// Nobody asked for anything here yet: these two are topics.
-	{ id: "hiking", slugs: { fr: "randonnee", en: "hiking" }, names: { fr: "Randonnée", en: "Hiking" } },
-	{ id: "3d-printing", slugs: { fr: "impression-3d", en: "3d-printing" }, names: { fr: "Impression 3D", en: "3D printing" } },
+
 ];
 
 export const PROFILES: Profile[] = [
@@ -111,7 +109,7 @@ export const ITEMS: SeedItem[] = [
 	{
 		id: "petit-relief", type: "project", isMissing: false,
 		url: "https://example.org/petit-relief", license: null,
-		spaces: ["maps", "hiking", "3d-printing"], createdBy: "atelier-nord", createdAt: "2026-12-03T11:00:00Z",
+		spaces: ["maps"], tags: ["Q12014035", "Q229367"], createdBy: "atelier-nord", createdAt: "2026-12-03T11:00:00Z",
 		slugs: same("petit-relief"), lang: "fr",
 		fields: {
 			title: "Petit Relief",

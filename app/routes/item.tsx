@@ -28,7 +28,7 @@ import {
 	attempt, checkRate, type FormErrors, paragraphs, parseForm, readForm,
 	typedValues, languageChoice, textLanguage,
 } from "~/lib/http/forms";
-import { isCommunity } from "~/lib/domain/spaces";
+import { tagRefs } from "~/lib/domain/tags";
 import { requestLang } from "~/lib/http/lang";
 import { formatAgo, formatDate, formatNumber, languageName, licenseText, t, verbBefore } from "~/lib/i18n/messages";
 import { communityPath, itemPath, itemTextPath, messagesPath, pagePath } from "~/lib/i18n/paths";
@@ -81,7 +81,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		isPeople(item.type) ? null : repository.messageVotes(item.id).catch(() => null),
 	]);
 	if (item.stats && visits != null) item.stats.visits = visits;
-	const items = await repository.getItems([...mentions.map(m => m.itemId), ...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]);
+	const items = await repository.getItems([...(item.solutions ?? []), ...mentions.map(m => m.itemId), ...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]);
 	const profiles = await repository.profiles([...[...messages, ...uses].map((one) => one.by), ...(isPeople(item.type) || item.isMissing ? [item.createdBy] : [])]);
 	const authors = await repository.getItems([...profiles.values()].flatMap((one) => one.itemId ?? []));
 
@@ -167,12 +167,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const paramsForReply = new URL(request.url).searchParams;
 	const replyTo = paramsForReply.get("replyTo");
 	const query = item.isMissing && stage !== "closed" ? paramsForReply.get("propose")?.trim().slice(0, limits.query) ?? "" : "";
-	const proposed = item.isMissing && stage !== "closed" && paramsForReply.get("solution");
+	const proposed = item.isMissing && stage !== "closed" && (paramsForReply.get("solution") || draft?.solution);
 	const project = proposed && /^[\w-]{1,100}$/.test(proposed) ? (await repository.getItems([proposed])).get(proposed) : null;
-	const solution = project?.type === "project" && !project.isMissing
-		? t(lang, "solution.reply", { url: origin + itemPath(lang, project.slugs[lang]) }) : null;
-	const communities = spaces.filter(isCommunity);
-	const onlySpace = communities.length === 1 && !isPeople(item.type) ? communities[0] : undefined;
+	const solution = project && isUsable(project) && !project.outcome ? {
+		id: project.id, title: itemRef(lang, project).title,
+		text: paramsForReply.has("solution") ? t(lang, "solution.reply", { url: origin + itemPath(lang, project.slugs[lang]) }) : "",
+	} : null;
+	const onlySpace = spaces.length === 1 && !isPeople(item.type) ? spaces[0] : undefined;
 	return {
 		page: pageInfo(lang, {
 			title, titleLang: passage.lang === lang ? null : passage.lang,
@@ -224,6 +225,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			movedUrl: item.movedUrl,
 			url: item.url, repository: repositoryPath(item.url ?? ""), github: item.github, license: item.license ?? item.github?.license,
 			githubOwner: item.github?.owner ?? (item.url && openIssues(item.url) ? repositoryPath(item.url)?.split("/")[1] : null),
+			solutions: (item.solutions ?? []).flatMap(id => {
+				const work = items.get(id);
+				return work ? [itemRef(lang, work)] : [];
+			}),
 			neededBy: neededBy.map((one) => itemRef(lang, one)),
 			usedBy: usedBy.map((one) => itemRef(lang, one)),
 			neededCount: item.neededBy,
@@ -233,8 +238,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				const person = m.profile && items.get(m.profile);
 				return { ...m, ref: person ? itemRef(lang, person) : null };
 			}),
-			communities: spaces.filter(isCommunity).map((space) => communityRef(lang, space)),
-			topics: spaces.filter((space) => !isCommunity(space)).map((space) => communityRef(lang, space)),
+			communities: spaces.map((space) => communityRef(lang, space)),
+			topics: tagRefs(lang, item.tags, item.tagDetails),
 		},
 		neighbours: neighbours.map((one) => listEntry(lang, one)),
 		issues: item.url && !item.isMissing ? openIssues(item.url) : null,
@@ -332,6 +337,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const draftId = text("draft");
 	const parent = intent === "reply" ? text("parent") : "";
 	if (parent && !/^[a-zA-Z0-9-]{1,64}$/.test(parent)) throw data(null, { status: 400 });
+	const solution = intent === "reply" && !parent ? text("solution") : "";
+	if (solution && !/^[a-zA-Z0-9-]{1,100}$/.test(solution)) return refuse({ form: { key: "error.solution" } });
 	const writing = (parent ? "reply-" + parent : intent) + ":" + item.id;
 	if (intent === "reply" || intent === "use") {
 		const reply = intent === "reply";
@@ -351,7 +358,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 				lang: languageChoice, text: paragraphs(limits.message, reply ? "error.message.empty" : undefined),
 			}), form);
 			if (parsed.errors) return refuse(parsed.errors);
-			const id = await session.saveDraft({ item: item.id, intent, ...(parent && { parent }), ...parsed.value });
+			const id = await session.saveDraft({ item: item.id, intent, ...(parent && { parent }), ...(solution && { solution }), ...parsed.value });
 			if (!id) return refuse({ form: { key: "error.draft" } });
 			const next = here + "?draft=" + id + anchor;
 			return redirect(pagePath(lang, "signIn", { next }), 303);
@@ -379,7 +386,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			if (parsed.errors) return refuse(parsed.errors);
 			const result = await attempt(async () => {
 				await checkRate(services, "message");
-				return repository.addMessage(item.id, { parentId: parent || undefined, text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
+				return repository.addMessage(item.id, { solution: solution || undefined, parentId: parent || undefined, text: parsed.value.text, lang: textLanguage(parsed.value.lang, parsed.value.text) ?? lang });
 			});
 			if (!result.error) {
 				if (draftId) session.clearContribution();
@@ -531,6 +538,10 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 						</tr>
 					</>
 				)}
+				{facts.solutions.length > 0 && <tr>
+					<th scope="row">{t("solution.list")}</th>
+					<td><ItemSeries items={facts.solutions} tags /></td>
+				</tr>}
 				{facts.neededBy.length > 0 && (
 					<tr>
 						<th scope="row">{t("facts.needed_by")}</th>
@@ -643,7 +654,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 		)}
 	</div>;
 	const discussion = tabs.messageCount !== null && <Discussion
-		solution={actionData ? null : loaderData.solution} readOnly={isPeople(item.type)} revision={failed("revise")}
+		solution={loaderData.solution} readOnly={isPeople(item.type)} revision={failed("revise")}
 		messages={messages} replyTo={loaderData.replyTo} here={tabs.page} limit={limits.message} failed={failed("reply")}
 		reportError={(failed("report") ?? failed("unsay"))?.errors.form}
 	/>;

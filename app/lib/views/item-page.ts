@@ -5,7 +5,7 @@ import type { TabsData } from "~/components/item-tabs";
 import { repositoryPath } from "../domain/mentions";
 import { fold } from "../domain/text";
 import { allFields } from "../domain/search";
-import { PROJECTS_TO_BUILD, stageOf } from "../domain/stages";
+import { WORKS_TO_BUILD, stageOf } from "../domain/stages";
 import { isPeople, isResource, isUsable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
 import { type Alternates, bothLangs, itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
@@ -52,10 +52,11 @@ export function stageRights(item: ItemCard, links: Link[], user: Profile | null,
 	const now = stageOf(item);
 	const team = !!user && !!item.canManage;
 	const leads = !!user && (team || (!item.managed && item.createdBy === user.id));
+	const works = new Set([...(item.solutions ?? []), ...links.filter(link => link.verb === "needs" && link.to === item.id).map(link => link.from)]);
 	const needsIt = !item.managed && links.some((link) =>
 		link.verb === "needs" && link.to === item.id && maintained.some((one) => one.id === link.from));
 	return {
-		open: now === "request" && (leads || needsIt) && (item.neededBy >= PROJECTS_TO_BUILD || !!user?.superadmin),
+		open: now === "request" && (leads || needsIt) && (works.size >= WORKS_TO_BUILD || !!user?.superadmin),
 		undo: now === "build" && leads,
 		launch: item.isMissing && now !== "closed" && team,
 		close: now !== null && now !== "closed" && leads,

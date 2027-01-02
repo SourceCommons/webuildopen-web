@@ -1,6 +1,7 @@
 import type { Config } from "../config";
 
-export const COPY_INTEGRITY = "sha256-28B/djMObHvU6XY93s5m7Y+OhnyJtjs8FXN2aXrViDc=";
+export const TAGS_INTEGRITY = "sha256-tZvJnlfNQsHZAKvafovgc0PBPqvhHcMSRTOeSDzb5XE=";
+export const COPY_INTEGRITY = "sha256-NGx4ejbKI542DAbUMC+W+tnc6YvFH/hZNLcvcWYKFPg=";
 export const MENTIONS_INTEGRITY = "sha256-ZCUwRZne9kpZRTB2b7vlcUyBV3kVAp6r+Hck/+Pet0o=";
 export const FORMAT_INTEGRITY = "sha256-POz5OlnV18wtRHMcGcwrgbFb820+nvZvWJzwECu/kWU=";
 
@@ -16,7 +17,7 @@ export function contentSecurityPolicy(config: Config): string {
 			: `'self' ${new URL(config.supabaseUrl).origin} https://accounts.google.com https://github.com https://x.com https://twitter.com`;
 	return [
 		"default-src 'none'",
-		`script-src '${COPY_INTEGRITY}' 'sha256-VQNhgV9VQbGAFpNkarxEecclDROBzOQ85eVM68Hrjys=' 'sha256-F7XMpRRGqgPy3qZTHNuoAmhVK54lTtGBNqQsGDsf464=' 'sha256-2Ws26XA31ZMouQ4TmCVtIiGqHNNgRCJ0xeKKkjSaKtU=' 'sha256-/DbO4lWYXs4Db15pOoKiFieq5AMiHXAwu1BrKEHWVOI=' 'sha256-TAVBVnZkpbeg64qvuA6ulnI6lpGU0BzVmgNoDchQjv4=' 'sha256-UPQdfVjaJnz3lv7aWk2loryD4VnptDw0IY8GrsV7i38=' '${FORMAT_INTEGRITY}' '${MENTIONS_INTEGRITY}'`,
+		`script-src '${COPY_INTEGRITY}' 'sha256-VQNhgV9VQbGAFpNkarxEecclDROBzOQ85eVM68Hrjys=' 'sha256-F7XMpRRGqgPy3qZTHNuoAmhVK54lTtGBNqQsGDsf464=' 'sha256-1zM+sEGit0VoWJsEe0Ve1PRpefdaFKDMV//ySEva+2M=' 'sha256-/DbO4lWYXs4Db15pOoKiFieq5AMiHXAwu1BrKEHWVOI=' 'sha256-TAVBVnZkpbeg64qvuA6ulnI6lpGU0BzVmgNoDchQjv4=' 'sha256-DOsCsOjLLLpu/aQE8H4Dbki1KVcr+hw1l3O360y762s=' '${FORMAT_INTEGRITY}' '${MENTIONS_INTEGRITY}' '${TAGS_INTEGRITY}'`,
 		"style-src 'self'",
 		"font-src 'self'",
 		"manifest-src 'self'",

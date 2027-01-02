@@ -3,11 +3,11 @@
 		"state": "online",
 		"fr": {
 			"title": "Des chantiers pour construire ensemble",
-			"text": "Quand deux projets ont le même besoin, leur demande peut devenir un chantier, avec un but commun. La page passe ensuite en service, puis elle est close. Son onglet « Historique » montre le chemin parcouru et ce qui reste."
+			"text": "Une demande peut devenir un chantier quand elle réunit au moins deux projets ou ressources autour d’un même objectif. La page passe ensuite en service, puis elle est close. Son onglet « Historique » montre le chemin parcouru et ce qui reste."
 		},
 		"en": {
 			"title": "Group builds to build together",
-			"text": "When two projects have the same need, their request can become a group build with a shared goal. The page then goes live, and is closed in the end. Its “History” tab shows the way so far and what is left."
+			"text": "A request can become a group build when at least two projects or resources come together around a shared goal. The page then goes live, and is closed in the end. Its “History” tab shows the way so far and what is left."
 		}
 	},
 	{

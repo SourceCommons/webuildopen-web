@@ -1,4 +1,4 @@
-import { COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
+import { TAGS_INTEGRITY, COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -6,7 +6,7 @@ import { signIn } from "./helpers";
 
 const OPEN_PAGES = [
 	"/fr", "/en", "/fr/registres-anciens-transcrits", "/en/tree-reader", "/fr/vieux-papiers", "/fr/gedcom",
-	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/communautes", "/en/communities", "/maps", "/cartes", "/randonnee", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
+	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/communautes", "/en/communities", "/maps", "/cartes", "/fr/tags/hiking-Q12014035", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
 	"/fr/modifications", "/fr/lecteur-d-arbres/historique", "/fr/connexion", "/en/about", "/fr/feuille-de-route", "/en/roadmap", "/fr/confidentialite", "/en/terms",
 	"/fr/projets?sort=views", "/fr/nulle-part", "/fr/ajouter", "/en/add?kind=missing",
 ];
@@ -101,7 +101,7 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 		const allowed = ["drafts", ...(path.includes("/ajouter") || path.includes("/add?") || /\/(registres-anciens-transcrits|carte-commune-des-paroisses)$/.test(path) ? ["editor"] : [])];
 		const copy = `<script src="/copy.js" integrity="${COPY_INTEGRITY}" defer=""></script>`;
 		expect(html, path).toContain(copy);
-		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, ""));
+		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, "").replace(`<script src="/tags.js" integrity="${TAGS_INTEGRITY}" defer=""></script>`, ""));
 		const withoutFormatting = remaining.replace(/<script src="\/(format|mentions)\.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/g, (_, name, integrity) => {
 			expect(integrity).toBe(name === "format" ? FORMAT_INTEGRITY : MENTIONS_INTEGRITY);
 			return "";
@@ -296,7 +296,12 @@ test("the next page is fetched as soon as someone points at its link", async ({ 
 	await signIn(page, "fr", "Ruth", "/fr");
 	const menu = page.getByRole("banner");
 	// Opening the news marks them as read, and a language is remembered: pointing is not enough.
-	for (const name of ["en", /^Nouveautés/, "Projets"]) {
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).hover();
+	await page.locator(".language-choice a[lang=en]").focus();
+	await page.waitForTimeout(400);
+	await page.keyboard.press("Escape");
+	for (const name of [/^Nouveautés/, "Projets"]) {
 		await menu.getByRole("link", { name, exact: true }).hover();
 		await page.waitForTimeout(400);
 	}
@@ -345,7 +350,8 @@ test("the front door follows the browser, then the person", async ({ browser }) 
 	const page = await context.newPage();
 	await page.goto("/");
 	await expect(page).toHaveURL(/\/fr$/);
-	await page.getByRole("link", { name: "en", exact: true }).click();
+	await page.locator(".language-choice summary").click();
+	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
 	await expect(page).toHaveURL(/\/en$/);
 	await page.goto("/");
 	await expect(page).toHaveURL(/\/en$/);
@@ -708,7 +714,7 @@ test("the name gets the cursor, and roadmap sections are larger than their entri
 	}
 });
 
-test("a request puts replies before community suggestions and aligns its empty count", async ({ page }) => {
+test("a new request offers both types of suggestions and omits an empty count", async ({ page }) => {
 	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("Des cartes de sentiers");
 	await page.getByLabel("Pour quel usage").fill("Préparer des randonnées");
@@ -716,20 +722,20 @@ test("a request puts replies before community suggestions and aligns its empty c
 	await page.locator("#type").selectOption("data");
 	await page.getByLabel("Communautés").fill("Cartes");
 	await page.getByRole("button", { name: "Publier" }).click();
-	await expect(page.locator(".request-support .total")).toHaveText("aucun projet inscrit");
+	await expect(page.locator(".request-support .total")).toHaveCount(0);
 	await expect(page.locator("#neighbours")).toBeVisible();
+	await expect(page.locator("#propose summary")).toHaveText("Proposer un projet ou une ressource");
 	await page.evaluate(() => document.fonts.ready);
 	for (const width of [1200, 375, 320]) {
 		await page.setViewportSize({ width, height: 800 });
 		const positions = await page.evaluate(() => {
 			const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-			const center = (selector: string) => box(selector).y + box(selector).height / 2;
 			return {
-				offset: Math.abs(center(".request-support summary") - center(".request-support .total")),
+				offer: box("#propose summary").top,
 				reply: box("#reply").bottom, suggestions: box("#neighbours").top, width: document.documentElement.scrollWidth,
 			};
 		});
-		expect(positions.offset).toBeLessThan(1);
+		expect(positions.offer).toBeLessThan(positions.reply);
 		expect(positions.reply).toBeLessThan(positions.suggestions);
 		expect(positions.width).toBe(width);
 	}
@@ -790,25 +796,25 @@ test("the switch of a page leaves the messages alone, and the lists keep their p
 	await expect(page.getByText("Agreed on keeping the spelling.")).toBeHidden();
 });
 
-test("a topic is a coloured label on its pages, and stays out of the communities until someone asks", async ({ page }) => {
+test("a tag has one English name and its own page, separate from communities", async ({ page }) => {
 	for (const path of ["/fr", "/fr/communautes", "/fr/ajouter"]) {
 		await page.goto(path);
 		await expect(page.getByRole("main")).toContainText("Cartes");
-		await expect(page.getByRole("main")).not.toContainText("Randonnée");
+		await expect(page.locator(".communities, .communities-list, .names").filter({ hasText: "Randonnée" })).toHaveCount(0);
 	}
 	await page.goto("/fr/petit-relief");
 	const row = (name: string) => page.locator(".facts tr").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
 	await expect(row("Communauté").getByRole("link")).toHaveText(["Cartes"]);
-	const labels = row("Sujets").getByRole("link");
-	await expect(labels).toHaveText(["Randonnée", "Impression 3D"]);
+	const labels = row("Étiquettes").getByRole("link");
+	await expect(labels).toHaveText(["Hiking", "3D printing"]);
 	const colours = await labels.evaluateAll((all) => all.map((one) => getComputedStyle(one.firstElementChild!).backgroundColor));
 	expect(new Set(colours).size).toBe(2);
 	for (const label of await labels.all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(43);
 	await labels.first().click();
-	await expect(page).toHaveURL("/randonnee");
-	await expect(page.locator("h1 .label")).toHaveText("Randonnée");
+	await expect(page).toHaveURL("/fr/tags/hiking-Q12014035");
+	await expect(page.locator("h1 .label")).toHaveText("Hiking");
 	await expect(page.getByRole("link", { name: "Rejoindre la communauté" })).toHaveCount(0);
 	await page.goto("/fr/recherche?q=randonn%C3%A9e");
-	await expect(page.getByRole("heading", { name: "Sujet", exact: true })).toBeVisible();
-	await expect(page.locator("main .label")).toHaveAttribute("href", "/randonnee");
+	await expect(page.getByRole("heading", { name: "Étiquette", exact: true })).toBeVisible();
+	await expect(page.locator("main .label")).toHaveAttribute("href", "/fr/tags/hiking-Q12014035");
 });

@@ -17,7 +17,7 @@ describe("spaces", () => {
 		expect(() => parseSpaces("a,b,c1,d,e,f")).toThrow("error.spaces.many");
 	});
 
-	it("become communities with a first request, and are topics until then", () => {
+	it("enter the directory with a first request", () => {
 		expect(isCommunity(maps)).toBe(true);
 		expect(isCommunity({ ...maps, efforts: 0 })).toBe(false);
 	});

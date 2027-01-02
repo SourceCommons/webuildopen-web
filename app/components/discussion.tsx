@@ -156,18 +156,24 @@ function threadsOf(messages: MessageView[]) {
 		(b.root?.votes?.total ?? 0) - (a.root?.votes?.total ?? 0) || a.order - b.order);
 }
 
+type Solution = { id: string; title: string; text: string } | null;
+
 function ReplyForm({ here, parent, limit, failed, solution }: {
-	here: string; parent?: MessageView; limit: number; failed?: ItemActionResult; solution?: string | null;
+	here: string; parent?: MessageView; limit: number; failed?: ItemActionResult; solution?: Solution;
 }) {
 	const { lang, t } = useTexts();
 	const id = parent ? `reply-${parent.id}` : "reply";
 	const text = failed?.values.text ?? "";
-	const initial = solution && !text.split("\n").includes(solution) ? [text, solution].filter(Boolean).join("\n\n") : text;
+	const initial = solution?.text && !text.split("\n").includes(solution.text) ? [text, solution.text].filter(Boolean).join("\n\n") : text;
 	return (
-		<form method="post" action={`${here}#${id}`} id={id} data-solution={solution || undefined} data-discard={t("add.discard")} data-write={id} className="stack">
+		<form method="post" action={`${here}#${id}`} id={id} data-solution={solution?.text || undefined} data-discard={t("add.discard")} data-write={id} className="stack">
 			<CsrfField />
 			<input type="hidden" name="intent" value="reply" />
 			{parent && <input type="hidden" name="parent" value={parent.id} />}
+			{solution && <label className="choice">
+				<input type="checkbox" name="solution" value={solution.id} defaultChecked={!failed || !!failed.values.solution} />
+				<span>{t("solution.attach", { name: solution.title })}</span>
+			</label>}
 			<Field
 				id={id + "-text"} mentions name="text" label={parent ? t("discussion.reply_to", { name: parent.author }) : t("discussion.label")}
 				hint={t("discussion.hint")} rows={parent ? 3 : 4} maxLength={limit} required
@@ -201,7 +207,7 @@ export function Discussion({
 	failed?: ItemActionResult;
 	reportError?: FormError;
 	readOnly: boolean;
-	solution: string | null;
+	solution: Solution;
 	replyTo: string | null;
 	revision?: ItemActionResult;
 }) {

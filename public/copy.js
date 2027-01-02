@@ -112,3 +112,15 @@ try {
 } catch {
 	// Storage may be disabled in this browser.
 }
+
+const languages = document.querySelector(".language-choice");
+if (languages) {
+	document.addEventListener("click", event => {
+		if (!languages.contains(event.target)) languages.open = false;
+	});
+	languages.addEventListener("keydown", event => {
+		if (event.key !== "Escape") return;
+		languages.open = false;
+		languages.querySelector("summary").focus();
+	});
+}
