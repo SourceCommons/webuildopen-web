@@ -52,6 +52,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
 	...LANGS,
 	"actions", "admin", "api", "assets", "auth", "demo", "drawings", "favicon.ico", "index", "new", "nouveau",
 	"photos", "robots.txt", "sitemap.xml",
+	"pro", "we-rate-your-projects", "we-rate-your-prompts",
 ]);
 
 export const HOME = "/";
