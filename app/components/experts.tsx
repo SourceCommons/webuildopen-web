@@ -1,3 +1,5 @@
+import { isWriteIn, otherKey } from "~/lib/domain/expert-logic";
+import { choiceLabel, rowLabels, TranslationSwitch, wording } from "./expert-fields";
 import { choices, rowNames, type ExpertPage, type Opinion } from "~/lib/domain/experts";
 import { parseHttpsUrl } from "~/lib/domain/urls";
 import { CsrfField, useTexts, WebLink } from "./shell";
@@ -16,23 +18,38 @@ export function Signature({ opinion }: { opinion: Opinion }) {
 }
 
 export function Responses({ opinion, preview }: { opinion: Opinion; preview?: boolean }) {
-	const { t } = useTexts();
-	return <dl className="expert-answers">
+	const { t,lang } = useTexts();
+	const bilingual = opinion.questions.some(q=>(!preview || q.card) && (q.translated?.to===lang || q.reply?.to===lang));
+	const pair = (source:string, translated:string) => source===translated ? source : <>
+		<span className="translation">{translated}</span><span className="as-written" lang={lang==="fr" ? "en" : "fr"}>{source}</span>
+	</>;
+	return <div className="expert-reading"><dl className="expert-answers">
 		{opinion.questions.map(q => {
 			const values = opinion.answers[q.id];
 			if (!values?.length || (preview && !q.card)) return null;
-			const rows = rowNames(q);
-			const order = rows.map((name, i) => ({ name, value: values[i] ?? "" }));
-			if (q.type === "rank") order.sort((a,b) => Number(a.value) - Number(b.value));
+			const display = wording(q,lang);
+			const rows = rowLabels(q,lang);
+			const originals = rowNames(q);
+			const order = rows.map((name,i)=>({name,i,value:values[i] ?? ""}));
+			if (q.type==="rank") order.sort((a,b)=>Number(a.value)-Number(b.value));
+			function answer(value:string, i:number) {
+				const free = isWriteIn(q,value);
+				const source = free ? value.slice(otherKey.length) : value;
+				if (free || q.type==="text") {
+					return pair(source,q.reply?.to===lang ? q.reply.values[i] || source : source);
+				}
+				return pair(value,choiceLabel(q,value,lang));
+			}
 			return <div key={q.id}>
-				<dt className={preview && !q.label ? "visually-hidden" : undefined}>{q.label || t("expert.default")}</dt>
-				<dd>{rows.length ? order.map(({ name, value }) => <div className="expert-result" key={name}>
-					<span>{name}</span>
-					<b>{q.type === "stars" ? "★".repeat(Number(value)) : value}</b>
-				</div>) : q.type === "scale" ? <>{values[0]} / 10 · {q.options[0]} → {q.options[1]}</> : values.join(", ")}</dd>
+				<dt className={preview && !q.label ? "visually-hidden" : undefined}>{q.label ? pair(q.label,display.label) : t("expert.default")}</dt>
+				<dd>{rows.length ? order.map(({name,i,value})=><div className="expert-result" key={i}>
+					<span>{pair(originals[i] ?? "",name)}</span>
+					<b>{q.type==="stars" ? "★".repeat(Number(value)) : answer(value,i)}</b>
+				</div>) : q.type==="scale" ? <>{values[0]} / 10 · {pair(q.options.join(" → "),display.options.join(" → "))}</>
+					: values.map((value,i)=><span key={i}>{i>0 && ", "}{answer(value,i)}</span>)}</dd>
 			</div>;
 		})}
-	</dl>;
+	</dl>{bilingual && <TranslationSwitch lang={lang} />}</div>;
 }
 
 export function ExpertSection({ here, data, manage, closed }: {
@@ -93,7 +110,7 @@ export function ReviewQueue({ opinions }: { opinions: Opinion[] }) {
 }
 
 export function Statistics({ data, manage }: { data: ExpertPage; manage?: boolean }) {
-	const { t } = useTexts();
+	const { t,lang } = useTexts();
 	return <>
 		{manage && <form method="post" className="row expert-publish">
 			<CsrfField />
@@ -105,21 +122,23 @@ export function Statistics({ data, manage }: { data: ExpertPage; manage?: boolea
 		{data.settings.questions.map(q => {
 			const bins = data.totals.filter(total => total.id === q.id);
 			if (!bins.length) return null;
-			const rows = rowNames(q);
+			const rows = rowLabels(q,lang);
+			const display = wording(q,lang);
 			return <section key={q.id} className="expert-chart">
-				<h2>{q.label || t("expert.default")}</h2>
-				{q.type === "scale" && <p className="meta">{q.options[0]} → {q.options[1]}</p>}
+				<h2>{display.label || t("expert.default")}</h2>
+				{q.type === "scale" && <p className="meta">{display.options[0]} → {display.options[1]}</p>}
 				{q.type === "rank" && <p className="meta">{t("expert.rank")}</p>}
 				{(rows.length ? rows : [""]).map((row,index) => {
 					const counts = bins.filter(bin => bin.row === index);
 					const total = counts.reduce((sum, bin) => sum + bin.count, 0);
 					return <div key={row}>
 						{row && <h3>{row}</h3>}
-						{choices(q).map(value => {
+						{[...choices(q),...(q.other ? [otherKey] : [])].map(value => {
+							const name = q.other && value===otherKey ? t("expert.other") : choiceLabel(q,value,lang);
 							const count = counts.find(bin => bin.value === value)?.count ?? 0;
 							return <div className="expert-bin" key={value}>
-								<span>{q.type === "stars" ? value + " ★" : value}</span>
-								<meter aria-label={value} value={count} min={0} max={Math.max(1,total)} />
+								<span>{q.type === "stars" ? value + " ★" : name}</span>
+								<meter aria-label={name} value={count} min={0} max={Math.max(1,total)} />
 								<b>{count}</b>
 							</div>;
 						})}

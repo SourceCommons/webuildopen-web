@@ -1,3 +1,4 @@
+import { isWriteIn, otherKey } from "../domain/expert-logic";
 import { PROFILES, DEMO_ACCOUNTS } from "~/content/demo/data";
 import { DomainError } from "../domain/errors";
 import { invitees, initialSettings, nobody, socialProof, type Experts, type ExpertPage, type Opinion, type Settings } from "../domain/experts";
@@ -50,9 +51,10 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 						questions.push({ ...q, card: current.card });
 						answers[q.id] = values;
 					}
-					if (q.stats && current.stats && q.type === current.type && JSON.stringify(q.rows) === JSON.stringify(current.rows)
+					if (q.stats && current.stats && !!q.other === !!current.other && q.type === current.type && JSON.stringify(q.rows) === JSON.stringify(current.rows)
 						&& JSON.stringify(q.options) === JSON.stringify(current.options) && (manage || (mode === "stats" && settings.publish))) {
-						values.forEach((value, index) => {
+						const bins = q.other ? [...new Set(values.map(v=>isWriteIn(q,v) ? otherKey : v))] : values;
+						bins.forEach((value, index) => {
 							const row = q.type === "multiple" ? 0 : index;
 							const found = totals.find(t => t.id === q.id && t.row === row && t.value === value);
 							if (found) found.count++;
@@ -62,7 +64,9 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 				}
 				return { ...opinion, answers, questions };
 			});
-			return { settings: manage ? settings : { ...settings, targets: nobody },
+			const questions = mode==="write" && (settings.open || invited(settings)) ? settings.questions :
+				settings.questions.filter(q=>member || !q.team).map(({ rules:_rules,any:_any,...q })=>q);
+			return { settings: manage ? settings : { ...settings, questions, targets: nobody },
 				allowed: !closed && (settings.open || invited(settings)), identity: mode === "write" ? identity() : nobody,
 				opinions: manage ? opinions.filter(o => o.state !== "rejected") : mode === "public" ? visible : [], totals };
 		},
@@ -87,7 +91,8 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 			if (entry.version !== settings.version) throw new DomainError("expert.changed");
 			const verified = !!entry.email || entry.proof === socialProof(identity(), "github") || entry.proof === socialProof(identity(), "x");
 			const state = !invited(settings) || entry.organization ? "pending" : "published";
-			const item: Opinion = { ...entry, id: crypto.randomUUID(), photo: false, questions: settings.questions, verified, state };
+			const questions = settings.questions.map(({ rules:_rules,any:_any,...q })=>({...q,reply:entry.replies?.[q.id]}));
+			const item: Opinion = { ...entry, id: crypto.randomUUID(), photo: false, questions, verified, state };
 			await session.setDemo({ ...session.demo, experts: { ...session.demo.experts,
 				[build]: { settings, opinions:[item,...opinions] } },
 				expertNotices:[{ build, entry:item.id, by:session.demo.user, at:Math.floor(Date.now()/1000) }, ...(session.demo.expertNotices ?? [])],

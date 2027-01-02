@@ -76,7 +76,7 @@
 				"title": "Qui les traite ?",
 				"text": [
 					"Supabase garde les comptes, les textes, les photos et les dessins envoyés, sur des serveurs au Canada.",
-					"Cloudflare héberge le site, traduit les textes publiés et les messages privés et redimensionne les photos, sur ses serveurs dans le monde entier. Cloudflare s’engage à ne pas entraîner de modèles avec ces textes.",
+					"Cloudflare héberge le site, traduit les questionnaires, les réponses des experts, les autres textes publiés et les messages privés et redimensionne les photos, sur ses serveurs dans le monde entier. Cloudflare s’engage à ne pas entraîner de modèles avec ces textes.",
 					"Si vous passez par GitHub, Google ou X, le service choisi est informé de votre connexion au site. Ses propres règles s’appliquent."
 				]
 			},
