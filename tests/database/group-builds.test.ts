@@ -37,7 +37,7 @@ const link = (who: string, from: string, verb: string, to: string) =>
 const unlink = (who: string, from: string, verb: string, to: string) =>
 	base.as(who, "delete from links where from_item = $1 and verb = $2 and to_item = $3 returning id", [from, verb, to]);
 const card = async (item: string, who: Visitor = null) => (await base.as<Record<string, unknown>>(who,
-	"select build_id, can_arrange, sections::int, sections_done::int, needed_by::int, outcome, solutions, offers from item_cards where id = $1", [item]))[0]!;
+	"select build_id, can_arrange, sections::int, sections_done::int, sections_closed::int, needed_by::int, outcome, solutions, offers from item_cards where id = $1", [item]))[0]!;
 const contributor = (page: string, person: Account) =>
 	base.db.query("insert into private.team(page, person, role, visible) values ($1, $2, 'contributor', true)", [page, person.id]);
 const edit = (who: string, item: string, fields: string) =>
@@ -83,6 +83,16 @@ describe("a group build", () => {
 		await base.as(owner.id, "select move_stage($1, 'closed', 'stopped', null)", [page]);
 		await link(owner.id, wanted, "part_of", other);
 		expect(await card(wanted)).toMatchObject({ build_id: other });
+	});
+
+	it("counts a request closed without a solution apart from the solved ones", async () => {
+		const [solved, moved, stopped] = [await request("Quais"), await request("Horaires"), await request("Tarifs")];
+		const page = await build("Trois gares", { sections: [solved, moved, stopped] });
+		expect(await card(page)).toMatchObject({ sections: 3, sections_done: 0, sections_closed: 0 });
+		await base.as(author.id, "select move_stage($1, 'closed', 'solved', null)", [solved]);
+		await base.as(author.id, "select move_stage($1, 'closed', 'moved', 'https://example.org/ailleurs')", [moved]);
+		await base.as(author.id, "select move_stage($1, 'closed', 'stopped', null)", [stopped]);
+		expect(await card(page)).toMatchObject({ sections: 3, sections_done: 1, sections_closed: 2 });
 	});
 
 	it("lets the author withdraw a request, and its team take it out", async () => {
