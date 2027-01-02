@@ -4,7 +4,7 @@ import { Kinds } from "~/components/kinds";
 import { JourneyGuide } from "~/components/journey";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, CONTACT, homePath, pagePath } from "~/lib/i18n/paths";
+import { CONTACT, HOME, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
 import type { Route } from "./+types/about";
@@ -15,7 +15,7 @@ export function loader({ request, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "nav.about"), description: t(lang, "about.what"),
-			alternates: bothLangs((other) => pagePath(other, "about")),
+			path: pagePath("about"),
 			jsonLd: {
 				"@context": "https://schema.org", "@type": "Organization", name: t(lang, "site.name"), alternateName: "webuildopen", url: origin,
 				logo: `${origin}/icon-512.png`, email: CONTACT, description: t(lang, "about.what"),
@@ -41,10 +41,10 @@ function Answer({ name, children }: { name: "tools" | "open" | "osi" | "reviews"
 }
 
 export default function About() {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const legend = [
-		{ key: "existing", href: pagePath(lang, "projects"), className: undefined },
-		{ key: "missing", href: pagePath(lang, "missing"), className: "missing" },
+		{ key: "existing", href: pagePath("projects"), className: undefined },
+		{ key: "missing", href: pagePath("missing"), className: "missing" },
 	] as const;
 	return (
 		<>
@@ -56,8 +56,8 @@ export default function About() {
 			<section>
 				<h2>{t("about.start_title")}</h2>
 				<ol className="list">
-					<li><Rich k="about.start_search" link={<a href={homePath(lang)}>{t("about.start_search_link")}</a>} /></li>
-					<li><Rich k="about.start_choose" link={<a href={pagePath(lang, "missing")}>{t("about.start_choose_link")}</a>} /></li>
+					<li><Rich k="about.start_search" link={<a href={HOME}>{t("about.start_search_link")}</a>} /></li>
+					<li><Rich k="about.start_choose" link={<a href={pagePath("missing")}>{t("about.start_choose_link")}</a>} /></li>
 				</ol>
 			</section>
 			<section>

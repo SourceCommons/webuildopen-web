@@ -40,7 +40,7 @@ import { itemPath, itemTextPath, messagesPath, pagePath } from "~/lib/i18n/paths
 import { getServices } from "~/lib/services.server";
 import type { Flash } from "~/lib/session/session";
 import {
-	isBareProfile, itemAlternates, itemCrumbs, itemJsonLd, itemTabs, lookupNames, requireItem,
+	isBareProfile, itemCrumbs, itemJsonLd, itemTabs, lookupNames, requireItem,
 } from "~/lib/views/item-page";
 import { changeRelation } from "~/lib/http/relations.server";
 import { linkProposals, removableLinks } from "~/lib/views/links-view";
@@ -62,7 +62,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user, origin, limits, session } = getServices(context);
 	const item = await requireItem(repository, lang, params.slug);
-	if (new URL(request.url).searchParams.has("team")) throw redirect(itemPath(lang, item.slugs[lang], "manage") + "#team");
+	if (new URL(request.url).searchParams.has("team")) throw redirect(itemPath(item.slugs.en, "manage") + "#team");
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
 	const taskIds = item.isMissing || taskId || item.text.original.todo
 		? (await repository.taskIds([item.id]))[item.id] ?? [] : [];
@@ -119,7 +119,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		const author = profile?.itemId ? authors.get(profile.itemId) : undefined;
 		return {
 			name: profile?.name ?? t(lang, "author.gone"), picture: profile ? picturePath(profile) : null,
-			verified: !!author?.verified, href: author ? itemPath(lang, author.slugs[lang]) : null,
+			verified: !!author?.verified, href: author ? itemPath(author.slugs.en) : null,
 		};
 	};
 	const references = (texts: string[]) => namesIn(texts).flatMap((name) => {
@@ -169,12 +169,12 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	// Whoever the team keeps hidden stays out of what search engines read.
 	const maintainers = (item.managed
 		? team.flatMap((member) => (member.visible && member.role !== "contributor" && member.profile ? items.get(member.profile) ?? [] : []))
-		: around.maintainers).map((one) => ({ name: itemRef(lang, one).title, href: itemPath(lang, one.slugs[lang]), organization: one.type === "organization" }));
+		: around.maintainers).map((one) => ({ name: itemRef(lang, one).title, href: itemPath(one.slugs.en), organization: one.type === "organization" }));
 	const paramsForReply = new URL(request.url).searchParams;
 	const replyTo = paramsForReply.get("replyTo");
 	const isBuild = item.type === "build";
 	const isOpenRequest = stage === "request";
-	const tabs = itemTabs(lang, item, discussion.length, links, user);
+	const tabs = itemTabs(item, discussion.length, links, user);
 	const arranges = isBuild && stage !== "closed" && !!user && !!item.canArrange;
 	const leads = !!user && (!!item.canManage || (!item.managed && item.createdBy === user.id));
 	// The group build of a request, and the ones it could join.
@@ -197,13 +197,13 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			description: description || works.map((one) => itemRef(lang, one).title).join(", ") || title,
 			noindex: !!task || isBareProfile(item, works.length),
 			shareImage: { path: preview, alt: title },
-			alternates: taskId ? { fr: itemPath("fr", item.slugs.fr) + "?task=" + taskId, en: itemPath("en", item.slugs.en) + "?task=" + taskId } : itemAlternates(item), crumbs: itemCrumbs(lang, item),
+			path: itemPath(item.slugs.en) + (taskId ? "?task=" + taskId : ""), crumbs: itemCrumbs(lang, item),
 			jsonLd: itemJsonLd(lang, item, {
 				origin, image: imageVersion ? `/images/${item.id}/${imageVersion}` : owner ? picturePath(owner) : undefined,
 				author: maintainers.find(({ href }) => href === authorOf(item.createdBy).href), maintainers,
 				reviews: said(true), messages: said(false),
 			}),
-			text: itemTextPath(lang, item.slugs[lang]),
+			text: itemTextPath(lang, item.slugs.en),
 
 		}),
 		tabs,
@@ -229,9 +229,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		backdrop: backdrop && `/images/builds/${item.id}/${backdrop}`,
 		buildTeam: arranges ? { manage: item.canManage ? tabs.manage : null, drawing: repository.backdrops.save ? { version: backdrop } : null } : null,
 		picture: owner ? picturePath(owner) : null,
-		contact: item.verified && owner && owner.id !== user?.id ? messagesPath(lang, owner.id) : null,
+		contact: item.verified && owner && owner.id !== user?.id ? messagesPath(owner.id) : null,
 		// Someone who just arrived is shown where to say who they are.
-		completeProfile: item.id === user?.itemId && !summary && !body ? itemPath(lang, item.slugs[lang], "edit") : null,
+		completeProfile: item.id === user?.itemId && !summary && !body ? itemPath(item.slugs.en, "edit") : null,
 		text: {
 			lang: passage.lang, state: passage.state, from: passage.from, provenance: passage.provenance,
 			names: references(written),
@@ -246,7 +246,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			},
 		},
 		facts: {
-			stage: stage && { name: stage, text: stageText(lang, item) ?? "", href: itemPath(lang, item.slugs[lang], "history") },
+			stage: stage && { name: stage, text: stageText(lang, item) ?? "", href: itemPath(item.slugs.en, "history") },
 			movedUrl: item.movedUrl,
 			url: item.url, repository: repositoryPath(item.url ?? ""), github: item.github, license: item.license ?? item.github?.license,
 			githubOwner: item.github?.owner ?? (item.url && openIssues(item.url) ? repositoryPath(item.url)?.split("/")[1] : null),
@@ -277,7 +277,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		assistant: item.isMissing && stage !== "closed"
 			? {
 					message: assistantMessage(lang, item, around, origin),
-					text: itemTextPath(lang, item.slugs[lang]),
+					text: itemTextPath(lang, item.slugs.en),
 				}
 			: null,
 		viewer: user && {
@@ -294,7 +294,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				: [],
 			toConfirm: item.isMissing ? [] : neededBy.filter(isMyProject).map((one) => itemRef(lang, one)),
 			// What this project needs is asked from its own page.
-			askFor: (isMine || item.canManage) && item.type === "project" ? pagePath(lang, "add", { kind: "missing", project: item.id }) : null,
+			askFor: (isMine || item.canManage) && item.type === "project" ? pagePath("add", { kind: "missing", project: item.id }) : null,
 			canClaim: !!user.superadmin && !item.managed && !isPeople(item.type) && item.type !== "standard",
 		},
 		linking: user && !item.isMissing && !isBuild
@@ -344,7 +344,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const item = await requireItem(repository, lang, params.slug, undefined, 307);
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
 	if (taskId && !(await repository.taskIds([item.id]))[item.id]?.includes(taskId)) throw data(null, { status: 404 });
-	const here = itemPath(lang, item.slugs[lang]) + (taskId ? "?task=" + taskId : "");
+	const here = itemPath(item.slugs.en) + (taskId ? "?task=" + taskId : "");
 	const intent = String(form.get("intent"));
 	const refuse = (errors: FormErrors) =>
 		data<ItemActionResult>({ intent, errors, values: typedValues(form) }, { status: 400 });
@@ -388,10 +388,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			const id = await session.saveDraft({ item: taskId ?? item.id, intent, ...(parent && { parent }), ...parsed.value });
 			if (!id) return refuse({ form: { key: "error.draft" } });
 			const next = here + (taskId ? "&draft=" : "?draft=") + id + anchor;
-			return redirect(pagePath(lang, "signIn", { next }), 303);
+			return redirect(pagePath("signIn", { next }), 303);
 		}
 	}
-	if (!user) throw redirect(pagePath(lang, "signIn", { next: here }), 303);
+	if (!user) throw redirect(pagePath("signIn", { next: here }), 303);
 
 	const ownUse = async () => (await repository.usesOf(item.id)).find((use) => use.by === user.id);
 
@@ -798,7 +798,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					)}
 					{loaderData.contact && (
 						<p className="row">
-							<a className="gesture" href={signedIn ? loaderData.contact : pagePath(lang, "signIn", { next: loaderData.contact })}><StageIcon name="talk" size={17} /> {t("profile.write")}</a>
+							<a className="gesture" href={signedIn ? loaderData.contact : pagePath("signIn", { next: loaderData.contact })}><StageIcon name="talk" size={17} /> {t("profile.write")}</a>
 						</p>
 					)}
 					{!text.summary && !text.body && !completeProfile && !picture && <p className="empty">{t("item.no_text")}</p>}

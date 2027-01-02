@@ -58,7 +58,7 @@ export function surroundings(
 	const inFacts = verbsInFacts(item);
 	const members = (role: TeamMember["role"]) => team.filter(m => m.visible && m.role === role).flatMap(m => {
 		const profile = m.profile && items.get(m.profile);
-		if (profile) return link(localize(lang, profile.text).fields.title, itemPath(lang, profile.slugs[lang]));
+		if (profile) return link(localize(lang, profile.text).fields.title, itemPath(profile.slugs.en));
 		const href = socialProfile(m);
 		return href && m.handle ? [link(m.handle, href)] : [];
 	}).join(", ");
@@ -117,12 +117,12 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		["facts.license", isWork && !item.isMissing ? (license ? licenseText(lang, license) : t(lang, "facts.license_unknown")) : null],
 		[around.topics.length === 1 ? "facts.topic" : "facts.topics", around.topics.join(", ")],
 		["plain.original", state === "original" ? null : languageName(lang, from)],
-		["plain.page", origin + itemPath(lang, item.slugs[lang])],
+		["plain.page", origin + itemPath(item.slugs.en)],
 	];
 	const parts: [MessageKey, string][] = [
 		["build.sections", around.sections.map((one) => {
 			const section = localize(lang, one.text).fields;
-			return `- [${one.outcome || !one.isMissing ? "x" : " "}] ${link(section.title, `${origin}${itemTextPath(lang, one.slugs[lang])}`)}${section.goal ? ` (${t(lang, "plain.fact", { name: t(lang, "field.goal"), value: section.goal })})` : ""}`;
+			return `- [${one.outcome || !one.isMissing ? "x" : " "}] ${link(section.title, `${origin}${itemTextPath(lang, one.slugs.en)}`)}${section.goal ? ` (${t(lang, "plain.fact", { name: t(lang, "field.goal"), value: section.goal })})` : ""}`;
 		}).join("\n")],
 		[fieldKey(item, "already"), bullets(already)],
 		[fieldKey(item, "todo"), bullets(todo)],
@@ -157,7 +157,7 @@ export const isSuggested = (kind: AddKind): kind is SuggestedKind => kind in SUG
 
 /** The address of a form already filled in, with each value left to replace. */
 function filledAddress(lang: Lang, kind: SuggestedKind, origin: string): string {
-	return `${origin}${pagePath(lang, "add", { kind, lang })}${SUGGESTED[kind].map((name) => `&${name}=…`).join("")}`;
+	return `${origin}${pagePath("add", { kind, lang })}${SUGGESTED[kind].map((name) => `&${name}=…`).join("")}`;
 }
 
 /** The message someone gives to the assistant that knows their work, to get their page written. */
@@ -182,7 +182,7 @@ const LISTED = 200;
 function catalogue(lang: Lang, items: ItemCard[], origin: string): [MessageKey, string[]][] {
 	const line = (item: ItemCard) => {
 		const { title, summary } = localize(lang, item.text).fields;
-		return `- ${link(title, origin + itemTextPath(lang, item.slugs[lang]))}${summary ? `: ${plain(summary)}` : ""}`;
+		return `- ${link(title, origin + itemTextPath(lang, item.slugs.en))}${summary ? `: ${plain(summary)}` : ""}`;
 	};
 	const list = (belongs: (item: ItemCard) => boolean) => items.filter(belongs).slice(0, LISTED).map(line);
 	return [

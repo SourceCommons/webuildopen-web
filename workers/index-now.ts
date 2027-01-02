@@ -1,5 +1,5 @@
-import { isPeople } from "../app/lib/domain/types";
-import { bothLangs, itemPath, langFromPath, itemSlug, SEGMENTS } from "../app/lib/i18n/paths";
+import { isPeople, LANGS } from "../app/lib/domain/types";
+import { inLang, itemPath, itemSlug, RESERVED_SLUGS } from "../app/lib/i18n/paths";
 import type { Repository } from "../app/lib/repository/types";
 
 /** Public on purpose: search engines read it at /<key>.txt to check that the notice comes from this site (indexnow.org). */
@@ -13,21 +13,18 @@ export async function announce(
 	repository: Pick<Repository, "findItem">, request: Request, response: Response, origin: string, send: typeof fetch = fetch,
 ): Promise<void> {
 	const destination = response.headers.get("Location");
-	if (request.method !== "POST" || response.status !== 303 || !destination) return;
-	const { pathname } = new URL(destination, origin);
-	const lang = langFromPath(pathname);
-	const [slug, ...rest] = pathname.split("/").slice(2);
-	if (!lang || !langFromPath(new URL(request.url).pathname) || !slug || rest.length > 0) return;
-	if (Object.values(SEGMENTS).some((names) => names[lang] === slug)) return;
+	if (request.method !== "POST" || response.status !== 303 || !destination || new URL(request.url).pathname.startsWith("/actions/")) return;
+	const [slug, ...rest] = new URL(destination, origin).pathname.split("/").filter(Boolean);
+	if (!slug || rest.length > 0 || RESERVED_SLUGS.has(slug)) return;
 	try {
-		const found = await repository.findItem(lang, itemSlug(lang, decodeURIComponent(slug)));
+		const found = await repository.findItem("en", itemSlug(decodeURIComponent(slug)));
 		if (!found || !("item" in found) || isPeople(found.item.type)) return;
-		const { slugs } = found.item;
+		const path = itemPath(found.item.slugs.en);
 		const answer = await send("https://api.indexnow.org/indexnow", {
 			method: "POST", headers: { "Content-Type": "application/json; charset=utf-8" },
 			body: JSON.stringify({
 				host: new URL(origin).host, key: INDEX_NOW_KEY,
-				urlList: Object.values(bothLangs((one) => origin + itemPath(one, slugs[one]))),
+				urlList: LANGS.map((lang) => origin + inLang(lang, path)),
 			}),
 		});
 		if (!answer.ok) console.error(`IndexNow answered ${answer.status}`);

@@ -205,7 +205,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			const [redirect] = foundRows.parse(check(former));
 			// The address of the other language also leads to the right page.
 			const moved = redirect ?? rows.find((row) => row.lang === otherLang(lang))?.item_id;
-			return moved ? { movedTo: (await requireCard(moved)).slugs[lang] } : null;
+			return moved ? { movedTo: (await requireCard(moved)).slugs.en } : null;
 		},
 
 		async getItems(ids) {

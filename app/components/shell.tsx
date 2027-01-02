@@ -1,8 +1,7 @@
 import { Fragment, type ReactNode } from "react";
-import { useLocation, useMatches, useRouteLoaderData } from "react-router";
+import { useMatches, useRouteLoaderData } from "react-router";
 import type { Lang, WritingLang } from "~/lib/domain/types";
 import { formatAgo, formatDate, languageName, localDay, message, type MessageKey, type Params, plural, type PluralKey, t } from "~/lib/i18n/messages";
-import { langFromPath } from "~/lib/i18n/paths";
 import type { PageInfo } from "~/lib/views/page";
 import { type TopicRef, labelColours } from "~/lib/views/present";
 import type { loader } from "~/root";
@@ -26,9 +25,7 @@ export function WebLink({ href, children, className, title, trusted }: {
 }
 
 export function useLang(): Lang {
-	// After a crash there is no data left, but the address still tells.
-	const { pathname } = useLocation();
-	return useShell()?.lang ?? langFromPath(pathname) ?? "en";
+	return useShell()?.lang ?? "en";
 }
 
 /** Interface texts in the reader's language. */

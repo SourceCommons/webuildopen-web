@@ -19,7 +19,7 @@ export interface TabsData {
 
 /** Only show the tabs this reader can use. */
 export function ItemTabs({ tabs, current }: { tabs: TabsData; current: "page" | "edit" | "history" | "manage" }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const user = useShell()?.user;
 	const mark = (tab: typeof current) => (tab === current ? "page" : undefined);
 	return (
@@ -38,7 +38,7 @@ export function ItemTabs({ tabs, current }: { tabs: TabsData; current: "page" | 
 				{tabs.edit && (
 					<li>
 						<a
-							href={user ? tabs.edit : pagePath(lang, "signIn", { next: tabs.edit })}
+							href={user ? tabs.edit : pagePath("signIn", { next: tabs.edit })}
 							aria-current={mark("edit")}
 						>
 							{t("tabs.edit")}
@@ -58,13 +58,13 @@ export function ItemTabs({ tabs, current }: { tabs: TabsData; current: "page" | 
 
 /** What kind of page this is, above its title: a link to the list of the others. */
 function Kind({ item }: { item: ItemRef }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const found = KINDS.find(({ tone }) => tone === kindOf({ type: item.type, isMissing: item.missing }));
 	if (!found && item.type !== "standard") return null;
 	return (
 		<p className={`kind tone-${toneOf(item)}`}>
-			{found ? <a href={pagePath(lang, found.key)}><StageIcon name={found.icon} size={19} /> {t(`add.kind.${found.add}`)}</a>
-				: <a href={pagePath(lang, "standards")}>{t("add.kind.standard")}</a>}
+			{found ? <a href={pagePath(found.key)}><StageIcon name={found.icon} size={19} /> {t(`add.kind.${found.add}`)}</a>
+				: <a href={pagePath("standards")}>{t("add.kind.standard")}</a>}
 			{item.stage === "closed" && <> · {t(!item.outcome ? "stage.closed" : item.missing ? `kind.closed.${item.outcome}` : `outcome.${item.outcome}`)}</>}
 		</p>
 	);

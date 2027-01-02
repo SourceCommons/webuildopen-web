@@ -8,9 +8,9 @@ import { teamChange } from "~/lib/domain/team";
 import { attempt, checkRate, type FormErrors, readForm } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { homePath, itemPath, pagePath } from "~/lib/i18n/paths";
+import { HOME, itemPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
-import { discussionCount, itemAlternates, itemCrumbs, itemTabs, management, requireItem } from "~/lib/views/item-page";
+import { discussionCount, itemCrumbs, itemTabs, management, requireItem } from "~/lib/views/item-page";
 import { pageInfo } from "~/lib/views/page";
 import { itemRef } from "~/lib/views/present";
 import type { Route } from "./+types/manage";
@@ -19,11 +19,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user } = getServices(context);
 	const item = await requireItem(repository, lang, params.slug, "manage");
-	const here = itemPath(lang, item.slugs[lang], "manage");
-	if (!user) throw redirect(pagePath(lang, "signIn", { next: here }));
+	const here = itemPath(item.slugs.en, "manage");
+	if (!user) throw redirect(pagePath("signIn", { next: here }));
 	const links = await repository.linksOf([item.id]);
 	const rights = management(item, links, user);
-	if (!rights.allowed) throw redirect(itemPath(lang, item.slugs[lang]));
+	if (!rights.allowed) throw redirect(itemPath(item.slugs.en));
 	const [count, team] = await Promise.all([
 		discussionCount(repository, item), rights.team ? repository.team(item.id) : [],
 	]);
@@ -32,10 +32,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "tabs.manage") + " · " + name, description: name, noindex: true,
-			alternates: itemAlternates(item, "manage"), crumbs: itemCrumbs(lang, item, "tabs.manage"),
+			path: itemPath(item.slugs.en, "manage"), crumbs: itemCrumbs(lang, item, "tabs.manage"),
 		}),
 		name, rights,
-		tabs: itemTabs(lang, item, count, links, user),
+		tabs: itemTabs(item, count, links, user),
 		members: team.map(member => {
 			const person = member.profile && people.get(member.profile);
 			return { ...member, ref: person ? itemRef(lang, person) : null };
@@ -66,14 +66,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			await repository.changeTeam(item.id, change);
 		});
 		if (result.error) return refuse({ form: result.error });
-		return redirect(itemPath(lang, item.slugs[lang], "manage") + "#team", 303);
+		return redirect(itemPath(item.slugs.en, "manage") + "#team", 303);
 	}
 	if (intent === "delete" && rights.remove) {
 		if (form.get("sure") !== "yes") return refuse({ delete: { key: "error.delete.unsure" } });
 		const result = await attempt(() => repository.deleteItem(item.id));
 		if (result.error) return refuse({ delete: result.error });
 		session.setFlash("deleted");
-		return redirect(homePath(lang), 303);
+		return redirect(HOME, 303);
 	}
 	throw data(null, { status: 403 });
 }

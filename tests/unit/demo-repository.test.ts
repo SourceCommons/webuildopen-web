@@ -267,7 +267,7 @@ describe("editing", () => {
 		await signInAs("emile");
 		const fields = await fieldsOf("lecteur-d-arbres");
 		await repository.editText("tree-reader", "fr", { ...fields, title: "Lecteur de familles" });
-		expect(await repository.findItem("fr", "lecteur-d-arbres")).toEqual({ movedTo: "lecteur-de-familles" });
+		expect(await repository.findItem("fr", "lecteur-d-arbres")).toEqual({ movedTo: "tree-reader" });
 		expect((await find("tree-reader", "en")).id).toBe("tree-reader");
 	});
 

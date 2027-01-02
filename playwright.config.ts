@@ -19,7 +19,7 @@ export default defineConfig({
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	webServer: {
 		command: `npm run dev -- --port ${port} --strictPort`,
-		url: `http://localhost:${port}/en`,
+		url: `http://localhost:${port}/about`,
 		reuseExistingServer: !process.env.CI,
 	},
 });

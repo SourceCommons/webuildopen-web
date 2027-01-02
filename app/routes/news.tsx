@@ -8,7 +8,7 @@ import { RevisionList } from "~/components/revisions";
 import { CsrfField, useTexts } from "~/components/shell";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, draftsPath, pagePath } from "~/lib/i18n/paths";
+import { draftsPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
 import { revisionViews } from "~/lib/views/revisions";
@@ -20,7 +20,7 @@ const SHOWN = 50;
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user } = getServices(context);
-	if (!user) throw redirect(pagePath(lang, "signIn", { next: pagePath(lang, "news") }));
+	if (!user) throw redirect(pagePath("signIn", { next: pagePath("news") }));
 	const [revisions, invites, inbox] = await Promise.all([
 		repository.news(SHOWN).then(rows => revisionViews(repository, lang, rows)), repository.invitations(), repository.draftInbox(),
 	]);
@@ -29,7 +29,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "nav.news"), description: t(lang, "news.intro"),
-			alternates: bothLangs((other) => pagePath(other, "news")), noindex: true,
+			path: pagePath("news"), noindex: true,
 		}),
 		invitations: invites.flatMap(invite => {
 			const item = pages.get(invite.page);
@@ -47,16 +47,16 @@ export async function action({ request, context }: Route.ActionArgs) {
 	});
 	if (!invitation.success || !services.user) throw data(null, { status: 400 });
 	const answer = await attempt(() => services.repository.answerTeam(invitation.data, form.get("answer") === "accept"));
-	return answer.error ? data({ error: answer.error }, { status: 400 }) : redirect(pagePath(requestLang(request), "news"), 303);
+	return answer.error ? data({ error: answer.error }, { status: 400 }) : redirect(pagePath("news"), 303);
 }
 
 export default function News({ loaderData, actionData }: Route.ComponentProps) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const { page, revisions, invitations } = loaderData;
 	return (
 		<>
 			<h1>{page.title}</h1>
-			{loaderData.inbox && <p><a className="button" href={draftsPath(lang)}>
+			{loaderData.inbox && <p><a className="button" href={draftsPath()}>
 				{t("drafts.title")} ({loaderData.inbox.count})
 			</a></p>}
 			<ErrorText error={actionData?.error} />

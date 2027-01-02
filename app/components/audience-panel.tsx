@@ -38,7 +38,7 @@ export function Audience() {
 				data-page={page} data-kind={kind} data-results={results}
 				data-resource={item && isResource(item.type) ? item.type : undefined}
 				data-member={Boolean(shell.user)} data-confirmed={shell.flash && confirmations[shell.flash]}>
-				<p>{t("audience.question")} <a href={pagePath(lang, "privacy")}>{t("nav.privacy")}</a></p>
+				<p>{t("audience.question")} <a href={pagePath("privacy")}>{t("nav.privacy")}</a></p>
 				<div>
 					<button type="button" value="no">{t("audience.decline")}</button>
 					<button type="button" value="yes">{t("audience.accept")}</button>

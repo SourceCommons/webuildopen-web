@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
-const path = "/en/transcribed-old-registers";
+const path = "en:/transcribed-old-registers";
 
 test("the most upvoted thread comes first, while its replies keep their publication order", async ({ page }) => {
 	await signIn(page, "en", "Ruth", path);
@@ -47,7 +47,7 @@ test("the most upvoted thread comes first, while its replies keep their publicat
 
 test("a guest returns to the right thread after signing in, even without scripts", async ({ browser }) => {
 	const page = await browser.newPage({ javaScriptEnabled: false });
-	await page.goto(path);
+	await visit(page, path);
 	await page.locator("#message-m1 .reply-link").click();
 	await page.locator("#reply-m1-text").fill("Here is a **source**.");
 	await page.getByRole("button", { name: "Post reply" }).click();
@@ -71,16 +71,16 @@ test("a guest returns to the right thread after signing in, even without scripts
 });
 
 test("an open request uses its red link colour for the vote on the list and page", async ({ page }) => {
-	await page.goto("/en/requests");
+	await visit(page, "en:/requests");
 	const vote = page.locator(".feedback .request-up").first();
 	const share = page.locator(".actions-row:has(.request-up) .share-icon").first();
 	await expect(share).toHaveCSS("background-color", "rgb(185, 70, 70)");
 	await expect(vote).toHaveCSS("background-color", "rgb(185, 70, 70)");
-	await page.goto(path);
+	await visit(page, path);
 	await expect(vote).toHaveCSS("background-color", "rgb(185, 70, 70)");
 	await expect(page.locator(".threads .request-up")).toHaveCount(0);
 	await expect(share).toHaveCSS("background-color", "rgb(185, 70, 70)");
-	await page.goto("/en/tree-reader");
+	await visit(page, "en:/tree-reader");
 	await expect(page.locator(".actions-row.full .share-icon")).toHaveCSS("background-color", "rgb(19, 62, 165)");
 });
 
@@ -93,9 +93,9 @@ test("News opens the exact reply or mention, once per message", async ({ page })
 	await page.locator("#reply-text").fill("Also, @ruth and @ruth.");
 	await page.locator("#reply").getByRole("button", { name: "Publish", exact: true }).click();
 	await expect(page.locator("#message-n2")).toBeVisible();
-	await page.goto("/en/sign-in");
+	await visit(page, "en:/sign-in");
 	await page.getByRole("button", { name: "Sign out" }).click();
-	await signIn(page, "en", "Ruth", "/en/news");
+	await signIn(page, "en", "Ruth", "/news");
 	const links = page.locator(".revisions a[href*='#message-n']");
 	await expect(links).toHaveCount(2);
 	await expect(links.first().locator("..")).toContainText("mentioned you");
@@ -103,7 +103,7 @@ test("News opens the exact reply or mention, once per message", async ({ page })
 	await links.last().click();
 	await expect(page).toHaveURL(/transcribed-old-registers#message-n1$/);
 	await expect(page.locator(".replies > li:target")).toContainText("Thank you");
-	await page.goto("/fr/nouveautes");
+	await visit(page, "fr:/news");
 	await page.locator(".revisions a[href$='#message-n2']").click();
 	await expect(page.locator(".threads > li:target")).toContainText("Also,");
 });

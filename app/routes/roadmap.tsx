@@ -2,7 +2,7 @@ import roadmap from "~/content/roadmap.json";
 import { useTexts } from "~/components/shell";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, CONTACT, pagePath } from "~/lib/i18n/paths";
+import { CONTACT, pagePath } from "~/lib/i18n/paths";
 import { pageInfo } from "~/lib/views/page";
 import type { Route } from "./+types/roadmap";
 
@@ -14,7 +14,7 @@ export function loader({ request }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "nav.roadmap"), description: t(lang, "roadmap.lead"),
-			alternates: bothLangs((other) => pagePath(other, "roadmap")),
+			path: pagePath("roadmap"),
 		}),
 		groups: STATES.map((state) => ({ state, steps: roadmap.filter((step) => step.state === state).map((step) => step[lang]) }))
 			.filter((group) => group.steps.length > 0),

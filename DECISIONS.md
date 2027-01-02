@@ -221,10 +221,15 @@ button, a menu, a search or a form works as it does everywhere else.
   of the reader. The form shows them all, and a project takes up to three. A narrower subject belongs to the
   topic that covers it, so the list grows only when a real group of pages has nowhere to go.
   The site ticks the topics that an imported repository mentions. Once a person chooses, keep their choices.
-- **The language menu sits at the right end of the footer.** Write “English” and “Français” in full.
+- **The language menu sits at the right end of the footer.** Write “English” and “Français” in full. The choice is kept for
+  the next visits, on every address.
 
 ## Translation and AI
 
+- **Each page has one address, in English, the same for everyone.** People read it in the language they chose, else in the
+  one of their browser, else in English. A link never changes the language of the person who opens it. `?lang=fr` only
+  counts for whoever declares no language, such as a search engine or a social network, and for what programs read. The
+  former addresses under `/fr` and `/en` still lead to their page.
 - **The text decides the language**, whatever the account. When a page or a message is published, the site recognises
   French and English. When in doubt, it takes the language of the page. An explicit choice comes first. Editing an existing
   version of a page keeps its language.
@@ -232,7 +237,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The site does not choose an assistant for people.** It gives them a message to copy into their own, and they read again
   before publishing.
 - **Every project, request and group build exists as text**, at the same address followed by `.md`. So does the
-  search, so that an assistant can check what exists before building: `/en/search.md?q=map`. An assistant that prefers
+  search, so that an assistant can check what exists before building: `/search.md?q=map`, with `&lang=fr` for French. An assistant that prefers
   Markdown gets it at the usual address of the page. Follow the site at `/feed.atom`.
 - **The share icon, left of the reactions, opens the links in place**, in lists and on pages. No script or button from
   another site is loaded. The owner and the maintainers of a page find the code of the badge there, under "Add a badge to your README".

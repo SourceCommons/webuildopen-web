@@ -1,7 +1,7 @@
 import { RevisionList } from "~/components/revisions";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, pagePath } from "~/lib/i18n/paths";
+import { pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
 import { revisionViews } from "~/lib/views/revisions";
@@ -15,7 +15,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "nav.changes"), description: t(lang, "changes.intro"),
-			alternates: bothLangs((other) => pagePath(other, "changes")), noindex: true,
+			path: pagePath("changes"), noindex: true,
 		}),
 		revisions: await revisionViews(repository, lang, await repository.recentChanges(SHOWN)),
 	};

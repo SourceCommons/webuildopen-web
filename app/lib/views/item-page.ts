@@ -8,7 +8,7 @@ import { allFields } from "../domain/search";
 import { stageOf } from "../domain/stages";
 import { isPeople, isUsable, reusable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
-import { type Alternates, bothLangs, itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
+import { itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
 import type { Repository } from "../repository/types";
 import type { Crumb } from "./page";
 import { itemRef, localize } from "./present";
@@ -23,14 +23,12 @@ type ItemTab = "history" | "edit" | "manage";
 export async function requireItem(
 	repository: Repository, lang: Lang, slug: string, tab?: ItemTab | "text", moved: 301 | 307 = 301,
 ): Promise<ItemCard> {
-	const found = await repository.findItem(lang, itemSlug(lang, slug));
+	// The address is in English. A French name still leads to the page.
+	const known = await repository.findItem("en", itemSlug(slug));
+	const found = known ?? await repository.findItem("fr", itemSlug(slug)).then((other) => other && "item" in other ? { movedTo: other.item.slugs.en } : other);
 	if (!found) throw data(null, { status: 404 });
-	if ("movedTo" in found) throw redirect(tab === "text" ? itemTextPath(lang, found.movedTo) : itemPath(lang, found.movedTo, tab), moved);
+	if ("movedTo" in found) throw redirect(tab === "text" ? itemTextPath(lang, found.movedTo) : itemPath(found.movedTo, tab), moved);
 	return found.item;
-}
-
-export function itemAlternates(item: Item, tab?: ItemTab): Alternates {
-	return bothLangs((lang) => itemPath(lang, item.slugs[lang], tab));
 }
 
 /** Messages of the discussion. Reviews have their own place. */
@@ -60,13 +58,13 @@ export function stageRights(item: ItemCard, user: Profile | null) {
 	};
 }
 
-export function itemTabs(lang: Lang, item: Item, messageCount: number, links: Link[], user: Profile | null): TabsData {
-	const slug = item.slugs[lang];
+export function itemTabs(item: Item, messageCount: number, links: Link[], user: Profile | null): TabsData {
+	const slug = item.slugs.en;
 	const editable = mayEdit(item, links, user);
 	return {
-		manage: management(item, links, user).allowed ? itemPath(lang, slug, "manage") : null,
-		page: itemPath(lang, slug), edit: editable ? itemPath(lang, slug, "edit") : null,
-		history: itemPath(lang, slug, "history"), messageCount: isPeople(item.type) && !messageCount ? null : messageCount,
+		manage: management(item, links, user).allowed ? itemPath(slug, "manage") : null,
+		page: itemPath(slug), edit: editable ? itemPath(slug, "edit") : null,
+		history: itemPath(slug, "history"), messageCount: isPeople(item.type) && !messageCount ? null : messageCount,
 	};
 }
 
@@ -83,7 +81,7 @@ export function itemCrumbs(lang: Lang, item: Item, tabLabel?: MessageKey): Crumb
 	const ref = itemRef(lang, item);
 	const own = { label: ref.title, lang: ref.titleLang };
 	return [
-		{ label: t(lang, `nav.${list}` as MessageKey), href: pagePath(lang, list) },
+		{ label: t(lang, `nav.${list}` as MessageKey), href: pagePath(list) },
 		...(tabLabel ? [{ ...own, href: ref.href }, { label: t(lang, tabLabel) }] : [own]),
 	];
 }
@@ -140,7 +138,7 @@ const QUOTED = 10;
 /** Only what the page itself shows: public names, chosen image and agreed domains, never account details. */
 export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, maintainers = [], reviews = [], messages = [] }: ItemData) {
 	const { fields, lang: textLang } = localize(lang, item.text);
-	const url = origin + itemPath(lang, item.slugs[lang]);
+	const url = origin + itemPath(item.slugs.en);
 	const signature = ({ name, href, organization, domain }: Signature) => ({
 		"@type": organization ? "Organization" : "Person", name, url: href ? origin + href : undefined,
 		...(domain && { affiliation: { "@type": "Organization", name: domain, url: `https://${domain}` } }),

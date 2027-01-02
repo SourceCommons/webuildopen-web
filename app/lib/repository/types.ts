@@ -121,6 +121,7 @@ export interface Repository {
 	visit(item: string): Promise<number>;
 	react(item: string, choice: Reaction | null): Promise<void>;
 	/** Finds an item from its address, or says where it moved. */
+	/** From its name in one language. A page that moved answers with its English address. */
 	findItem(lang: Lang, slug: string): Promise<FoundItem | null>;
 	getItems(ids: string[]): Promise<Map<string, ItemCard>>;
 	/** What most projects need or use first, then the newest. */

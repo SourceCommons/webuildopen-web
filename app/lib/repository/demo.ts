@@ -461,7 +461,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const moved = former
 				? graph.items.get(former)
 				: items.find((item) => item.slugs[otherLang(lang)] === slug);
-			return moved ? { movedTo: moved.slugs[lang] } : null;
+			return moved ? { movedTo: moved.slugs.en } : null;
 		},
 
 		async getItems(ids) {

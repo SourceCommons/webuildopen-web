@@ -17,7 +17,7 @@ import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts
 import { attempt, checkRate, readForm, typedValues, type FormErrors } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { languageName, t } from "~/lib/i18n/messages";
-import { bothLangs, draftsPath, itemPath } from "~/lib/i18n/paths";
+import { draftsPath, itemPath } from "~/lib/i18n/paths";
 import { getServices, type Services } from "~/lib/services.server";
 import { findLookAlikes } from "~/lib/views/addition";
 import { lookupNames } from "~/lib/views/item-page";
@@ -56,7 +56,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "drafts.title"), description: t(lang, "drafts.private"), noindex: true,
-			alternates: bothLangs(other => draftsPath(other, draft?.id, edit)),
+			path: draftsPath(draft?.id, edit),
 		}),
 		inbox, rows, refusals, draft, edit, limits, live: config.mode === "supabase",
 		names: namesIn(texts).flatMap(name => {
@@ -73,7 +73,6 @@ export async function action({ request, context }: Route.ActionArgs) {
 	const services = getServices(context);
 	const { repository, session, limits } = services;
 	const { inbox, draft, edit } = await access(services, request);
-	const lang = requestLang(request);
 	const form = await readForm(request, services);
 	form.delete("spaces");
 	joinTags(form);
@@ -88,7 +87,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		}
 		if (intent === "revoke") {
 			await repository.setDraftKey(null);
-			return redirect(draftsPath(lang), 303);
+			return redirect(draftsPath(), 303);
 		}
 	}
 	if (!draft) throw data(null, { status: 400 });
@@ -99,12 +98,12 @@ export async function action({ request, context }: Route.ActionArgs) {
 		if (!reason || reason.length > 1000) return fail({ reason: { key: "error.draft.reason" } });
 		const result = await attempt(() => repository.rejectDraft(id, revision, reason));
 		if (result.error) return fail({ form: result.error });
-		return redirect(draftsPath(lang) + "#refusals", 303);
+		return redirect(draftsPath() + "#refusals", 303);
 	}
 	if (!edit && intent === "remove-image" && draft.image_source) {
 		const result = await attempt(() => repository.removeDraftImage(id, revision));
 		if (result.error) return fail({ form: result.error });
-		return redirect(draftsPath(lang, id), 303);
+		return redirect(draftsPath(id), 303);
 	}
 	if (!content) throw data(null, { status: 400 });
 	if (edit && intent === "save") {
@@ -113,7 +112,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		parsed.value.tagDetails = tagDetails(parsed.value.tags ?? []);
 		const saved = await attempt(() => repository.saveDraft(id, revision, parsed.value));
 		if (saved.error) return fail({ form: saved.error });
-		return redirect(draftsPath(lang, id), 303);
+		return redirect(draftsPath(id), 303);
 	}
 	if (!edit && intent === "approve") {
 		let selection: string[] | undefined;
@@ -128,7 +127,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		});
 		if (result.error) return fail({ form: result.error });
 		session.setFlash("published");
-		return redirect(itemPath(lang, result.value.slugs[lang]), 303);
+		return redirect(itemPath(result.value.slugs.en), 303);
 	}
 	throw data(null, { status: 400 });
 }
@@ -207,7 +206,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 		<h2>{t("drafts.pending")} <span className="meta">({rows.length})</span></h2>
 		{rows.length ? <ul className="relations draft-list">{rows.map(row => <li key={row.id}>
 			<div className="draft-name">
-				<a href={draftsPath(lang, row.id)} className={row.isMissing ? "missing" : undefined} lang={row.lang}>{row.title}</a>
+				<a href={draftsPath(row.id)} className={row.isMissing ? "missing" : undefined} lang={row.lang}>{row.title}</a>
 				<Tags type={row.type} missing={row.isMissing} />
 			</div>
 			<time className="meta" dateTime={row.created}>{date(row.created)}</time>
@@ -251,13 +250,13 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 		<div className="draft-banner">
 			<strong>{t("drafts.banner")}</strong>
 			<span>{t("drafts.private")}</span>
-			<a href={draftsPath(lang)}><span aria-hidden="true">← </span>{page.title}</a>
+			<a href={draftsPath()}><span aria-hidden="true">← </span>{page.title}</a>
 		</div>
 		<ErrorText error={actionData?.errors.form} />
-		{stale ? <a href={draftsPath(lang, id)}>{t("tabs.page")}</a> : item ? <>
-			<ItemHeading item={{ id, title: item.title, titleLang: item.lang, type: item.type, missing: item.isMissing, href: draftsPath(lang, id) }} />
+		{stale ? <a href={draftsPath(id)}>{t("tabs.page")}</a> : item ? <>
+			<ItemHeading item={{ id, title: item.title, titleLang: item.lang, type: item.type, missing: item.isMissing, href: draftsPath(id) }} />
 			{edit ? <>
-				<a className="draft-back" href={draftsPath(lang, id)}>{t("drafts.back")}</a>
+				<a className="draft-back" href={draftsPath(id)}>{t("drafts.back")}</a>
 				{note}
 				<Editor item={item} revision={revision} limits={limits} actionData={actionData} />
 			</> : <>
@@ -302,7 +301,7 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 				<input type="hidden" name="revision" value={revision} />
 				{!item.isMissing && <TagField error={actionData?.errors.tags}
 					value={actionData?.values?.tags ?? (item.tags ?? topicsIn(item.title, item.summary)).join()} />}
-				<a className="button" href={draftsPath(lang, id, true)}>{t("tabs.edit")}</a>
+				<a className="button" href={draftsPath(id, true)}>{t("tabs.edit")}</a>
 				<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
 			</form>}
 			<details className="draft-disclosure draft-reject" open={!!actionData?.errors.reason || !item || undefined}>

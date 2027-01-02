@@ -23,7 +23,7 @@ import { itemPath, pagePath } from "~/lib/i18n/paths";
 import { resizeImage, resizePhoto, selectedImage } from "~/lib/photos/resize";
 import { getServices } from "~/lib/services.server";
 import { checkNames } from "~/lib/views/addition";
-import { discussionCount, itemAlternates, itemCrumbs, itemTabs, requireItem } from "~/lib/views/item-page";
+import { discussionCount, itemCrumbs, itemTabs, requireItem } from "~/lib/views/item-page";
 import { removableLinks } from "~/lib/views/links-view";
 import { pageInfo } from "~/lib/views/page";
 import { fieldKey, itemRef, localize } from "~/lib/views/present";
@@ -34,8 +34,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { auth, repository, session, user, limits, images, config } = getServices(context);
 	const item = await requireItem(repository, lang, params.slug, "edit");
-	const here = itemPath(lang, item.slugs[lang], "edit");
-	if (!user) throw redirect(pagePath(lang, "signIn", { next: here }));
+	const here = itemPath(item.slugs.en, "edit");
+	if (!user) throw redirect(pagePath("signIn", { next: here }));
 	const isMe = item.id === user.itemId;
 	const canIllustrate = Boolean(images && repository.images && acceptsImage(item));
 	const [messageCount, maintained, links, taken, imageVersion, accounts] = await Promise.all([
@@ -46,7 +46,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	]);
 	if (!mayEdit(item, links, user)) {
 		session.setFlash("not_yours");
-		throw redirect(`${itemPath(lang, item.slugs[lang])}#discussion`);
+		throw redirect(`${itemPath(item.slugs.en)}#discussion`);
 	}
 	const isOpen = !isPeople(item.type) && !item.managed;
 	const { fields, state, from, lang: textLang } = localize(lang, item.text);
@@ -63,10 +63,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		mine: isMe || item.isMissing || item.type === "build" ? [] : removableLinks(lang, item, links,
 			await repository.getItems(links.flatMap((link) => [link.from, link.to])), user, maintained),
 		page: pageInfo(lang, {
-			title, description: title, alternates: itemAlternates(item, "edit"),
+			title, description: title, path: itemPath(item.slugs.en, "edit"),
 			crumbs: itemCrumbs(lang, item, "tabs.edit"), noindex: true,
 		}),
-		tabs: itemTabs(lang, item, messageCount, links, user),
+		tabs: itemTabs(item, messageCount, links, user),
 		fields, state, from, textLang, canIllustrate,
 		image: imageVersion ? { id: item.id, version: imageVersion, title: fields.title } : null,
 		// One's own page is a form of its own, with a picture.
@@ -75,7 +75,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 					contacts: (accounts ?? []).flatMap(({ provider, handle }) =>
 						handle ? [`https://${provider === "github" ? "github.com" : "x.com"}/${handle}`] : []),
 					id: user.id, current: picturePath(user), start: user.drawing ?? user.ownDrawing, taken,
-					account: config.mode === "supabase" ? pagePath(lang, "signIn", { next: here }) : null,
+					account: config.mode === "supabase" ? pagePath("signIn", { next: here }) : null,
 					hasPhoto: user.hasPhoto, photoVersion: user.photoVersion, canSend: images !== null,
 					values: {
 						name: fields.title, summary: fields.summary, body: fields.body, url: item.url ?? "",
@@ -101,8 +101,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const { repository, limits, session, user, images } = services;
 	const form = await readIllustratedForm(request, services);
 	const item = await requireItem(repository, lang, params.slug, "edit", 307);
-	const here = itemPath(lang, item.slugs[lang], "edit");
-	if (!user) throw redirect(pagePath(lang, "signIn", { next: here }), 303);
+	const here = itemPath(item.slugs.en, "edit");
+	if (!user) throw redirect(pagePath("signIn", { next: here }), 303);
 	const image = selectedImage(form);
 	const saved: Record<string, string> = {};
 	const refuse = (errors: FormErrors) =>
@@ -152,7 +152,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		if (result.error?.key === "error.name.given") return refuse({ name: result.error });
 		if (result.error) return refuse({ [result.error.key === "error.drawing.taken" ? "picture" : "form"]: result.error });
 		session.setFlash("edited");
-		return redirect(itemPath(lang, result.value.slugs[lang]), 303);
+		return redirect(itemPath(result.value.slugs.en), 303);
 	}
 
 	joinTags(form);
@@ -219,7 +219,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			page = (await change.save()) ?? page;
 			Object.assign(saved, change.shown);
 		}
-		return page.slugs[lang];
+		return page.slugs.en;
 	});
 	if (result.error && Object.keys(saved).length > 0) {
 		// What was saved counts as shown: the form comes back with the same words.
@@ -228,7 +228,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	}
 	if (result.error) return refuse({ form: result.error });
 	session.setFlash("edited");
-	return redirect(itemPath(lang, result.value), 303);
+	return redirect(itemPath(result.value), 303);
 }
 
 export default function Edit({ loaderData, actionData }: Route.ComponentProps) {

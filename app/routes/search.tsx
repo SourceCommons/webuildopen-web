@@ -4,7 +4,7 @@ import { tagRefs } from "~/lib/domain/tags";
 import { LIMITS } from "~/lib/domain/limits";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, pagePath } from "~/lib/i18n/paths";
+import { pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { findItems } from "~/lib/views/find";
 import { peoplePictures } from "~/lib/views/pictures";
@@ -25,7 +25,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		page: pageInfo(lang, {
 			title: query ? t(lang, "search.title", { query }) : t(lang, "search.button"),
 			description: t(lang, "search.empty"),
-			alternates: bothLangs((other) => pagePath(other, "search", query ? { q: query } : undefined)),
+			path: pagePath("search", query ? { q: query } : undefined),
 			noindex: true,
 		}),
 		query,
@@ -36,12 +36,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function Search({ loaderData }: Route.ComponentProps) {
-	const { lang, t, plural } = useTexts();
+	const { t, plural } = useTexts();
 	const { page, query, address, close, tags, entries, pictures } = loaderData;
 	return (
 		<>
 			<h1>{page.title}</h1>
-			{!query && <p><a href={pagePath(lang, "projects")}>{t("search.browse")}</a></p>}
+			{!query && <p><a href={pagePath("projects")}>{t("search.browse")}</a></p>}
 			{tags.length > 0 && <section>
 				<h2>{t(tags.length === 1 ? "facts.topic" : "facts.topics")}</h2>
 				<TopicLabels topics={tags} />
@@ -60,21 +60,21 @@ export default function Search({ loaderData }: Route.ComponentProps) {
 					</p>
 					<p className="row">
 						{address ? (
-							<a className="button primary" href={pagePath(lang, "add", { address })}>
+							<a className="button primary" href={pagePath("add", { address })}>
 								{t("search.add_address")}
 							</a>
 						) : (
 							<>
-								<a className="button primary" href={pagePath(lang, "add", { kind: "missing", title: query })}>
+								<a className="button primary" href={pagePath("add", { kind: "missing", title: query })}>
 									{t("search.create")}
 								</a>
-								<a className="button" href={pagePath(lang, "add", { kind: "project", title: query })}>
+								<a className="button" href={pagePath("add", { kind: "project", title: query })}>
 									{t("add.link.project")}
 								</a>
 							</>
 						)}
 					</p>
-					<p><a href={pagePath(lang, "projects")}>{t("search.browse")}</a></p>
+					<p><a href={pagePath("projects")}>{t("search.browse")}</a></p>
 				</>
 			)}
 		</>

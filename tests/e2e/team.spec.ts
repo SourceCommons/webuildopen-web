@@ -1,8 +1,8 @@
 import { test, expect } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 test("managing a team privately and transferring a page", async ({page}) => {
-	await signIn(page, "fr", "Émile", "/fr/racines");
+	await signIn(page, "fr", "Émile", "/racines");
 	await expect(page.locator(".facts .verified")).toBeVisible();
 	await page.locator(".tabs").getByText("Gérer").click();
 	const editor = page.locator("#team");
@@ -11,11 +11,11 @@ test("managing a team privately and transferring a page", async ({page}) => {
 	await editor.getByRole("button", { name: "Inviter", exact: true }).click();
 	await expect(editor).toContainText("Invitation en attente");
 	expect(await page.content()).not.toContain("ruth@example.org");
-	await page.goto("/fr/connexion");
+	await visit(page, "fr:/sign-in");
 	await page.getByRole("button", { name: "Se déconnecter" }).click();
-	await signIn(page, "en", "Ruth", "/en/news");
+	await signIn(page, "en", "Ruth", "/news");
 	await page.getByRole("button", { name: "Accept", exact: true }).click();
-	await page.goto("/fr/racines");
+	await visit(page, "fr:/racines");
 	await expect(page.locator(".facts")).not.toContainText("Ruth");
 	await page.locator(".tabs").getByText("Gérer").click();
 	await editor.getByText("Transférer la propriété", { exact: true }).click();
@@ -55,7 +55,7 @@ test("managing a team privately and transferring a page", async ({page}) => {
 });
 
 test("the X username links to the designated owner before access is accepted", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/racines");
+	await signIn(page, "fr", "Émile", "/racines");
 	await page.locator(".tabs").getByText("Gérer").click();
 	const editor = page.locator("#team");
 	await editor.getByTitle("X", { exact: true }).click();
@@ -68,41 +68,41 @@ test("the X username links to the designated owner before access is accepted", a
 	await expect(owner.locator(".network-icon")).toHaveAttribute("src", "/providers/x.svg");
 	await expect(owner.locator("a")).toHaveAttribute("href", "https://x.com/ruth");
 	await expect(owner.locator(".verified")).toHaveCount(0);
-	expect(await (await page.request.get("/fr/racines.md")).text()).toContain("[@ruth](https://x.com/ruth)");
-	await page.goto("/fr/connexion");
+	expect(await (await page.request.get("/racines.md?lang=fr")).text()).toContain("[@ruth](https://x.com/ruth)");
+	await visit(page, "fr:/sign-in");
 	await page.getByRole("button", { name: "Se déconnecter" }).click();
-	await signIn(page, "en", "Ruth", "/en/racines");
+	await signIn(page, "en", "Ruth", "/racines");
 	await expect(owner.locator("td")).toHaveText("@ruth");
 	await expect(page.locator(".tabs").getByText("Manage")).toHaveCount(0);
-	await page.goto("/en/news");
+	await visit(page, "en:/news");
 	await page.getByRole("button", { name: "Accept", exact: true }).click();
-	await page.goto("/en/racines");
+	await visit(page, "en:/racines");
 	await expect(owner.locator("a")).toContainText("Ruth");
-	await expect(owner.locator("a")).toHaveAttribute("href", /^\/en\//);
+	await expect(owner.locator("a")).toHaveAttribute("href", "/ruth");
 	await expect(owner.locator(".verified")).toBeVisible();
 	await expect(page.locator(".tabs").getByText("Manage")).toBeVisible();
 });
 
 test("editing starts with the name and ends with a link to management", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/racines/modifier");
+	await signIn(page, "fr", "Émile", "/racines/edit");
 	await expect(page.getByRole("heading", { level: 1 })).toHaveAccessibleName("Modifier Racines");
 	await expect(page.locator("h1")).toHaveClass("visually-hidden");
 	await expect(page.locator("#title")).toHaveValue("Racines");
 	await expect(page.locator("#title")).toBeEditable();
 	await expect(page.locator("#team, .delete-page")).toHaveCount(0);
 	await page.locator(".manage-link a").click();
-	await expect(page).toHaveURL(/racines\/gerer$/);
+	await expect(page).toHaveURL(/racines\/manage$/);
 	await expect(page.locator("#team")).toHaveAttribute("open", "");
 	await expect(page.locator(".delete-page")).not.toHaveAttribute("open", "");
 	await page.locator(".tabs").getByText("Historique").click();
 	await expect(page.locator(".tabs")).toContainText("Gérer");
 	await page.context().clearCookies();
-	await signIn(page, "fr", "Ruth", "/fr/racines");
-	await page.goto("/fr/racines/gerer");
+	await signIn(page, "fr", "Ruth", "/racines");
+	await visit(page, "fr:/racines/manage");
 	await expect(page).toHaveURL(/racines$/);
 	await expect(page.locator(".tabs")).not.toContainText("Gérer");
 	const csrf = await page.locator("input[name=csrf]").first().inputValue();
-	const denied = await page.request.post("/fr/racines/gerer", {
+	const denied = await page.request.post("/racines/manage", {
 		headers: { Origin: new URL(page.url()).origin },
 		form: { csrf, intent: "delete", sure: "yes" },
 	});
@@ -110,7 +110,7 @@ test("editing starts with the name and ends with a link to management", async ({
 });
 
 test("inviting someone to a group build by name, in front of its drawing", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/carte-commune-des-paroisses");
+	await signIn(page, "fr", "Émile", "/shared-map-of-parishes");
 	const drawing = await page.locator(".backdrop img").getAttribute("src");
 	const image = await page.request.get(drawing ?? "");
 	expect(image.headers()["content-type"]).toContain("image/svg+xml");
@@ -119,21 +119,21 @@ test("inviting someone to a group build by name, in front of its drawing", async
 	await page.locator("#team-id").fill("nobody-here");
 	await page.locator("#invite").getByRole("button", { name: "Inviter", exact: true }).click();
 	await expect(page.locator(".error")).toContainText("aucun compte ne porte ce nom");
-	await page.goto("/fr/carte-commune-des-paroisses");
+	await visit(page, "fr:/shared-map-of-parishes");
 	await page.locator("#invite > summary").click();
 	await page.locator("#team-id").pressSequentially("@ru");
 	await page.locator("#invite [role=option]").filter({ hasText: "Ruth" }).click();
 	await expect(page.locator("#team-id")).toHaveValue("@ruth");
 	await page.locator("#invite").getByRole("button", { name: "Inviter", exact: true }).click();
 	await expect(page.locator(".team-member").filter({ hasText: "@Ruth" })).toContainText("En attente");
-	await page.goto("/fr/connexion");
+	await visit(page, "fr:/sign-in");
 	await page.getByRole("button", { name: "Se déconnecter" }).click();
-	await page.goto("/fr/carte-commune-des-paroisses");
+	await visit(page, "fr:/shared-map-of-parishes");
 	await expect(page.locator(".facts")).not.toContainText("Ruth");
 	await expect(page.locator(".build-team")).toHaveCount(0);
-	await signIn(page, "en", "Ruth", "/en/news");
+	await signIn(page, "en", "Ruth", "/news");
 	await page.getByRole("button", { name: "Accept", exact: true }).click();
-	await page.goto("/en/shared-map-of-parishes");
+	await visit(page, "en:/shared-map-of-parishes");
 	await expect(page.locator(".facts")).toContainText("Ruth");
 	await page.setViewportSize({ width: 360, height: 740 });
 	expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);

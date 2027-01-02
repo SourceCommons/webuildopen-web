@@ -23,7 +23,7 @@ const byId = new Map(TOPICS.flatMap(topic => [topic.id, ...topic.covers].map(id 
 export const topicName = (lang: Lang, topic: Topic) => lang === "fr" ? topic.fr : topic.name;
 
 /** The address keeps the English name, in both languages. */
-export const tagPath = (lang: Lang, topic: Topic) => `/${lang}/tags/${slugify(topic.name)}`;
+export const tagPath = (topic: Topic) => `/tags/${slugify(topic.name)}`;
 
 /** A topic that was renamed or merged keeps its former name in `terms`. Older addresses ended with an identifier. */
 export function topicAt(segment: string): Topic | undefined {
@@ -52,7 +52,7 @@ export const tagDetails = (ids: string[]) => ids.flatMap(id => {
 export function tagRefs(lang: Lang, ids: string[] = []) {
 	return shownTags(ids).flatMap(id => {
 		const topic = byId.get(id);
-		return topic ? [{ id, name: topicName(lang, topic), href: tagPath(lang, topic) }] : [];
+		return topic ? [{ id, name: topicName(lang, topic), href: tagPath(topic) }] : [];
 	});
 }
 

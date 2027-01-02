@@ -23,10 +23,10 @@ export function LinkForm({
 	linking: { query: string; proposals: LinkProposal[]; mine: { id: string; sentence: string }[] };
 	error?: FormError;
 }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const { query, proposals, mine } = linking;
 	return (
-		<div className="linking" data-here={here.id} data-endpoint={`/${lang}/actions/relations`} data-editing={editing || undefined}
+		<div className="linking" data-here={here.id} data-endpoint={`/actions/relations`} data-editing={editing || undefined}
 			data-none={t("link.none")} data-impossible={t("link.impossible")} data-retry={t("link.retry")} data-failed={t("link.failed")}
 			data-linked={t("flash.linked")} data-unlinked={t("flash.unlinked")}>
 			<form action={`${here.href}#links`} className="stack" target={editing ? "_blank" : undefined}>
@@ -53,7 +53,7 @@ export function LinkForm({
 			{query && proposals.length === 0 && (
 				<p className="proposal">
 					{t("link.none")}{" "}
-					<a href={pagePath(lang, "add", { kind: "missing", title: query })}>{t("link.create")}</a>
+					<a href={pagePath("add", { kind: "missing", title: query })}>{t("link.create")}</a>
 				</p>
 			)}
 			{proposals.map(({ ref, choices }) => (

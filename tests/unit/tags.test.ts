@@ -7,7 +7,7 @@ it("keeps a short list in small letters, where each subject has one place", () =
 	for (const { name, fr } of TOPICS) expect([name, fr]).toEqual([name.toLowerCase(), fr.toLowerCase()]);
 	const ids = TOPICS.flatMap(({ id, covers }) => [id, ...covers]);
 	expect(new Set(ids).size).toBe(ids.length);
-	expect(new Set(TOPICS.map(topic => tagPath("en", topic))).size).toBe(TOPICS.length);
+	expect(new Set(TOPICS.map(topic => tagPath(topic))).size).toBe(TOPICS.length);
 });
 
 it("shows the topic that covers what older pages carry", () => {

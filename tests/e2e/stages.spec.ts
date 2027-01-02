@@ -1,9 +1,9 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 test("a request goes live, is closed, then opens again", async ({ page }) => {
-	const history = "/fr/anciens-noms-de-lieux-dates/historique";
+	const history = "/dated-old-place-names/history";
 	await signIn(page, "fr", "Émile", history);
 	const steps = page.locator(".journey > li");
 	const now = page.locator(".journey > [aria-current=step]");
@@ -13,7 +13,7 @@ test("a request goes live, is closed, then opens again", async ({ page }) => {
 	await page.locator("summary", { hasText: "Mettre en service" }).click();
 	await page.getByLabel("Adresse du résultat").fill("https://example.org/lieux");
 	await page.getByRole("button", { name: "Mettre en service" }).click();
-	await page.goto("/fr/demandes?state=live");
+	await visit(page, "fr:/requests?state=live");
 	await expect(page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true })).toBeVisible();
 
 	await page.goto(history);
@@ -29,9 +29,9 @@ test("a request goes live, is closed, then opens again", async ({ page }) => {
 	expect((await new AxeBuilder({ page }).analyze()).violations.map(({ id }) => id)).toEqual([]);
 
 	// It leaves the lists and keeps its address.
-	await page.goto("/fr/projets");
+	await visit(page, "fr:/projects");
 	await expect(page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true })).toHaveCount(0);
-	await page.goto("/fr/demandes?state=closed");
+	await visit(page, "fr:/requests?state=closed");
 	await page.getByRole("link", { name: "Anciens noms de lieux datés", exact: true }).click();
 	await expect(page.locator(".kind")).toHaveText("Projet · transféré");
 	await page.locator(".tabs").getByText("Historique").click();
@@ -40,7 +40,7 @@ test("a request goes live, is closed, then opens again", async ({ page }) => {
 });
 
 test("a group build gathers requests, and each section has its goal, its tasks and its solutions", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/registres-anciens-transcrits");
+	await signIn(page, "fr", "Ruth", "/transcribed-old-registers");
 	await page.getByRole("link", { name: "Ouvrir un chantier" }).click();
 	await expect(page.getByLabel("Registres anciens transcrits")).toBeChecked();
 	await page.fill("#title", "Lire tous les registres");
@@ -80,7 +80,7 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await sections.first().getByRole("button", { name: "Proposer cette solution" }).click();
 	await expect(first.locator(".solutions")).toContainText("Lecteur d’actes");
 	await expect(page.locator(".item-text > .offered")).toContainText("Lecteur d’actes");
-	await page.goto("/fr/lecteur-d-actes");
+	await visit(page, "fr:/record-reader");
 	await expect(page.locator(".facts")).toContainText("Lire tous les registres");
 
 	// A new request comes back to the group build.
@@ -100,34 +100,34 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await expect(sections).toHaveCount(1);
 
 	// The request can join again from its own page.
-	await page.goto("/fr/liste-des-abreviations");
+	await visit(page, "fr:/liste-des-abreviations");
 	await page.getByText("Ajouter à un chantier").click();
 	await page.locator(".request-support").getByRole("button", { name: "Ajouter", exact: true }).click();
 	await expect(page.locator(".part-of")).toContainText("Lire tous les registres");
 
-	await page.goto(build + "/historique");
+	await page.goto(build + "/history");
 	await page.locator("summary", { hasText: "Clore" }).click();
 	await page.getByLabel("résolu", { exact: true }).check();
 	await page.getByRole("button", { name: "Clore", exact: true }).click();
 	await expect(page.locator(".journey > [aria-current=step] h2")).toContainText("résolu");
-	await page.goto("/fr/chantiers?state=closed");
+	await visit(page, "fr:/group-builds?state=closed");
 	await expect(page.getByRole("link", { name: "Lire tous les registres", exact: true })).toBeVisible();
 });
 
 test("only the people concerned see what they can do", async ({ page }) => {
-	await page.goto("/en/shared-map-of-parishes/history");
+	await visit(page, "en:/shared-map-of-parishes/history");
 	await expect(page.locator(".journey > li")).toHaveCount(2);
 	await expect(page.locator(".journey form")).toHaveCount(0);
-	await signIn(page, "en", "Ruth", "/en/shared-map-of-parishes/history");
+	await signIn(page, "en", "Ruth", "/shared-map-of-parishes/history");
 	await expect(page.locator(".journey form")).toHaveCount(0);
 	const csrf = await page.locator("input[name=csrf]").first().inputValue();
 	const post = (path: string, form: Record<string, string>) => page.request.post(path, {
 		headers: { Origin: new URL(page.url()).origin }, form: { csrf, ...form },
 	});
-	const denied = await post("/en/shared-map-of-parishes/history", { intent: "close", outcome: "stopped" });
+	const denied = await post("/shared-map-of-parishes/history", { intent: "close", outcome: "stopped" });
 	expect(denied.status()).toBe(400);
 	expect(await denied.text()).toContain("only the team of this page");
-	await page.goto("/en/shared-map-of-parishes");
+	await visit(page, "en:/shared-map-of-parishes");
 	await expect(page.locator(".build-sections").getByText("Mark as solved")).toHaveCount(0);
 	const refused: Record<string, string>[] = [
 		{ intent: "finish", target: "relief-tile-join" },
@@ -135,11 +135,11 @@ test("only the people concerned see what they can do", async ({ page }) => {
 		{ intent: "add_task", target: "relief-tile-join", label: "Changed" },
 		{ intent: "add_section", request: "transcribed-registers" },
 	];
-	for (const form of refused) expect((await post("/en/shared-map-of-parishes", form)).status(), form.intent).toBe(400);
+	for (const form of refused) expect((await post("/shared-map-of-parishes", form)).status(), form.intent).toBe(400);
 });
 
 test("a task keeps its own discussion after completion", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/registres-anciens-transcrits");
+	await signIn(page, "fr", "Ruth", "/transcribed-old-registers");
 	const tasks = page.locator(".tasks a");
 	const first = tasks.first();
 	const title = await first.innerText();
@@ -150,7 +150,7 @@ test("a task keeps its own discussion after completion", async ({ page }) => {
 	await page.fill("#reply-text", "Discussion de cette tâche");
 	await page.locator("#reply > button").first().click();
 	await expect(page.locator(".threads")).toContainText("Discussion de cette tâche");
-	await page.goto("/fr/registres-anciens-transcrits");
+	await visit(page, "fr:/transcribed-old-registers");
 	await expect(page.locator(".threads")).not.toContainText("Discussion de cette tâche");
 	await page.locator(".tasks button").first().click();
 	await expect(first).toHaveAttribute("href", url!);
@@ -161,7 +161,7 @@ test("a task keeps its own discussion after completion", async ({ page }) => {
 });
 
 test("communities are retired", async ({ request }) => {
-	for (const path of ["/fr/communautes", "/en/communities", "/cartes", "/maps.atom", "/cartes.md"]) {
+	for (const path of ["/communities", "/cartes", "/maps.atom", "/cartes.md"]) {
 		expect((await request.get(path)).status()).toBe(404);
 	}
 });

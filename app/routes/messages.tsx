@@ -8,7 +8,7 @@ import { picturePath } from "~/lib/domain/drawings";
 import { attempt, checkRate, type FormErrors, paragraphs, parseForm, readForm, typedValues, languageChoice, textLanguage } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, messagesPath, pagePath } from "~/lib/i18n/paths";
+import { messagesPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
 import { localize } from "~/lib/views/present";
@@ -27,7 +27,7 @@ async function participants({ request, context }: Route.LoaderArgs | Route.Actio
 	if (viewer && viewer !== user?.id) throw data(null, { status: 403 });
 	const params = new URL(request.url).searchParams;
 	const id = params.get("with");
-	if (!user) throw redirect(pagePath(lang, "signIn", { next: messagesPath(lang, id ?? undefined) }), 303);
+	if (!user) throw redirect(pagePath("signIn", { next: messagesPath(id ?? undefined) }), 303);
 	const partner = id ? (await repository.profiles([id])).get(id) : null;
 	if (id && (!partner?.itemId || id === user.id)) throw data(null, { status: 404 });
 	const offset = Number(params.get("offset"));
@@ -37,10 +37,10 @@ async function participants({ request, context }: Route.LoaderArgs | Route.Actio
 export async function loader(args: Route.LoaderArgs) {
 	const { lang, user, partner, repository, services, offset } = await participants(args);
 	const title = t(lang, "messages.title");
-	const inbox = messagesPath(lang);
+	const inbox = messagesPath();
 	const page = pageInfo(lang, {
 		title, description: t(lang, "messages.hint"), noindex: true,
-		alternates: bothLangs((other) => messagesPath(other, partner?.id, offset)),
+		path: messagesPath(partner?.id, offset),
 		crumbs: partner ? [{ label: title, href: inbox }, { label: partner.name }] : undefined,
 	});
 	if (!partner) {
@@ -49,7 +49,7 @@ export async function loader(args: Route.LoaderArgs) {
 		const people = await repository.getItems([...profiles.values()].flatMap(p => p.itemId ?? []));
 		const conversations = threads.flatMap(({ partner: id, at }) => {
 			const person = profiles.get(id);
-			return person?.itemId ? [{ verified: !!people.get(person.itemId)?.verified, at, unread: counts[id] ?? 0, href: messagesPath(lang, id), name: person.name, picture: picturePath(person) }] : [];
+			return person?.itemId ? [{ verified: !!people.get(person.itemId)?.verified, at, unread: counts[id] ?? 0, href: messagesPath(id), name: person.name, picture: picturePath(person) }] : [];
 		});
 		return { page, conversations, thread: null, unreadTotal: total(counts) };
 	}
@@ -78,8 +78,8 @@ export async function loader(args: Route.LoaderArgs) {
 	return {
 		page, conversations: [], unreadTotal: total(await repository.unreadBySender()), thread: {
 			verified: !!people.get(partner.itemId ?? "")?.verified, name: partner.name, picture: picturePath(partner), messages, limit: services.limits.message,
-			older: rows.length > PER_PAGE ? messagesPath(lang, partner.id, offset + PER_PAGE) : null,
-			newer: offset ? messagesPath(lang, partner.id, Math.max(0, offset - PER_PAGE)) : null,
+			older: rows.length > PER_PAGE ? messagesPath(partner.id, offset + PER_PAGE) : null,
+			newer: offset ? messagesPath(partner.id, Math.max(0, offset - PER_PAGE)) : null,
 		},
 	};
 }
@@ -112,8 +112,8 @@ export async function action(args: Route.ActionArgs) {
 	services.notify?.(partner.id);
 	services.notify?.(user.id);
 	return redirect(intent === "revise"
-		? `${messagesPath(lang, partner.id, offset)}#message-${encodeURIComponent(id)}`
-		: `${messagesPath(lang, partner.id)}#reply`, 303);
+		? `${messagesPath(partner.id, offset)}#message-${encodeURIComponent(id)}`
+		: `${messagesPath(partner.id)}#reply`, 303);
 }
 
 export default function Messages({ loaderData, actionData }: Route.ComponentProps) {

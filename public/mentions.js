@@ -1,6 +1,6 @@
 (() => {
 	const labels = JSON.parse(document.currentScript.dataset.labels);
-	const endpoint = "/" + document.documentElement.lang + "/actions/mentions?q=";
+	const endpoint = "/actions/mentions?q=";
 	const doc = document;
 	const create = (tag, text) => {
 		const node = doc.createElement(tag);

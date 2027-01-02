@@ -4,7 +4,7 @@ import { byVisits, type Sort, sorted, SORTS } from "~/lib/domain/search";
 import { RESOURCE_TYPES, reusable, type ResourceType } from "~/lib/domain/types";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, pagePath, SEGMENTS } from "~/lib/i18n/paths";
+import { pagePath, SEGMENTS } from "~/lib/i18n/paths";
 import type { ItemFilter } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
 import { type ListKey, LISTS, type PastState, STATES, wasIn } from "~/lib/views/lists";
@@ -34,8 +34,8 @@ function query(type: ResourceType | null, sort: Sort, help = false, state?: Past
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const url = new URL(request.url);
-	const segment = url.pathname.split("/")[2]?.replace(/\.data$/, "");
-	const key = (Object.keys(LISTS) as ListKey[]).find((name) => SEGMENTS[name][lang] === segment) ?? "missing";
+	const segment = url.pathname.split("/")[1]?.replace(/\.data$/, "");
+	const key = (Object.keys(LISTS) as ListKey[]).find((name) => SEGMENTS[name] === segment) ?? "missing";
 	const { repository, origin } = getServices(context);
 
 	const filter: ItemFilter = LISTS[key];
@@ -66,7 +66,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			description: (type || help || state ? `${title}. ` : "") + t(lang, `list.${key}.intro`),
 			jsonLd: collection(origin, title, shown.map(item => itemRef(lang, item))),
 			noindex: !shown.length || (help && helped.length === items.length) || sort !== "use" || state === "closed",
-			alternates: bothLangs((other) => pagePath(other, key, query(type, sort, help, state))),
+			path: pagePath(key, query(type, sort, help, state)),
 		}),
 		key, state,
 		hasStandards: key === "projects" && (await repository.listItems(LISTS.standards)).length > 0,
@@ -87,12 +87,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 }
 
 export default function List({ loaderData }: Route.ComponentProps) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const { hasStandards, key, type, types, entries, pictures, maintained, requests, contribute, help, canHelp, sort, sortable, state, states } = loaderData;
 	const kind = key === "people" ? null : ADD_KIND[key];
 	const filterLink = (value: ResourceType | null) => (
 		<a
-			href={pagePath(lang, key, query(value, sort, help, state))}
+			href={pagePath(key, query(value, sort, help, state))}
 			aria-current={value === type ? "true" : undefined}
 		>
 			{value ? t(`tag.${value}`) : t("list.all")}
@@ -103,7 +103,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 			<div className="page-head">
 				<h1>{t(`nav.${key}`)}</h1>
 				{kind && (
-					<a className="button primary" href={pagePath(lang, "add", { kind, ...(type ? { type } : {}) })}>
+					<a className="button primary" href={pagePath("add", { kind, ...(type ? { type } : {}) })}>
 						{t(`add.link.${kind}`)}
 					</a>
 				)}
@@ -115,7 +115,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					<ul>
 						{[null, ...states].map((value) => (
 							<li key={value}>
-								<a href={pagePath(lang, key, query(null, sort, false, value))} aria-current={value === state ? "true" : undefined}>
+								<a href={pagePath(key, query(null, sort, false, value))} aria-current={value === state ? "true" : undefined}>
 									{t(`list.state.${value ?? "open"}`)}
 								</a>
 							</li>
@@ -138,7 +138,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					<ul>
 						{[false, true].map((value) => (
 							<li key={String(value)}>
-								<a href={pagePath(lang, key, query(type, sort, value))} aria-current={value === help ? "true" : undefined}>
+								<a href={pagePath(key, query(type, sort, value))} aria-current={value === help ? "true" : undefined}>
 									{t(value ? "list.help" : "list.help_all")}
 								</a>
 							</li>
@@ -152,7 +152,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 						<li>{t("list.sort")}</li>
 						{SORTS.map((value) => (
 							<li key={value}>
-								<a href={pagePath(lang, key, query(type, value, help, state))} aria-current={value === sort ? "true" : undefined}>{t(`list.sort.${value}`)}</a>
+								<a href={pagePath(key, query(type, value, help, state))} aria-current={value === sort ? "true" : undefined}>{t(`list.sort.${value}`)}</a>
 							</li>
 						))}
 					</ul>
@@ -161,7 +161,7 @@ export default function List({ loaderData }: Route.ComponentProps) {
 			</div>
 			{entries.length === 0 && <p className="empty">{t(help ? "list.empty.help" : state ? "list.empty.state" : `list.empty.${key}`)}</p>}
 			<ItemList listed views={sort === "views"} entries={entries} requests={requests} contribute={contribute} maintained={maintained} pictures={pictures} />
-			{key === "projects" && hasStandards && <p><a href={pagePath(lang, "standards")}>{t("list.see_standards")}</a></p>}
+			{key === "projects" && hasStandards && <p><a href={pagePath("standards")}>{t("list.see_standards")}</a></p>}
 		</>
 	);
 }

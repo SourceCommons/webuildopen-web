@@ -38,11 +38,11 @@ interface AddFormProps {
 
 /** One address for importing and publishing. Only clicking the grey suggestion accepts it. */
 function AddressField({ values, imported, known, repositories, limits, errors, hasDraft }: AddFormProps) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const recent = repositories[0];
 	const focus = { autoFocus: !!errors.url };
 	return (
-		<div className="field repository-field" data-endpoint={`/${lang}/actions/import`}
+		<div className="field repository-field" data-endpoint={`/actions/import`}
 			data-filled={t("add.import.filled")} data-unknown={t("add.import.unknown")} data-example={t("add.import.example")}
 			data-owner={t("facts.github_owner")} data-org={t("facts.github_org")} data-loading={t("add.import.loading")}>
 			<input type="hidden" name="importedFields" value={values.importedFields ?? (hasDraft ? "legacy" : "")} />
@@ -97,7 +97,7 @@ export function AddForm(props: AddFormProps) {
 				<ul>
 					{ADD_KINDS.filter((other) => other !== "standard" || kind === other).map((other) => (
 						<li key={other}>
-							<a href={pagePath(lang, "add", { kind: other })} aria-current={other === kind ? "page" : undefined}>
+							<a href={pagePath("add", { kind: other })} aria-current={other === kind ? "page" : undefined}>
 								{KINDS.filter(({ add }) => add === other).map(({ icon }) => <StageIcon key={icon} name={icon} size={18} />)} {t(`add.kind.${other}`)}
 							</a>
 						</li>
@@ -124,8 +124,8 @@ export function AddForm(props: AddFormProps) {
 					<input type="hidden" name="kind" value={kind} />
 				</form>
 			)}
-			<form method="post" data-write={kind} data-blank={pagePath(lang, "add", { kind })} data-returned={props.fromAction || undefined}
-				data-saved={props.hasDraft || undefined} encType={user && props.canIllustrate ? "multipart/form-data" : undefined} action={props.expired ? pagePath(lang, "add", { kind }) : undefined} className={`stack wide editor${isRequest ? " wanting" : isBuild ? " building" : ""}`}>
+			<form method="post" data-write={kind} data-blank={pagePath("add", { kind })} data-returned={props.fromAction || undefined}
+				data-saved={props.hasDraft || undefined} encType={user && props.canIllustrate ? "multipart/form-data" : undefined} action={props.expired ? pagePath("add", { kind }) : undefined} className={`stack wide editor${isRequest ? " wanting" : isBuild ? " building" : ""}`}>
 				<CsrfField />
 				{takesRepository && <AddressField {...props} />}
 				<input type="hidden" name="kind" value={kind} />

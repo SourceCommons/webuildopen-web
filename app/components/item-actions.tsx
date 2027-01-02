@@ -52,7 +52,7 @@ export function OfferSolution({ request, here, anchor, params = {}, offering, er
 	offering: Offering;
 	error?: FormError;
 }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const signedIn = Boolean(useShell()?.user);
 	const { query, matches, chosen, own } = offering;
 	const id = useId();
@@ -71,7 +71,7 @@ export function OfferSolution({ request, here, anchor, params = {}, offering, er
 					<p><a href={chosen.href}>{chosen.title}</a> · {chosen.label}</p>
 					<div className="row">
 						{signedIn ? <button className="primary">{t("solution.confirm")}</button>
-							: <a className="button primary" href={pagePath(lang, "signIn", { next: to({ solution: chosen.id }) })}>{t("solution.confirm")}</a>}
+							: <a className="button primary" href={pagePath("signIn", { next: to({ solution: chosen.id }) })}>{t("solution.confirm")}</a>}
 						<a href={to({})}>{t("solution.change")}</a>
 					</div>
 					<ErrorText error={error} />
@@ -85,13 +85,13 @@ export function OfferSolution({ request, here, anchor, params = {}, offering, er
 						<label htmlFor={id} className="visually-hidden">{t("solution.search")}</label>
 						<input id={id} className="solution-search" type="search" name="propose" autoComplete="off" required maxLength={200}
 							placeholder={t("solution.search")} defaultValue={query} data-to={to({ solution: "" })}
-							data-endpoint={`/${lang}/actions/projects`} data-none={t("solution.none")} />
+							data-endpoint={`/actions/projects`} data-none={t("solution.none")} />
 					</div>
 					<button>{t("link.find")}</button>
 				</form>
 				<div className="project-results" role="status">{query && !matches.length ? t("solution.none") : pages(matches)}</div>
 				<div className="row">
-					<a href={pagePath(lang, "add", { kind: "project", forRequest: request })}>{t("add.link.project")}</a>
+					<a href={pagePath("add", { kind: "project", forRequest: request })}>{t("add.link.project")}</a>
 				</div>
 			</>}
 		</details>
@@ -117,14 +117,14 @@ export function RequestActions({
 	removal?: FormError;
 	joinError?: FormError;
 }) {
-	const { lang, t, plural } = useTexts();
+	const { t, plural } = useTexts();
 	const id = useId();
 	const choices = viewer?.canNeed ?? [];
 	return (
 		<div className="request-actions">
 			<div className="response-actions">
 				<OfferSolution request={request} here={here} anchor="solve" offering={offering} error={offerError} />
-				{!viewer ? <a className="gesture" href={pagePath(lang, "signIn", { next: `${here}?need=1#need` })}><StageIcon name="use" size={17} /> {t("need.button")}</a> : (
+				{!viewer ? <a className="gesture" href={pagePath("signIn", { next: `${here}?need=1#need` })}><StageIcon name="use" size={17} /> {t("need.button")}</a> : (
 					<details id="need" className="fill-in" open={viewer.openNeed || !!error || !!removal}>
 						<summary className="gesture"><StageIcon name="use" size={17} /> {t("need.button")}</summary>
 						{choices.length > 0 && (
@@ -147,7 +147,7 @@ export function RequestActions({
 							</form>
 						))}
 						<ErrorText error={removal} />
-						<p><a href={pagePath(lang, "add", { kind: "project", forRequest: "needs:" + request })}>{t("add.link.project")}</a></p>
+						<p><a href={pagePath("add", { kind: "project", forRequest: "needs:" + request })}>{t("add.link.project")}</a></p>
 					</details>
 				)}
 			</div>
@@ -168,7 +168,7 @@ export function RequestActions({
 						</form>
 					</details>
 				)}
-				{viewer?.builds && <a href={pagePath(lang, "add", { kind: "build", section: request })}>{t("add.link.build")}</a>}
+				{viewer?.builds && <a href={pagePath("add", { kind: "build", section: request })}>{t("add.link.build")}</a>}
 			</div>
 			<EditorScript />
 		</div>

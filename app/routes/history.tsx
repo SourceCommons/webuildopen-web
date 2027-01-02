@@ -13,7 +13,7 @@ import { t } from "~/lib/i18n/messages";
 import { itemPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import type { Flash } from "~/lib/session/session";
-import { discussionCount, itemAlternates, itemCrumbs, itemTabs, requireItem, stageRights } from "~/lib/views/item-page";
+import { discussionCount, itemCrumbs, itemTabs, requireItem, stageRights } from "~/lib/views/item-page";
 import { journey } from "~/lib/views/journey";
 import { pageInfo } from "~/lib/views/page";
 import { firstWritten, itemRef } from "~/lib/views/present";
@@ -34,10 +34,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const steps = journey(item, revisions);
 	return {
 		page: pageInfo(lang, {
-			title, description: t(lang, "history.intro"), alternates: itemAlternates(item, "history"),
+			title, description: t(lang, "history.intro"), path: itemPath(item.slugs.en, "history"),
 			crumbs: itemCrumbs(lang, item, "tabs.history"), noindex: true,
 		}),
-		tabs: itemTabs(lang, item, messageCount, links, user),
+		tabs: itemTabs(item, messageCount, links, user),
 		steps, goal: firstWritten(lang, item.text, "goal"),
 		rights: stageRights(item, user), limits,
 		// The steps already hold the rest.
@@ -51,8 +51,8 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const { repository, session, user, limits } = services;
 	const form = await readForm(request, services);
 	const item = await requireItem(repository, lang, params.slug, "history", 307);
-	const here = itemPath(lang, item.slugs[lang], "history");
-	if (!user) throw redirect(pagePath(lang, "signIn", { next: here }), 303);
+	const here = itemPath(item.slugs.en, "history");
+	if (!user) throw redirect(pagePath("signIn", { next: here }), 303);
 	const intent = String(form.get("intent"));
 	const refuse = (errors: FormErrors) => data({ intent, errors, values: typedValues(form) }, { status: 400 });
 	const change = async (flash: Flash, save: () => Promise<void>, next = here) => {
@@ -73,7 +73,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			if (parsed.errors) return refuse(parsed.errors);
 			const { url, type, license } = parsed.value;
 			if (!url) return refuse({ url: { key: "error.url" } });
-			return change("built", () => repository.markBuilt(item.id, { url, type, license: license || null }), itemPath(lang, item.slugs[lang]));
+			return change("built", () => repository.markBuilt(item.id, { url, type, license: license || null }), itemPath(item.slugs.en));
 		}
 		case "close": {
 			const parsed = parseForm(z.object({ outcome: z.enum(OUTCOMES, { error: "error.stage.outcome" }), url: address(limits) }), form);
@@ -90,7 +90,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 }
 
 export default function History({ loaderData, actionData }: Route.ComponentProps) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const { page, tabs, steps, goal, rights, limits, revisions } = loaderData;
 	return (
 		<>
@@ -100,7 +100,7 @@ export default function History({ loaderData, actionData }: Route.ComponentProps
 			<ErrorText error={actionData?.errors.form} />
 			{steps ? <>
 				<Journey steps={steps} goal={goal.text} goalLang={goal.lang} rights={rights} limits={limits} failed={actionData} />
-				<p className="meta"><a href={`${pagePath(lang, "about")}#journey`}>{t("about.journey_title")}</a></p>
+				<p className="meta"><a href={`${pagePath("about")}#journey`}>{t("about.journey_title")}</a></p>
 			</> : <RevisionList revisions={revisions} />}
 		</>
 	);

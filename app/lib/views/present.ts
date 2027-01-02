@@ -79,7 +79,7 @@ export function itemRef(lang: Lang, item: Item & { stats?: Stats }): ItemRef {
 	const stage = stageOf(item);
 	return {
 		...(stage && { stage }), ...(item.outcome && { outcome: item.outcome }),
-		...(item.verified && { verified: true }), ...(item.stats && { stats: item.stats }), id: item.id, href: itemPath(lang, item.slugs[lang]), title: passage.fields.title,
+		...(item.verified && { verified: true }), ...(item.stats && { stats: item.stats }), id: item.id, href: itemPath(item.slugs.en), title: passage.fields.title,
 		titleLang: passage.lang === lang ? null : passage.lang, type: item.type, missing: item.isMissing,
 	};
 }
