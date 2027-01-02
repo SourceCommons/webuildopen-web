@@ -22,8 +22,13 @@ import type { Route } from "./+types/experts";
 
 function invitation(request: Request, origin: string, title: string, here: string) {
 	const language = requestLang(request);
-	const link = origin + here + "/experts/write" + (language === "fr" ? "?lang=fr" : "");
-	return { language, message: t(language, "expert.invite_message", { title, link }) };
+	const path = here + "/experts/write" + (language === "fr" ? "?lang=fr" : "");
+	const link = "[" + t(language, "expert.write") + "](" + path + ")";
+	return {
+		language,
+		message: t(language, "expert.invite_message", { title, link }),
+		copy: t(language, "expert.invite_message", { title, link: origin + path }),
+	};
 }
 
 const tabs = ["questionnaire","review","stats"] as const;
@@ -68,7 +73,7 @@ export async function loader(args: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, { title, path, description: title, noindex: !opinion }),
 		here, path, view, manage, build: itemRef(lang, build), content:{ ...content, settings:displayed }, opinion,
-		invite: invitation(args.request, services.origin, itemRef(lang, build).title, here).message,
+		invite: invitation(args.request, services.origin, itemRef(lang, build).title, here).copy,
 		saved, responses: saved?.responses ? answerSchema.parse(JSON.parse(saved.responses)) : {},
 		photos: !!images && !!user,
 	};
@@ -138,9 +143,9 @@ export async function action(args: Route.ActionArgs) {
 					person.identifier = found.id;
 				}
 				parsed.targets.people = [...new Map(people.map(p => [p.network + ":" + p.identifier,p])).values()];
-				const lang = requestLang(args.request);
-				await repository.experts.save(build.id, { ...parsed, publish: config.publish },
-					invitation(args.request, services.origin, itemRef(lang, build).title, here));
+				const title = itemRef(requestLang(args.request), build).title;
+				const { language, message } = invitation(args.request, services.origin, title, here);
+				await repository.experts.save(build.id, { ...parsed, publish: config.publish }, { language, message });
 			} else {
 				await repository.experts.save(build.id, { ...config, publish: form.has("publish") });
 			}

@@ -64,7 +64,8 @@ https://<project>.supabase.co/auth/v1/callback
   Supabase does not announce this method to the site: `SIGN_IN_WITH_X` shows or hides the button.
   If Auth logs report “Error getting user email from external provider”, X did not supply a confirmed email.
   Check the email on the selected X account and the app permission above. Supabase requests `users.email` itself.
-  In Supabase, **Authentication → Providers → X → Allow users without an email** controls sign-in for these accounts.\n  The setting does not verify an email or a professional affiliation. Never infer an address from a handle.
+  In Supabase, **Authentication → Providers → X → Allow users without an email** controls sign-in for these accounts.
+  The setting does not verify an email or a professional affiliation. Never infer an address from a handle.
   Test switching between two X accounts with the same callback and a fresh authorization after signing out.
 - **Email**: keep it closed until a sending service is set in **SMTP Settings**, since the one of Supabase only writes to the team
   of the project. When you open it, also raise **Rate Limits**, since every request comes from the addresses of Cloudflare, and
@@ -147,8 +148,9 @@ languages. Draft text stays in the browser until submission.
 
 ## Expert opinions and the account directory
 
-Apply the migrations ending in `build_experts.sql`, `project_holds.sql` and `expert_invitations.sql` before deploying the Worker. It adds the private questionnaire and
-opinion tables, the account directory and the extra room for translations. No service key is required.
+Apply the migrations ending in `build_experts.sql`, `project_holds.sql` and `expert_invitations.sql` before deploying the Worker.
+They add the private questionnaire and opinion tables, the account directory, ownership confirmation,
+invitations and support for longer translations. No service key is required.
 Check both invited and open submissions with separate accounts before enabling them on a live site.
 
 A work address is the confirmed primary email of the signed-in Supabase user. For email links, enable the Email provider,

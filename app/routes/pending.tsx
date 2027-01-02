@@ -44,7 +44,7 @@ export default function Pending({loaderData, actionData}: Route.ComponentProps) 
 	const user = useShell()?.user;
 	const { project, parent, path } = loaderData;
 	const url = project.url && parseHttpsUrl(project.url);
-	const service = project.network === "email" ? t("team.email") : project.network === "github" ? "GitHub" : "X";
+	const service = project.network === "github" ? "GitHub" : "X";
 	return <article className="manage-page">
 		{parent && <nav className="path"><a href={parent.href}>← {parent.title}</a></nav>}
 		<div className="held-project">
@@ -55,7 +55,7 @@ export default function Pending({loaderData, actionData}: Route.ComponentProps) 
 			{url && <WebLink href={url}>{url}</WebLink>}
 		</div>
 		<ErrorText error={actionData?.error} />
-		{!project.eligible && <p>{t("drafts.owner_info",{service})}</p>}
+		{!project.eligible && <p>{project.network === "email" ? t("drafts.owner_email") : t("drafts.owner_info",{service})}</p>}
 		{!user ? <a className="button primary" href={pagePath("signIn",{next:path})}>{t("drafts.verify")}</a>
 			: project.eligible ? <form method="post"><CsrfField /><button className="primary">{t("drafts.confirm")}</button></form>
 			: <form method="post" action="/actions/sign-out"><CsrfField />

@@ -65,7 +65,7 @@ export function QuestionnaireEditor({ config, message }: { config: Settings; mes
 					<input id={"invitee-" + i} data-people={t("mention.pick")} name="identifier" aria-label={t("team.identifier")} maxLength={254} autoComplete="off"
 						autoCapitalize="none" placeholder={t("team.placeholder")} defaultValue={identifier} />
 					{(people.length > 1 || identifier) && <button className="as-link" name="action" value={"forget:" + i}
-						formNoValidate formAction="#invitees">{t("expert.remove")}</button>}
+						formNoValidate formAction="#invitees" aria-label={t("expert.remove")} title={t("expert.remove")}>×</button>}
 				</div>)}
 				{people.length < 50 && <button className="as-link" name="action" formNoValidate value="invite" formAction="#invitees">
 					+ {t("expert.another")}

@@ -2783,9 +2783,19 @@ main blockquote > :last-child { margin-bottom: 0; }
 .expert-criteria { margin-bottom: 24px; }
 .expert-criteria h2 { font-size: 19px; }
 .invitation { margin-top: 16px; }
-.invitee { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-.invitee input { flex: 1 1 180px; min-width: 0; }
-.invitee select { width: auto; }
+.invitee { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.invitee input { flex: 1; min-width: 0; }
+.invitee select { width: auto; max-width: 46%; }
+.invitee .as-link {
+	display: grid;
+	place-items: center;
+	min-width: 36px;
+	min-height: var(--touch);
+	font-size: 24px;
+	text-decoration: none;
+	border-radius: 6px;
+}
+.invitee .as-link:hover { background: var(--wash); }
 .invitation .copy-panel { margin: 12px 0; }
 .held-project, .held-project a:any-link, .draft-list .held-project a:any-link { color: #5d6875; }
 .held-project a:hover { color: var(--link); }

@@ -110,7 +110,8 @@ test("an open invitation reaches a site profile once and alerts the build manage
 	await expect(page.locator("[data-mail] b")).toHaveText("1");
 	await page.goto("/news/messages?with=emile");
 	await expect(page.locator(".private-thread")).toContainText("je vous invite");
-	await page.goto(experts+"write");
+	await page.locator(".private-thread").getByRole("link", {name:"Proposer mon expertise"}).click();
+	await expect(page).toHaveURL(/\/experts\/write\?lang=fr$/);
 	await expect(page.locator(".expert-criteria")).toContainText("Cartographes du monde");
 	await page.locator(".expert-question textarea").fill("Mon avis invité");
 	await page.locator(".questionnaire button").click();
