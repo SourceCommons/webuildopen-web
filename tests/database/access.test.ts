@@ -29,6 +29,7 @@ const refused = async (reason: string | RegExp, who: Visitor, sql: string, value
 };
 
 const TABLES = [
+	"request_tasks",
 	"profiles", "moderators", "items", "item_texts", "slug_redirects", "item_maintainers", "links",
 	"communities", "community_members", "community_texts", "item_communities", "messages", "message_texts", "reports", "revisions",
 	"github_repositories", "direct_messages", "unread_messages", "page_counts", "reactions",
