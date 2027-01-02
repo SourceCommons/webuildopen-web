@@ -1251,10 +1251,6 @@ main:not(:has(.page-tools > .original[open])) .as-written.of-page {
 	overflow-wrap: anywhere;
 }
 .messages > li[id] { scroll-margin-top: 5rem; }
-.messages > li:target > .message-head {
-	background: var(--wash);
-	box-shadow: -3px 0 var(--link);
-}
 .messages > li + li {
 	margin-top: 20px;
 	padding-top: 20px;

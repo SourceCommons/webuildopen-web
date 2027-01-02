@@ -44,6 +44,8 @@ export interface Services {
 	limits: TextLimits;
 	/** Public address of the site, for canonical addresses. */
 	origin: string;
+	/** Where the visitor reads from, so that a date is the one on their calendar. */
+	timeZone: string;
 	/** Makes the photos that people send small. Null where nobody can send one. */
 	images: ImageEditor | null;
 	notify?: (account: string) => void;
@@ -75,6 +77,7 @@ export async function createServices(request: Request, config: Config, { model, 
 		session,
 		limiter: openRateLimiter,
 		origin: config.appUrl ?? url.origin,
+		timeZone: typeof request.cf?.timezone === "string" ? request.cf.timezone : "UTC",
 		protectConversation() {
 			extraHeaders.set("Cache-Control", "private, no-store");
 			extraHeaders.set("X-Robots-Tag", "noindex, nofollow");

@@ -161,7 +161,7 @@ export function AddForm(props: AddFormProps) {
 					<div className="stack">
 						{takesRepository && (
 							<Field
-								id="license" name="license" label={t("form.license")} hint={t("form.license_hint")}
+								id="license" name="license" label={t("form.license")}
 								maxLength={limits.license} error={errors.license} defaultValue={values.license}
 							/>
 						)}

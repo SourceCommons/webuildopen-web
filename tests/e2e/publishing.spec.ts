@@ -26,7 +26,7 @@ test("optional request details work by keyboard and survive validation on a smal
 	const type = page.locator("#type");
 	await expect(type).toHaveValue("");
 	await expect(page.locator("#body")).toBeHidden();
-	await type.selectOption({ label: "Data (list, table)" });
+	await type.selectOption({ label: "Data" });
 	await type.press("Tab");
 	await expect(page.locator(".request-extra > summary")).toBeFocused();
 	await page.keyboard.press("Enter");

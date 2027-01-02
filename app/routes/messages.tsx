@@ -7,7 +7,7 @@ import { CsrfField, useTexts } from "~/components/shell";
 import { picturePath } from "~/lib/domain/drawings";
 import { attempt, checkRate, type FormErrors, paragraphs, parseForm, readForm, typedValues, languageChoice, textLanguage } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
-import { formatDate, t } from "~/lib/i18n/messages";
+import { t } from "~/lib/i18n/messages";
 import { bothLangs, messagesPath, pagePath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
@@ -117,7 +117,7 @@ export async function action(args: Route.ActionArgs) {
 }
 
 export default function Messages({ loaderData, actionData }: Route.ComponentProps) {
-	const { t, lang, plural } = useTexts();
+	const { date, t, lang, plural } = useTexts();
 	const { page, conversations, thread } = loaderData;
 	const failed = actionData?.intent === "send" ? actionData : undefined;
 	if (!thread) return (
@@ -131,7 +131,7 @@ export default function Messages({ loaderData, actionData }: Route.ComponentProp
 							<img src={one.picture} alt="" width="40" height="40" />
 							<a href={one.href}>{one.name}</a>{one.verified && <Verified />}
 							{one.unread > 0 && <strong>{plural("messages.unread", one.unread)}</strong>}
-							<time className="meta" dateTime={one.at}>{formatDate(lang, one.at)}</time>
+							<time className="meta" dateTime={one.at}>{date(one.at)}</time>
 						</li>
 					))}
 				</ul>

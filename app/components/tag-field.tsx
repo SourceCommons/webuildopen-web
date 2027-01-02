@@ -19,10 +19,9 @@ export function TagField({ value = "", error, data = "[]", suggest, topics }: {
 		data-source={`/${lang}/actions/tags`} data-suggest={suggest || undefined} data-topics={topics}
 		data-wait={t("tags.wait")} data-retry={t("tags.retry")} data-placeholder={t("tags.placeholder")} data-remove={t("tags.remove")}>
 		<label htmlFor="tags">{t("tags.label")}</label>
-		<p className="hint" id="tag-hint">{t("tags.hint")}</p>
 		<input type="hidden" name="tagPicker" value="1" />
 		<input type="hidden" name="tagData" defaultValue={JSON.stringify(extra)} />
-		<select id="tags" multiple name="tags" defaultValue={value.split(",")} aria-describedby="tag-hint">
+		<select id="tags" multiple name="tags" defaultValue={value.split(",")}>
 			{[...TAGS, ...extra].map(tag => <option key={tag.id} value={tag.id} data-extra={!tagById.has(tag.id) || undefined} data-name={tag.name} data-terms={tagTerms(tag).join("|")}>
 				{tag.name}{tag.fr !== tag.name && " · " + tag.fr}
 			</option>)}
@@ -31,7 +30,7 @@ export function TagField({ value = "", error, data = "[]", suggest, topics }: {
 			<div className="selected-tags" />
 			<div className="tag-query">
 				<input id="tag-search" maxLength={80} role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded="false"
-					aria-controls="tag-options" aria-describedby="tag-hint tag-status" aria-invalid={!!error || undefined} />
+					aria-controls="tag-options" aria-describedby="tag-status" aria-invalid={!!error || undefined} />
 				<div className="mention-menu"><div role="listbox" aria-label={t("facts.topics")} id="tag-options" hidden /></div>
 			</div>
 			<div className="hint" id="tag-status" role="status" />

@@ -33,12 +33,10 @@ export function ImageField({ current, error, reselect, guest, draftKey }: {
 					<input type="hidden" name="imageVersion" value={current.version} />
 				</>
 			)}
-			<p className="hint" id="image-hint">
-				{reselect && <strong>{t("image.again")} </strong>}{t("image.hint")}
-			</p>
+			{reselect && <p className="hint" id="image-hint"><strong>{t("image.again")}</strong></p>}
 			<div className="row image-source">
 				<input id="image" name={guest ? undefined : "image"} type="file" accept="image/png,image/jpeg,image/webp"
-					aria-invalid={error ? true : undefined} aria-describedby={error ? "image-hint image-error" : "image-hint"} />
+					aria-invalid={error ? true : undefined} aria-describedby={[reselect && "image-hint", error && "image-error"].filter(Boolean).join(" ") || undefined} />
 				<button type="button" hidden data-paste={t("image.paste_hint")} data-invalid={t("image.paste_invalid")}
 					data-max={LIMITS.photoBytes} data-heavy={t("error.photo.heavy")}>{t("image.paste")}</button>
 			</div>

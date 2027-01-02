@@ -19,7 +19,7 @@ import live from "./components/live.js?raw";
 import stylesheet from "./styles.css?url";
 
 export async function loader({ request, context, params }: Route.LoaderArgs) {
-	const { config, session, user, repository, origin } = getServices(context);
+	const { config, session, user, repository, origin, timeZone } = getServices(context);
 	const url = new URL(request.url);
 	const lang = langFromPath(url.pathname) ?? visitorLang(request);
 	const demo = config.mode === "demo";
@@ -40,6 +40,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 		writing: Boolean(params.slug) || path === pagePath(lang, "add"),
 		finished: session.takeFinishedWriting(),
 		origin,
+		timeZone,
 		path,
 		// Keep auth redirects under an allowlisted language prefix, even for /cartes.
 		here: (langFromPath(path) ? path : pagePath(lang, "communities") + path) + (url.search.length <= 1600 ? url.search : ""),

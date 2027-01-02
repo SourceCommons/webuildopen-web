@@ -268,7 +268,6 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 	const field = (name: keyof ItemFields, max: number, rows?: number) => (
 		<Field
 			id={name} name={name} label={t(fieldKey(loaderData, name))} rows={rows} maxLength={max}
-			hint={name === "body" ? t("edit.body_hint") : undefined}
 			required={name === "title" || name === "summary"} lang={textLang === lang ? undefined : textLang}
 			error={failed?.errors[name]} defaultValue={failed?.values[name] ?? fields[name]}
 		/>
@@ -279,7 +278,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 		// After a refused save with a new address, GitHub's licence is the old repository's.
 		const sameAddress = (failed?.values.url ?? current?.url) === current?.url;
 		const github = source && sameAddress && differingLicense(typed, source.license);
-		if (!github || !source) return t("form.license_hint");
+		if (!github || !source) return undefined;
 		const [before, after = ""] = t("edit.license_github", { license: github }).split("{link}");
 		return <>{before}<WebLink href={source.url}>{t("edit.license_repository")}</WebLink>{after}</>;
 	};
@@ -364,7 +363,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 				{current && (
 					<>
 						<Field
-							id="url" name="url" type="url" label={t(current.type ? "form.address" : "add.project.url")} hint={current.type ? t("edit.address_hint") : undefined}
+							id="url" name="url" type="url" label={t(current.type ? "form.address" : "add.project.url")}
 							maxLength={limits.url} error={failed?.errors.url} defaultValue={failed?.values.url ?? current.url}
 						/>
 						<Field

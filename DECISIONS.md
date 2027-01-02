@@ -285,8 +285,10 @@ button, a menu, a search or a form works as it does everywhere else.
   thing, leave it out. Keep any condition that changes the answer.
 - **No invented term.** Look at how the best French-language sites say it, then add the word and its source to the list
   [below](#words).
-- **The interface needs no manual.** Remove sentences that repeat what tabs, buttons or fields already show. If a gesture is
-  still hard to guess, first change the design or the label. When a detail is useful, a few words or a link are enough.
+- **The interface needs no manual.** Remove sentences that repeat what tabs, buttons or fields already show. A hint gives
+  no example and no advice on how to write. If a gesture is still hard to guess, first change the design or the label.
+  When a detail is useful, a few words or a link are enough.
+- **A date is the one on the calendar of the reader**, from the time zone that Cloudflare gives for the visit.
 - **Never remind people that they can start without an account**, or that they will sign in to publish, on the front page or
   in forms. The button is enough. How long a draft is kept is said once, after it is saved.
 - **Plain texts.** No "this, not that", no em dash, no choppy sentences.

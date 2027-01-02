@@ -46,7 +46,7 @@ export function ReviewForm({ here, mine, kind, limit, failed }: {
 				<CsrfField />
 				<input type="hidden" name="intent" value="use" />
 				<Field
-					id="review-text" mentions name="text" label={t(mine.declared ? "review.label_added" : "review.label")} hint={t("review.hint")}
+					id="review-text" mentions name="text" label={t(mine.declared ? "review.label_added" : "review.label")}
 					rows={4} maxLength={limit} required={mine.declared} error={failed?.errors.text ?? failed?.errors.form} defaultValue={values?.text}
 				/>
 				{/* Once the use is said, the link below the list changes this choice. */}
