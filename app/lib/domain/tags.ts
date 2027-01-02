@@ -70,6 +70,12 @@ const spaced = (text: string) => " " + fold(text).replace(/[^a-z0-9]+/g, " ") + 
 // "J’ai" is not "AI", and "state of the art" is not art: short words only suggest when they hold a digit.
 const suggests = (term: string) => term.length > 3 || /\d/.test(term);
 
+/** Topics that a repository gives itself, word for word. */
+export const topicsNamed = (words: string[]) => shownTags(words.flatMap(word => {
+	const name = spaced(word);
+	return TOPICS.find(topic => wordsOf(topic).some(term => spaced(term) === name))?.id ?? [];
+}));
+
 /** Topics named in a text, the first mentioned first. Only offered: people keep or change them. */
 export function topicsIn(...texts: (string | undefined)[]): string[] {
 	const source = spaced(texts.filter(Boolean).join(" . "));

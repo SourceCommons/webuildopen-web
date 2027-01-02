@@ -1,4 +1,4 @@
-import { MAX_TAGS, topicName, TOPICS } from "~/lib/domain/tags";
+import { MAX_TAGS, topicId, topicName, TOPICS } from "~/lib/domain/tags";
 import type { FormError } from "~/lib/http/forms";
 import { labelColours } from "~/lib/views/present";
 import { ErrorText } from "./forms";
@@ -7,7 +7,7 @@ import { useTexts } from "./shell";
 /** A short list, shown whole: nothing to search, a box to tick. */
 export function TagField({ value = "", error }: { value?: string; error?: FormError }) {
 	const { t, lang } = useTexts();
-	const chosen = value.split(",");
+	const chosen = value.split(",").map(topicId);
 	return (
 		<fieldset className="topic-field" aria-describedby={error ? "tags-error" : undefined}>
 			<legend>{t("tags.label", { max: String(MAX_TAGS) })}</legend>

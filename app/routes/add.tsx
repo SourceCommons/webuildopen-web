@@ -28,6 +28,8 @@ import { itemRef } from "~/lib/views/present";
 import type { Route } from "./+types/add";
 
 const importFields = ["title", "summary", "license", "type"] as const;
+/** What the address filled in, and may fill in again when it changes. */
+const followed = [...importFields, "tags"] as const;
 
 function importState(pasted: string, page: ImportedPage | null): "example" | "read" | "unknown" | null {
 	if (!pasted) return null;
@@ -106,7 +108,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			forBuild, sections: first?.id ?? "", goal: "", offers: "",
 			tags: imported?.tags?.join() ?? topicsIn(written("title"), written("summary")).join(),
 			forRequest,
-			importedFields: imported ? importFields.filter(key => imported[key] && (key !== "type" || isResource(imported.type))).join(",") : "",
+			importedFields: imported ? followed.filter(key => imported[key]?.length && (key !== "type" || isResource(imported.type))).join(",") : "",
 			title: imported?.title.slice(0, limits.title).toWellFormed() ?? written("title"),
 			summary: imported?.summary.slice(0, limits.summary).toWellFormed() ?? written("summary"),
 			url: parsePastedUrl(pasted) ?? imported?.url ?? parseHttpsUrl(completeUrl(written("url"))) ?? "",
@@ -211,7 +213,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		const auto = String(form.get("importedFields") ?? "").split(",");
 		const savedId = await session.saveDraft({
 			...(target ? { forRequest, forBuild } : {}), sections: sections.join(","), offers: value.offers.join(","),
-			importedFields: importFields.filter(key => auto.includes(key)).join(","),
+			importedFields: followed.filter(key => auto.includes(key)).join(","),
 			kind, ...details, title: value.title, summary: value.summary, lang: parsed.value.lang, fallback: value.lang,
 			url: value.url ?? "", type: value.type ?? "", license: value.license,
 			tags: value.tags.join(","),

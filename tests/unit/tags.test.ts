@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { matchingTags, shownTags, storedTags, tagDetails, tagPath, tagRefs, topicAt, topicsIn, TOPICS } from "~/lib/domain/tags";
+import { matchingTags, shownTags, storedTags, tagDetails, tagPath, tagRefs, topicAt, topicsIn, topicsNamed, TOPICS } from "~/lib/domain/tags";
 import { sentTags, tagField } from "~/lib/http/tags";
 
 it("keeps a short list in small letters, where each subject has one place", () => {
@@ -30,6 +30,7 @@ it("finds topics by another word, in both languages", () => {
 	expect(topicsIn("a tool", undefined)).toEqual([]);
 	for (const text of ["J’ai fait un site", "J'ai un outil", "State-of-the-art parser for a toolkit", "Un menu à la carte", "A building block for learning"]) expect(topicsIn(text)).toEqual([]);
 	expect(topicsIn("A deep learning library for 3D scenes")).toEqual(["Q11660", "Q568742"]);
+	expect(topicsNamed(["react", "gis", "art", "machine-learning", "toString"])).toEqual(["Q4006", "Q735", "Q11660"]);
 	expect(matchingTags("Paris")).toEqual(["Q515"]);
 });
 

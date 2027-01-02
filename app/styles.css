@@ -2608,4 +2608,5 @@ main blockquote > :last-child { margin-bottom: 0; }
 	cursor: pointer;
 }
 .topic-picks .label:not(:has(:checked), :hover) { --paper: var(--field); --name: var(--second); font-weight: 500; }
+.topic-picks :checked + span::after { content: " ✓" / ""; }
 .topic-picks .label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }

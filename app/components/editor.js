@@ -138,7 +138,8 @@
 	const recent = field.querySelector(".recent-repo");
 	// A restored suggestion can be replaced. A hand edit belongs to the writer.
 	const origin = form.elements.importedFields;
-	const keys = ["title", "summary", "license", "type"];
+	const keys = ["title", "summary", "license", "type", "tags"];
+	const topics = [...form.querySelectorAll("input[name=tags]")];
 	const automatic = () => keys.filter(key => origin.value.split(",").includes(key));
 	form.addEventListener("input", event => {
 		if (keys.includes(event.target.name) && origin.value !== "pending") {
@@ -152,10 +153,6 @@
 		else form.removeAttribute("aria-busy");
 	}
 	let timer, controller;
-	// Topics follow the repository until the person ticks or unticks one.
-	const topics = [...form.querySelectorAll("input[name=tags]")];
-	let chosen = topics.some(box => box.checked);
-	for (const box of topics) box.addEventListener("change", () => { chosen = true; });
 	const importable = () => /^(?:https:\/\/)?(?:www\.)?(?:github\.com|huggingface\.co|hf\.co)\/[^/\s]+\/[^/\s]+/i.test(input.value.trim());
 	function reset() {
 		clearTimeout(timer);
@@ -163,12 +160,12 @@
 		busy(false);
 		status.replaceChildren();
 		for (const key of automatic()) {
+			if (key === "tags") for (const box of topics) box.checked = false;
 			const control = form.elements.namedItem(key);
-			if (!control) continue;
+			if (!control || key === "tags") continue;
 			control.value = "";
 			if (key === "summary") control.dispatchEvent(new Event("input"));
 		}
-		if (!chosen) for (const box of topics) box.checked = false;
 		origin.value = importable() ? "pending" : "";
 	}
 	async function read(legacy = false) {
@@ -190,7 +187,7 @@
 			let changed = false;
 			for (const key of keys) {
 				const control = form.elements.namedItem(key);
-				if (!control || !page[key] || (key === "type" && page.type === "project")) continue;
+				if (!control || key === "tags" || !page[key] || (key === "type" && page.type === "project")) continue;
 				if (control.value) {
 					if (legacy && control.value === page[key]) filled.add(key);
 					continue;
@@ -201,8 +198,11 @@
 				filled.add(key);
 				if (key === "license") control.closest("details").open = true;
 			}
+			if (!topics.some(box => box.checked)) {
+				for (const box of topics) box.checked = (page.tags || []).includes(box.value);
+				filled.add("tags");
+			}
 			origin.value = [...filled].join(",");
-			if (!chosen) for (const box of topics) box.checked = (page.tags || []).includes(box.value);
 			form.dispatchEvent(new Event("change"));
 			status.replaceChildren();
 			if (page.owner) {
