@@ -1,9 +1,9 @@
 import { z } from "zod";
-import { MAX_TAGS, shownTags, topicId, TOPICS } from "../domain/tags";
+import { MAX_TAGS, shownTags, topicId, keyword, keywordId, TOPICS } from "../domain/tags";
 
-const isTopic = (id: string) => TOPICS.some(topic => topic.id === id);
+const isTopic = (id: string) => !!keyword(id) || TOPICS.some(topic => topic.id === id);
 
-export const tagIds = z.array(z.string().refine(isTopic, "error.tags.unknown"))
+export const tagIds = z.array(z.string().refine(isTopic, { error: issue => String(issue.input).startsWith("k:") ? "error.tags.keyword" : "error.tags.unknown" }))
 	.max(MAX_TAGS, "error.tags.many")
 	.refine(ids => new Set(ids).size === ids.length, "error.tags.unknown");
 
@@ -18,5 +18,8 @@ export const tagField = (allowed: boolean) => z.string()
 
 /** One box for each topic. Drafts store one string. */
 export function joinTags(form: FormData) {
+	const value = String(form.get("keyword") ?? "").trim();
+	if (value) form.append("tags", value.includes(",") ? "k:" : keywordId(value));
+	form.delete("keyword");
 	if (form.has("tags") || form.has("asksTags")) form.set("tags", form.getAll("tags").join(","));
 }

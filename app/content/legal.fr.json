@@ -7,7 +7,7 @@
 				"title": "L’essentiel",
 				"text": [
 					"Le site n’affiche pas de publicité et ne vend aucune donnée. Il utilise PostHog uniquement avec votre accord. Les compteurs publics des fiches fonctionnent séparément.",
-					"Vous pouvez lire toutes les pages publiques sans créer de compte. Votre adresse courriel est visible uniquement dans votre compte privé.",
+					"Vous pouvez lire les pages publiques sans créer de compte. Les super administrateurs ont accès aux courriels des comptes.",
 					"Source Commons Inc., établie à Montréal, au Québec, est responsable du site et de ces données. Son numéro d’entreprise du Québec (NEQ) est le 1182342874."
 				]
 			},
@@ -36,6 +36,13 @@
 					"Si vous utilisez GitHub, le site conserve aussi la liste de vos dépôts publics pour vous les proposer lors de l’ajout d’un projet. Seul votre compte donne accès à cette liste sur le site.",
 					"Les brouillons envoyés par des agents et leurs notes restent privés. Le compte destinataire peut les modifier ou les supprimer. Seule la fiche validée devient publique. Les brouillons et les notes sont effacés lors de la publication ou de la suppression du compte.",
 					"Le site enregistre la date de connexion pour maintenir votre session d’une page à l’autre. Il peut aussi noter une adresse IP et un navigateur."
+				]
+			},
+			{
+				"title": "Parole d’expert",
+				"text": [
+					"Les responsables du chantier reçoivent vos réponses et, si vous signez avec votre organisation, votre courriel professionnel vérifié. Les adresses et les identifiants d’invitation restent privés.",
+					"Un avis publié montre votre signature, le lien vers votre profil ou votre organisation, votre photo éventuelle et les réponses publiques. Certaines réponses sont réservées à l’équipe du chantier ou comptabilisées dans les statistiques. La suppression de votre compte efface vos avis d’expert."
 				]
 			},
 			{

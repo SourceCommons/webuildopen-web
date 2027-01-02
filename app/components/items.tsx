@@ -69,32 +69,17 @@ export function ItemSeries({ items, tags, more }: { items: ItemRef[]; tags?: boo
 	);
 }
 
-/** "3 projects need it", with the number large enough to compare lines. */
-export function NeedCount({ value }: { value: number }) {
-	const { t, plural } = useTexts();
-	if (value === 0) return <span className="need-count">{t("count.needed.none")}</span>;
-	const [before, after] = plural("count.needed", value).split(String(value));
-	return (
-		<span className="need-count">
-			{before}
-			<b>{value}</b>
-			{after}
-		</span>
-	);
-}
-
 /** The number of projects that need it, in the middle of a sentence. */
 export function NeededText({ value }: { value: number }) {
 	const { t, plural } = useTexts();
 	return <span className="meta">{value === 0 ? t("count.needed.none") : plural("count.needed", value)}</span>;
 }
 
-/** How many sections of a group build are done, in words and as a line. */
+/** How many sections of a group build are done, in words. */
 export function Progress({ done, closed, total }: Tally) {
 	const { t, plural } = useTexts();
 	return (
 		<span className="progress">
-			<progress value={done} max={total} aria-hidden="true" />
 			{plural("build.sections", total)}{done > 0 && <>, {done === total ? t("build.all_done") : plural("build.done", done)}</>}
 			{closed > 0 && <>, {plural("build.closed", closed)}</>}
 		</span>
@@ -128,7 +113,7 @@ export function ItemList({
 	if (entries.length === 0) return empty ? <p className="empty">{empty}</p> : null;
 	return (
 		<ul className="entries">
-			{entries.map(({ ref, summary, summaryLang, pending, needed, progress, evidence }) => {
+			{entries.map(({ ref, summary, summaryLang, pending, solutionCount, progress, evidence }) => {
 				const works = maintained[ref.id];
 				const sought = requests[ref.id] ?? [];
 				const proof = evidenceText(lang, evidence);
@@ -166,7 +151,9 @@ export function ItemList({
 								</p>
 							)}
 						</div>
-						{needed !== null && <NeedCount value={needed} />}
+						{solutionCount !== null && <span className="need-count">
+							<b>{solutionCount}</b> {plural("count.solutions", solutionCount).replace(String(solutionCount), "").trim()}
+						</span>}
 					</li>
 				);
 			})}

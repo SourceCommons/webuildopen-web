@@ -1,0 +1,165 @@
+import { data, redirect } from "react-router";
+import { z } from "zod";
+import { Responses, ReviewQueue, Signature, Statistics } from "~/components/experts";
+import { ErrorText } from "~/components/forms";
+import { ItemLink } from "~/components/items";
+import { Questionnaire, QuestionnaireEditor } from "~/components/questionnaire";
+import { CsrfField, useShell, useTexts } from "~/components/shell";
+import { DomainError } from "~/lib/domain/errors";
+import {
+	answerSchema, initialQuestion, parseSettings, readAnswers, submission, type Settings,
+} from "~/lib/domain/experts";
+import { checkRate, readIllustratedForm, typedValues } from "~/lib/http/forms";
+import { requestLang } from "~/lib/http/lang";
+import { t } from "~/lib/i18n/messages";
+import { itemPath, pagePath } from "~/lib/i18n/paths";
+import { resizePhoto } from "~/lib/photos/resize";
+import { getServices } from "~/lib/services.server";
+import { requireItem } from "~/lib/views/item-page";
+import { pageInfo } from "~/lib/views/page";
+import { itemRef } from "~/lib/views/present";
+import type { Route } from "./+types/experts";
+
+const tabs = ["questionnaire","review","stats"] as const;
+
+async function access({ request, params, context }: Route.LoaderArgs | Route.ActionArgs) {
+	const services = getServices(context);
+	services.protectConversation();
+	const { user, repository } = services;
+	const build = await requireItem(repository, request, params.slug);
+	if (build.type !== "build") throw data(null, { status: 404 });
+	const view = params.view;
+	const manage = tabs.some(tab => tab === view);
+	const here = itemPath(build.slugs.en);
+	const path = here + "/experts/" + view;
+	if (manage && !user) throw redirect(pagePath("signIn", { next: path }));
+	if (manage && !build.canManage) throw data(null, { status: 403 });
+	const mode = manage ? "manage" : view === "write" ? "write" : view === "results" ? "stats" : "public";
+	const content = await repository.experts.read(build.id, mode);
+	return { build, services, here, path, view, manage, content };
+}
+
+export async function loader(args: Route.LoaderArgs) {
+	const { build, services, here, path, view, manage, content } = await access(args);
+	const { session, images, user } = services;
+	const lang = requestLang(args.request);
+	const opinion = content.opinions.find(one => one.id === view && one.state === "published");
+	if (!manage && view !== "write" && !opinion && !(view === "results" && content.settings.publish)) throw data(null, { status: 404 });
+	const title = opinion?.name ?? t(lang, view === "results" ? "expert.stats" : "expert.title");
+	const draft = view === "write" ? session.draft(new URL(args.request.url).searchParams.get("draft")) : null;
+	const saved = draft?.kind === "expert:" + build.id && draft.version === content.settings.version ? draft : null;
+	return {
+		page: pageInfo(lang, { title, path, description: title, noindex: !opinion }),
+		here, path, view, manage, build: itemRef(lang, build), content, opinion,
+		saved, responses: saved?.responses ? answerSchema.parse(JSON.parse(saved.responses)) : {},
+		photos: !!images && !!user,
+	};
+}
+
+export async function action(args: Route.ActionArgs) {
+	const { build, services, view, path, here, content, manage } = await access(args);
+	const { repository, session, user, images } = services;
+	const form = await readIllustratedForm(args.request, services);
+	const command = String(form.get("action"));
+	const config = content.settings;
+	const draft = view === "write" ? readAnswers(form, config.questions) : {};
+	let editor: Settings | undefined;
+	try {
+		if (view === "write") {
+			if (!content.allowed) throw new DomainError("expert.restricted");
+			if (form.get("version") !== config.version) throw new DomainError("expert.changed");
+			if (!user) {
+				const { name = "", identity = "", provider, organization = "", email = "", proof = "" } = typedValues(form);
+				const token = await session.saveDraft({
+					kind: "expert:" + build.id, version: config.version, responses: JSON.stringify(draft),
+					name, identity, provider: provider ?? "", organization, email, proof,
+				});
+				if (!token) throw new DomainError("error.draft");
+				return redirect(pagePath("signIn", { next: path + "?draft=" + token }), 303);
+			}
+			await checkRate(services, "edit");
+			const entry = submission(form, content, draft);
+			const file = form.get("photo");
+			const photo = images && file instanceof File && file.size ? await resizePhoto(images, file) : undefined;
+			const state = await repository.experts.submit(build.id, entry, photo);
+			if (session.draft(new URL(args.request.url).searchParams.get("draft"))?.kind === "expert:" + build.id) session.clearDraft();
+			session.setFlash(state === "published" ? "expert_published" : "expert_pending");
+			return redirect(here + "#experts", 303);
+		}
+		if (!manage || !user) throw data(null, { status: 403 });
+		await checkRate(services, "edit");
+		if (view === "review") {
+			const id = z.uuid().safeParse(form.get("entry")).data;
+			if (!id || (command !== "published" && command !== "rejected")) throw new DomainError("error.choice");
+			await repository.experts.review(build.id, id, command, form.has("affiliation"));
+			session.setFlash(command === "published" ? "expert_published" : "expert_removed");
+		} else {
+			if (form.get("version") !== config.version) throw new DomainError("expert.changed");
+			if (view === "questionnaire") {
+				editor = parseSettings(form, true);
+				const list = editor.questions;
+				if (command !== "save") {
+					const [change, position] = command.split(":");
+					const i = Number(position);
+					if (change === "append" && list.length < 24) list.push({ ...initialQuestion, id: crypto.randomUUID(), card: false, stats: true });
+					else if (change === "remove" && list[i] && list.length > 1) list.splice(i,1);
+					else if (change === "up" && i > 0 && list[i]) list.splice(i - 1, 0, ...list.splice(i, 1));
+					else throw new DomainError("error.choice");
+					return { editor, error: null, values: {}, draft };
+				}
+				await repository.experts.save(build.id, { ...parseSettings(form), publish: config.publish });
+			} else {
+				await repository.experts.save(build.id, { ...config, publish: form.has("publish") });
+			}
+			session.setFlash("edited");
+		}
+		return redirect(path,303);
+	} catch (error) {
+		if (!(error instanceof DomainError)) throw error;
+		return data({ error: { key: error.key, params: error.params }, editor, values: typedValues(form), draft }, { status: 400 });
+	}
+}
+
+export default function Experts({ loaderData, actionData }: Route.ComponentProps) {
+	const { t } = useTexts();
+	const shell = useShell();
+	const { build, path, here, content, photos, opinion, view, manage, saved, responses } = loaderData;
+	const base = here + "/experts/";
+	const count = content.opinions.filter(o => o.state === "pending").length;
+	const account = pagePath("signIn", { next: path });
+	return <div className="expert-page">
+		<nav className="path" aria-label={t("expert.path")}><ItemLink item={build} />
+			{(opinion || view === "results") && <> / <a href={here + "#experts"}>{t("expert.title")}</a></>}
+		</nav>
+		{opinion ? <article>
+			<h1 className="task-title"><Signature opinion={opinion} /></h1>
+			<Responses opinion={opinion} />
+		</article> : <>
+			<h1 className="task-title">{loaderData.page.title}</h1>
+			{manage && <nav className="tabs expert-tabs" aria-label={t("expert.title")}>
+				<ul>
+					<li><a href={here + "/manage"}>{t("tabs.manage")}</a></li>
+					{tabs.map(tab => <li key={tab}>
+						<a href={base + tab} aria-current={tab === view ? "page" : undefined}>{t(`expert.${tab}`)}{tab === "review" && count > 0 && " (" + count + ")"}</a>
+					</li>)}
+				</ul>
+			</nav>}
+			<ErrorText error={actionData?.error} />
+			{view === "questionnaire" && <QuestionnaireEditor config={actionData?.editor ?? content.settings} />}
+			{view === "review" && <ReviewQueue opinions={content.opinions} />}
+			{(view === "stats" || view === "results") && <Statistics data={content} manage={manage} />}
+			{view === "write" && <>
+				{content.settings.criteria && <p className="expert-lines">{content.settings.criteria}</p>}
+				{content.allowed ? <Questionnaire data={content} values={actionData?.values ?? saved ?? {}}
+					answers={actionData?.draft ?? responses} photos={photos} here={account} />
+					: <>
+						<p>{t("expert.restricted")}</p>
+						{shell?.user ? <form action="/actions/sign-out" method="post">
+							<CsrfField /><input type="hidden" name="next" value={path} />
+							<button name="intent" value="switch">{t("expert.switch")}</button>
+						</form> : <a className="button primary" href={account}>{t("expert.login")}</a>}
+					</>}
+			</>}
+		</>}
+	</div>;
+}

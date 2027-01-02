@@ -1,5 +1,6 @@
+import { tagChoices } from "~/lib/views/topics";
 import { expect, it } from "vitest";
-import { matchingTags, shownTags, storedTags, tagDetails, tagPath, tagRefs, topicAt, topicsIn, topicsNamed, TOPICS } from "~/lib/domain/tags";
+import { keywordId, matchingTags, shownTags, storedTags, tagDetails, tagPath, tagRefs, topicAt, topicsIn, topicsNamed, TOPICS } from "~/lib/domain/tags";
 import { sentTags, tagField } from "~/lib/http/tags";
 
 it("keeps a short list in small letters, where each subject has one place", () => {
@@ -41,4 +42,34 @@ it("takes three topics at most, and widens what agents send", () => {
 	expect(tagField(true).safeParse("Q999999999").success).toBe(false);
 	expect(tagField(false).safeParse("Q4006").success).toBe(false);
 	expect(sentTags.parse(["Q90", "Q472", "Q7889"])).toEqual(["Q515", "Q7889"]);
+});
+
+it("keeps a shared spelling for community keywords and matches either name of a bilingual topic", () => {
+	expect(keywordId("  Ge\u0301Ne\u0301alogie ")).toBe("Q47307");
+	expect(keywordId("GENEALOGY")).toBe("Q47307");
+	expect(keywordId("  Îles   Salomon ")).toBe("k:îles salomon");
+	expect(tagField(true).parse("k:océan,k:océan,k:地図")).toEqual(["k:océan","k:地図"]);
+	expect(tagField(true).safeParse("k:cartes").success).toBe(false);
+	expect(tagField(true).safeParse("k:" + "a".repeat(21)).success).toBe(false);
+	expect(tagField(false).safeParse("k:game").success).toBe(false);
+	expect(topicAt("~océan")?.name).toBe("océan");
+	expect(tagRefs("fr", ["k:océan"])).toEqual([{ id: "k:océan", name: "océan", href: "/tags/~oc%C3%A9an" }]);
+	expect(tagDetails(["k:地図"])).toEqual([{ id: "k:地図", name: "地図", fr: "地図" }]);
+});
+
+it("counts projects once and learns from titles and summaries in both languages", () => {
+	const projects = [
+		{ id: "a", tags: ["k:marée", "Q4006"], texts: [
+			{ title: "Waves", summary: "Ocean coast" }, { title: "Vagues", summary: "Océan plage" },
+		] },
+		{ id: "b", tags: ["Q4006"], texts: [{ title: "Waves", summary: "Beaches" }] },
+	];
+	const result = tagChoices(projects, "en");
+	expect(result[0]).toMatchObject({ id: "Q4006", count: 2 });
+	const tide = result.find(t => t.id === "k:marée");
+	expect(tide?.count).toBe(1);
+	const terms = Object.fromEntries(tide?.terms ?? []);
+	expect(terms.vagu).toBeGreaterThan(terms.ocean ?? Infinity);
+	expect(terms.coast).toBe(terms.plag);
+	expect(tagChoices(projects, "fr", "a").find(t => t.id === "k:marée")).toMatchObject({ count: 1, terms: [] });
 });

@@ -55,14 +55,14 @@
 		}
 	},
 	{
-		"state": "later",
+		"state": "online",
 		"fr": {
-			"title": "Des avis d’experts",
-			"text": "Des analystes reconnus dans leur domaine examineront les projets et publieront un avis professionnel, signé de leur nom."
+			"title": "Parole d’expert",
+			"text": "Les responsables du chantier préparent un questionnaire et choisissent qui peut répondre. Ils relisent les avis ouverts à tous et peuvent publier les statistiques."
 		},
 		"en": {
-			"title": "Expert reviews",
-			"text": "Analysts recognised in their field will examine projects and publish a professional review, signed with their name."
+			"title": "Expert opinions",
+			"text": "Group build managers prepare a questionnaire and choose who can respond. They review open submissions and can publish statistics."
 		}
 	},
 	{

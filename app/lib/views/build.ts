@@ -25,14 +25,13 @@ export interface SectionView {
 	taskIds: string[];
 	names: (readonly [string, ItemRef])[];
 	solutions: Solution[];
-	neededBy: ItemRef[];
 	/** The link with the group build, for the people who can take the request out. */
 	link: string | null;
 	canEdit: boolean;
 	canFinish: boolean;
 	canReopen: boolean;
 	/** The words of the form, in the language that will be saved. */
-	form: { lang: Lang; summary: string; goal: string; todo: string } | null;
+	form: { lang: Lang; translated: boolean; summary: string; goal: string; todo: string } | null;
 }
 
 function stateOf(item: ItemCard, todo: string): SectionView["state"] {
@@ -96,9 +95,9 @@ export async function buildSections(
 				return ref ? [[name, ref] as const] : [];
 			}),
 			solutions: solutionsOf(lang, item, around, items, (one) => arranges || leads || one.by === user?.id),
-			neededBy, link: open && (arranges || leads) ? link.id : null,
+			link: open && (arranges || leads) ? link.id : null,
 			canEdit, canFinish: canEdit, canReopen: arranges && !!item.outcome,
-			form: canEdit ? { lang: edited, summary: words.summary, goal: words.goal ?? "", todo: words.todo } : null,
+			form: canEdit ? { lang: edited, translated: edited !== item.text.lang, summary: words.summary, goal: words.goal ?? "", todo: words.todo } : null,
 		}];
 	});
 	return { sections, neededBy: [...needing.values()] };

@@ -43,3 +43,34 @@ test("a project can answer a request in one confirmation", async ({ page }) => {
 	await page.getByRole("button", { name: "Suggest this solution" }).click();
 	await expect(page.locator(".solutions")).toContainText(/Tree reader/i);
 });
+
+test("rank existing tags, suggest similar ones, and share a new keyword between languages", async ({ page }) => {
+	await signIn(page, "fr", "Ruth", "/add?kind=project");
+	const first = page.locator(".topic-picks label").first();
+	const field = page.locator("input[name=keyword]");
+	await expect(first.locator("small")).toHaveText("1");
+	await page.fill("#title", "Flottille");
+	await page.fill("#summary", "Retrouver la généalogie de marins.");
+	await expect(first).toContainText("généalogie");
+	await field.fill("GENEALOGY");
+	await field.press("Enter");
+	await field.fill("genealogie");
+	await field.press("Enter");
+	await expect(page.locator(".topic-picks input:checked")).toHaveCount(1);
+	await field.fill("navigation");
+	await field.press("Enter");
+	await page.reload();
+	await expect(page.getByRole("checkbox", { name: "navigation", exact: true })).toBeChecked();
+	await page.locator(".publish-row .primary").click();
+	await expect(page.locator(".facts .label")).toContainText(["généalogie","navigation"]);
+	await visit(page, "en:/flottille/edit");
+	await field.fill("navigatioo");
+	await expect(page.locator(".keyword output")).toContainText("navigation");
+	await expect(page.locator('.topic-picks input[value="k:navigation"] + span small')).toHaveText("1");
+	await page.locator(".keyword button").click();
+	await page.locator("form:has(.topic-picks) button.primary").click();
+	await page.locator('a[href="/tags/~navigatioo"]').first().click();
+	await expect(page.locator("main")).toContainText("Flottille");
+	await visit(page, "fr:/search?q=navigation");
+	await expect(page.locator('main a[href="/tags/~navigation"]').first()).toHaveText("navigation");
+});

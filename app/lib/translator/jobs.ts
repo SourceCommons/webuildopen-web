@@ -2,7 +2,7 @@ import type { Lang, WritingLang } from "../domain/types";
 
 /** One text waiting for a translation, as the database hands it over. */
 export interface TranslationJob {
-	kind: "item" | "message" | "space" | "direct";
+	kind: "item" | "tasks" | "message" | "space" | "direct";
 	/** Id of the item, of the message, or a number that stands for the space. */
 	target: string;
 	from: WritingLang;

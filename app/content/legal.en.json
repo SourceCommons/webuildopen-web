@@ -7,7 +7,7 @@
 				"title": "In short",
 				"text": [
 					"The site shows no ads and sells no data. We use PostHog only with your permission. Public page counters work independently.",
-					"You can read all public pages without an account. Your email address is visible only in your private account.",
+					"You can read public pages without an account. Superadmins can see account email addresses.",
 					"Source Commons Inc., based in Montréal, Québec, is responsible for the site and for this data. Its Québec enterprise number (NEQ) is 1182342874."
 				]
 			},
@@ -36,6 +36,13 @@
 					"With GitHub, the site also keeps the list of your public repositories, to offer them when you add a project. You are the only person who sees it on the site.",
 					"Agent drafts and their notes are private. The recipient can edit or discard drafts. Only the approved page becomes public. Publication or account deletion removes the draft and notes.",
 					"The site records when you signed in, so that you do not have to do it again on every page. It may also record an IP address and a browser."
+				]
+			},
+			{
+				"title": "Expert opinions",
+				"text": [
+					"Group build managers receive your answers and, if you sign with your organisation, your verified work email. Addresses and invitation details remain private.",
+					"Published opinions show your signature, profile link or organisation, optional photo and public answers. Some answers are restricted to the group build team or included in statistics. Deleting your account removes your expert opinions."
 				]
 			},
 			{

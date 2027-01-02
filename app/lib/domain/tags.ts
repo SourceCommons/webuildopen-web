@@ -22,11 +22,28 @@ const byId = new Map(TOPICS.flatMap(topic => [topic.id, ...topic.covers].map(id 
 
 export const topicName = (lang: Lang, topic: Topic) => lang === "fr" ? topic.fr : topic.name;
 
+/** A community keyword carries its spelling in the id so every translation shares one address. */
+export function keywordId(value: string) {
+	const name = value.normalize("NFC").trim().replace(/\s+/gu, " ").toLowerCase();
+	const known = TOPICS.find(topic => [topic.name, topic.fr].some(label => fold(label) === fold(name)));
+	return known?.id ?? "k:" + name;
+}
+
+export function keyword(id: string): Topic | undefined {
+	const name = id.slice(2);
+	if (!id.startsWith("k:") || [...name].length > 20 || !/^[\p{L}\p{N}][\p{L}\p{M}\p{N} .+#_’'-]*$/u.test(name) || keywordId(name) !== id) return;
+	return { id, name, fr: name, terms: [], also: [], covers: [] };
+}
+
+export const topicFor = (id: string) => byId.get(id) ?? keyword(id);
+
 /** The address keeps the English name, in both languages. */
-export const tagPath = (topic: Topic) => `/tags/${slugify(topic.name)}`;
+export const tagPath = (topic: Topic) => topic.id.startsWith("k:")
+	? `/tags/~${encodeURIComponent(topic.name)}` : `/tags/${slugify(topic.name)}`;
 
 /** A topic that was renamed or merged keeps its former name in `terms`. Older addresses ended with an identifier. */
 export function topicAt(segment: string): Topic | undefined {
+	if (segment.startsWith("~")) return keyword(keywordId(segment.slice(1)));
 	return TOPICS.find(topic => slugify(topic.name) === segment)
 		?? TOPICS.find(topic => [topic.fr, ...topic.terms].some(term => slugify(term) === segment))
 		?? byId.get(/-(Q[1-9]\d*)$/.exec(segment)?.[1] ?? "");
@@ -37,7 +54,7 @@ export const topicId = (id: string) => byId.get(id)?.id ?? id;
 
 /** The topics of a page, from the subjects stored with it. */
 export function shownTags(ids: string[] = []): string[] {
-	return [...new Set(ids.flatMap(id => byId.get(id)?.id ?? []))].slice(0, MAX_TAGS);
+	return [...new Set(ids.flatMap(id => topicFor(id)?.id ?? []))].slice(0, MAX_TAGS);
 }
 
 /** Every stored subject that a topic stands for. */
@@ -45,13 +62,13 @@ export const storedTags = (ids: string[]) => ids.flatMap(id => [id, ...byId.get(
 
 /** What the database keeps next to the identifiers. */
 export const tagDetails = (ids: string[]) => ids.flatMap(id => {
-	const topic = byId.get(id);
+	const topic = topicFor(id);
 	return topic ? [{ id, name: topic.name, fr: topic.fr }] : [];
 });
 
 export function tagRefs(lang: Lang, ids: string[] = []) {
 	return shownTags(ids).flatMap(id => {
-		const topic = byId.get(id);
+		const topic = topicFor(id);
 		return topic ? [{ id, name: topicName(lang, topic), href: tagPath(topic) }] : [];
 	});
 }

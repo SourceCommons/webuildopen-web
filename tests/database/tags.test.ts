@@ -20,6 +20,12 @@ it("keeps at most five distinct topics per work, independent of communities", as
 	}
 	await expect(publish({ isMissing: true, type: "code", tags })).rejects.toThrow(/check constraint/);
 	for (const topic of TOPICS) await save(owner, [topic.id]);
+	await save(owner, ["k:océan", "Q4006", "k:地図"]);
+	expect(await read()).toEqual([{ communities: [], tags: ["k:océan", "Q4006", "k:地図"] }]);
+	for (const name of ["test,test", "x".repeat(21), ""]) {
+		await expect(base.as(owner, "select set_tags($1,$2,$3)", [id, ["k:" + name],
+			JSON.stringify([{ id: "k:" + name, name, fr: name }])])).rejects.toThrow(/check constraint/);
+	}
 	await save(owner, []);
 	expect(await read()).toEqual([{ communities: [], tags: [] }]);
 	await base.db.close();

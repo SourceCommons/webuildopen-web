@@ -10,7 +10,7 @@ test("data published on its own is a project, which can offer something else lat
 	await page.locator("#url").fill("https://example.org/herbier");
 	await page.getByRole("button", { name: "Publier", exact: true }).click();
 	await expect(page.locator(".kind")).toHaveText("Projet");
-	await expect(page.getByRole("row", { name: /À réutiliser/ })).toContainText("Données");
+	await expect(page.getByRole("row", { name: /Catégorie/ })).toContainText("Données");
 });
 
 test("code published on its own can later offer something else", async ({ page }) => {
@@ -18,7 +18,7 @@ test("code published on its own can later offer something else", async ({ page }
 	await expect(page.getByRole("checkbox", { name: "Code", exact: true })).toBeChecked();
 	await page.getByRole("checkbox", { name: "API", exact: true }).check();
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	await expect(page.getByRole("row", { name: /À réutiliser/ })).toContainText("Code, API");
+	await expect(page.getByRole("row", { name: /Catégorie/ }).locator(".category")).toHaveText(["Code", "API"]);
 	await visit(page, "fr:/projects?type=api");
 	await expect(page.getByRole("link", { name: "Lecteur d’arbres", exact: true })).toBeVisible();
 });
@@ -40,4 +40,21 @@ test("the words of a request are saved without asking what the answer will be", 
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 	await expect(page.locator(".flash")).toContainText("Vos modifications sont enregistrées.");
 	await expect(page.locator(".item-text .lead").first()).toContainText("Lire les registres de sa commune.");
+});
+
+test("combine categories and toggle contributions without losing sort order", async ({ page }) => {
+	await visit(page, "fr:/projects?sort=views");
+	const categories = page.locator("nav.categories");
+	await categories.locator(".code").click();
+	await categories.locator(".data").click();
+	await expect(categories.locator("[aria-current]")).toHaveText(["Code", "Données"]);
+	await expect(page.locator(".entries")).toContainText("Lecteur d’arbres");
+	const toggle = page.locator(".contribution-filter a");
+	await toggle.click();
+	await expect(toggle).toHaveAttribute("aria-current", "true");
+	await expect(categories.locator("[aria-current]")).toHaveCount(2);
+	await categories.locator(".code").click();
+	await expect(categories.locator("[aria-current]")).toHaveText("Données");
+	await toggle.click();
+	await expect(page).toHaveURL(/\/projects\?type=data&sort=views$/);
 });

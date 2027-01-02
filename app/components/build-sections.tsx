@@ -1,5 +1,5 @@
 import { marks } from "~/lib/domain/edits";
-import type { TextLimits } from "~/lib/domain/limits";
+import { translationLimits, type TextLimits } from "~/lib/domain/limits";
 import { pagePath } from "~/lib/i18n/paths";
 import type { SectionView } from "~/lib/views/build";
 import type { ItemRef } from "~/lib/views/present";
@@ -7,7 +7,7 @@ import type { Offering } from "~/lib/views/solutions";
 import type { ItemActionResult } from "~/routes/item";
 import { ErrorText, Field } from "./forms";
 import { OfferSolution, SolutionList } from "./item-actions";
-import { ItemLink, ItemSeries, Progress } from "./items";
+import { Progress } from "./items";
 import { Markdown } from "./markdown";
 import { CsrfField, useTexts } from "./shell";
 import { StageIcon } from "./stage-icon";
@@ -43,6 +43,7 @@ function Section({ section, here, limits, offering, current, failed: last }: Bui
 	const { t } = useTexts();
 	const { ref, state, form } = section;
 	const id = ref.id;
+	const fieldLimits = form?.translated ? translationLimits(limits) : limits;
 	const failed = last?.values.target === id ? last : undefined;
 	const error = (...intents: string[]) => (failed && intents.includes(failed.intent) ? failed.errors.form : undefined);
 	const editing = failed?.intent === "section" ? failed : undefined;
@@ -59,13 +60,15 @@ function Section({ section, here, limits, offering, current, failed: last }: Bui
 	);
 	return (
 		<li id={`section-${id}`} >
-			<h3><ItemLink item={ref} /> <span className={`tag ${state in STATUSES ? `status-${state}` : "tone-closed"}`}>{t(statusKey(state))}</span></h3>
+			<h3>
+				<a href={ref.href} lang={ref.titleLang ?? undefined}>{ref.title}</a>{" "}
+				<span className="tag">{t(statusKey(state))}</span>
+			</h3>
 			<Markdown value={section.summary.text} lang={section.summary.lang} names={section.names} />
 			{section.goal.text && <p className="goal"><b>{t("field.goal")}</b> <span lang={section.goal.lang}>{section.goal.text}</span></p>}
 			<Tasks ids={section.taskIds} href={ref.href} target={id} todo={section.todo.text} lang={section.todo.lang} names={section.names} canEdit={section.canEdit}
 				limit={limits.goal} error={error("task", "add_task")} />
 			{section.solutions.length > 0 && <div className="offered"><b>{t("solution.list")}</b><SolutionList solutions={section.solutions} section={id} /></div>}
-			{section.neededBy.length > 0 && <p className="meta">{t("facts.needed_by")} <ItemSeries items={section.neededBy} /></p>}
 			<ErrorText error={error("unlink", "finish", "reopen")} />
 			<div className="section-tools">
 				{isOpen && <OfferSolution request={id} here={here} anchor={`solve-${id}`} params={{ section: id }}
@@ -80,11 +83,11 @@ function Section({ section, here, limits, offering, current, failed: last }: Bui
 							<input type="hidden" name="target" value={id} />
 							<input type="hidden" name="lang" value={form.lang} />
 							<input type="hidden" name="shown" value={editing?.values.shown ?? marks({ summary: form.summary, goal: form.goal, todo: form.todo })} />
-							<Field id={`summary-${id}`} name="summary" label={t("field.summary")} rows={3} required maxLength={limits.summary}
+							<Field id={`summary-${id}`} name="summary" label={t("field.summary")} rows={3} required maxLength={fieldLimits.summary}
 								error={editing?.errors.summary} defaultValue={editing?.values.summary ?? form.summary} />
-							<Field id={`goal-${id}`} name="goal" label={t("field.goal")} rows={2} maxLength={limits.goal}
+							<Field id={`goal-${id}`} name="goal" label={t("field.goal")} rows={2} maxLength={fieldLimits.goal}
 								error={editing?.errors.goal} defaultValue={editing?.values.goal ?? form.goal} />
-							<Field id={`todo-${id}`} name="todo" label={t("field.todo")} rows={4} maxLength={limits.listField}
+							<Field id={`todo-${id}`} name="todo" label={t("field.todo")} rows={4} maxLength={fieldLimits.listField}
 								error={editing?.errors.todo} defaultValue={editing?.values.todo ?? form.todo} />
 							<ErrorText error={editing?.errors.form} />
 							<button>{t("edit.button")}</button>

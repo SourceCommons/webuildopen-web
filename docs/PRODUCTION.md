@@ -133,9 +133,33 @@ or may not do, then undoes everything. **Every line must say `ok`.**
 
 ## Tags
 
-The list of tags is `app/content/tags.json`. Each topic has its Wikidata item, its two names, the words that suggest it (`terms`), the
+The bilingual catalogue of tags is `app/content/tags.json`. Each topic has its Wikidata item, its two names, the words that suggest it (`terms`), the
 ones that only find it in a search (`also`) and the narrower subjects it covers. To retire a topic, move its item to the
 `covers` of another one and its name to `terms`: the pages that carry it and its address follow.
+Project authors may also add a keyword of up to 20 characters. Its identifier starts with `k:`, followed by its
+normalized spelling. Run `20270102190002_project_keywords.sql` before publishing the updated forms. Project
+counts include each tagged work once. Ranking uses words from published titles and descriptions in all available
+languages. Draft text stays in the browser until submission.
+
+## Expert opinions and the account directory
+
+Apply the migration ending in `build_experts.sql` before deploying the Worker. It adds the private questionnaire and
+opinion tables, the account directory and the extra room for translations. No service key is required.
+Check both invited and open submissions with separate accounts before enabling them on a live site.
+
+A work address is the confirmed primary email of the signed-in Supabase user. For email links, enable the Email provider,
+set up SMTP as described above and test the callback. Leave email confirmation enabled. A social handle must come from
+a linked Auth identity. An account may match any one of the three invitation fields. Send the questionnaire address
+to the invitee. The site does not send invitations on its own.
+
+In **Manage** on a group build, owners and maintainers set the questions and review open submissions. An organisation
+always requires a separate affiliation check. A targeted personal response is published on submission. Statistics only
+count published opinions. The team can preview them before publication. The questionnaire defaults to one open question.
+Keep question wording consistent when collecting results. Removing a question hides its answers. Changing choices or rows
+starts a new breakdown for that question.
+
+**My account → Super admin** reads the directory through a role-checked function using an active session.
+The existing superadmin role is sufficient. The directory links to profiles and the existing private inbox.
 
 ## Agent drafts
 

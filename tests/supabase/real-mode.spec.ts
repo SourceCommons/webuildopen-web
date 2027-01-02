@@ -194,7 +194,7 @@ test("the piece gets translated, renamed, built, then confirmed", async ({ page 
 	await page.getByRole("button", { name: "Oui, ce projet l’utilise" }).click();
 	const french = page.getByRole("table", { name: "En bref" });
 	await expect(french.getByRole("row", { name: /Utilisé par/ })).toContainText("Racines");
-	await expect(french.getByRole("row", { name: /Nécessaire à/ })).toContainText("Old papers");
+	await expect(french.getByRole("row", { name: /Demandé par/ })).toContainText("Old papers");
 });
 
 test("a group build gathers a request, its tasks and a solution", async ({ page }) => {

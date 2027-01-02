@@ -48,7 +48,7 @@ button, a menu, a search or a form works as it does everywhere else.
   the list is sorted by views.
   Each account can choose "Like", "Thanks", "Love" or "Wow", change its reaction or remove it.
   On an open request, a single "UP" arrow gives or takes back support. Reactions received before still count.
-  The UP and its count match the colour of the request or of the group build until it goes live.
+  The UP and its count follow the request or group build link. Group build titles and icons are dark grey.
   A smaller upright "UP" under each discussion comment works the same way. Both languages share the vote.
   Sort top-level comments by votes, oldest first on ties. Replies stay in publication order one level below their parent.
   Keep the replies together if the parent is removed.
@@ -78,9 +78,8 @@ button, a menu, a search or a form works as it does everywhere else.
   Above the title of a page, its kind is written small, with its icon and its colour, and leads to the list.
   An open page says nothing more. A closed page is grey and a tag says how it ended.
 - **At most one word after a name in a mixed list**, for its kind, and none in a list whose title already says it.
-  What can be reused is written in the details, in grey.
-- **In a group build, the name of a section is a blue link, with its status next to it and no type**: red "to start", yellow
-  "in progress", green "solved". A section is in progress once a task is done or a solution is suggested. A finished task is green.
+  Reusable categories have small coloured labels.
+- **Every section of a group build has a blue link and a blue status label.** A section is in progress once a task is done or a solution is suggested. A finished task is green.
 - **One blue button on each page**, for the main action. What sends a form is a small white button. Everything that leads
   somewhere else is a small underlined blue link, with an icon when it helps. In the add form, "Publish" takes the full width on a phone.
 - **The same menu everywhere**, on one line and in the same order, on a phone too.
@@ -117,7 +116,13 @@ button, a menu, a search or a form works as it does everywhere else.
   only names its stage, and "About" explains them once.
 - **A group build gathers requests around one goal**, "Done when". Each request becomes a section and keeps its own page, goal,
   tasks and discussion. A request belongs to one group build at a time. A group build opens from a request or from the list.
-  Each task has a permanent UUID and its own discussion. Group builds list the distinct solutions of their sections.
+  Each request task has a permanent UUID and its own discussion, with a path back to the request and group build.
+  Lists count distinct solutions. On a group build, solutions appear only under their own section. Expert opinions
+  follow the description, then the sections. A short list of requesters and a section index sit beside them.
+- **Expert opinions belong to a group build.** Owners and maintainers set selection criteria, questions, visibility and statistics.
+  Public submissions wait for their review. A targeted invitation matches a confirmed account email or a linked GitHub or X handle.
+  An organisation always needs a separate check by the team. Only the team sees the address submitted for that check.
+  Superadmins have a private account directory with email addresses and links to direct messages.
 - **Everything about a section is done on the page of the group build**: edit its description, its goal and its tasks, tick a
   task, link a solution, mark it as solved, take it out. Its name leads to its own page.
 - **The description and the intended use of a request take up to 320 characters.** A grey counter under the field shows
@@ -158,8 +163,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **One button saves a page**, and only what the person changed is saved, so that an old text never comes back.
 - **People can go back**: delete their message, their page or a link added by mistake.
 - **A project says its speciality and where to contribute.** Its page leads to the open issues of its GitHub repository.
-- **A list of projects says what each one is looking for.** The filter "those looking for help" only appears when it
-  changes the list.
+- **A list of projects says what each one is looking for.** The contribution filter uses the contribution text.
+  People can combine it with one or more reusable categories. Contribution text stays on the project page.
 - **A search with no exact result shows the closest pages**, then offers to edit the query or publish a request.
 - **"Share" opens when a page is published**, except when the person goes back to a request to link the project to it or to
   suggest it as an answer.
@@ -217,9 +222,9 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Tags
 
-- **Tags come from one short list**, in `app/content/tags.json`: about twenty broad topics, in small letters, in the language
-  of the reader. The form shows them all, and a project takes up to three. A narrower subject belongs to the
-  topic that covers it, so the list grows only when a real group of pages has nowhere to go.
+- **Projects take up to three tags.** Show the bilingual catalogue and existing community keywords with their project
+  counts. Rank them by the words shared with tagged projects, then by popularity. Never send a draft to a suggestion
+  service. Reuse exact matches and suggest close spellings before adding a keyword of up to 20 characters.
   The site ticks the topics that an imported repository mentions. Once a person chooses, keep their choices.
 - **The language menu sits at the right end of the footer.** Write “English” and “Français” in full. The choice is kept for
   the next visits, on every address.

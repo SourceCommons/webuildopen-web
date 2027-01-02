@@ -1,3 +1,4 @@
+import { tagChoices } from "~/lib/views/topics";
 import { joinTags, tagField } from "~/lib/http/tags";
 import { TagField } from "~/components/tag-field";
 import { data, redirect } from "react-router";
@@ -27,6 +28,7 @@ import { discussionCount, itemCrumbs, itemTabs, requireItem } from "~/lib/views/
 import { removableLinks } from "~/lib/views/links-view";
 import { pageInfo } from "~/lib/views/page";
 import { fieldKey, itemRef, localize } from "~/lib/views/present";
+import { translationLimits } from "~/lib/domain/limits";
 import type { Route } from "./+types/edit";
 
 
@@ -87,9 +89,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		address: about,
 		// What GitHub says of the licence, to compare with the one typed.
 		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
+		topics: canTag && isUsable(item) ? tagChoices(await repository.tagProjects(), lang, item.id) : undefined,
 		tags: canTag && isUsable(item) ? tags : null,
 		shown: marks({ tags, ...fields, ...about }),
-		limits,
+		limits: !isMe && state === "translated" ? translationLimits(limits) : limits,
 	};
 }
 
@@ -98,9 +101,10 @@ const isDrawing = (value: string) => /^\d{1,4}$/.test(value) && Number(value) < 
 export async function action({ request, params, context }: Route.ActionArgs) {
 	const lang = requestLang(request);
 	const services = getServices(context);
-	const { repository, limits, session, user, images } = services;
+	const { repository, session, user, images } = services;
 	const form = await readIllustratedForm(request, services);
 	const item = await requireItem(repository, request, params.slug, "edit", 307);
+	const limits = item.id !== user?.itemId && item.text.translations[lang] ? translationLimits(services.limits) : services.limits;
 	const here = itemPath(item.slugs.en, "edit");
 	if (!user) throw redirect(pagePath("signIn", { next: here }), 303);
 	const image = selectedImage(form);
@@ -274,7 +278,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 					<img src={profile.current} width="96" height="96" alt="" />
 					<div>
 						<b>{profile.values.name}</b>
-						{profile.account && <div><a href={`${profile.account}#accounts`}>{t("profile.accounts")}</a></div>}
+						{profile.account && <div><a href={`${profile.account}&tab=connections#accounts`}>{t("profile.accounts")}</a></div>}
 					</div>
 				</div>
 				{profile.canSend && <PhotoForm hasOwn={profile.photoVersion !== null} error={actionData?.errors.photo} />}
@@ -332,7 +336,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						/>
 					</>
 				)}
-				{loaderData.tags !== null && <TagField value={failed?.values.tags ?? loaderData.tags} error={failed?.errors.tags} />}
+				{loaderData.tags !== null && <TagField choices={loaderData.topics} value={failed?.values.tags ?? loaderData.tags} error={failed?.errors.tags} />}
 				<button className="primary">{t("edit.button")}</button>
 			</form>
 			{!missing && !loaderData.isBuild && <section className="wide">

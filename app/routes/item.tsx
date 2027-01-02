@@ -1,4 +1,4 @@
-import { LIMITS } from "~/lib/domain/limits";
+import { LIMITS, translationLimits } from "~/lib/domain/limits";
 import { isbot } from "isbot";
 import { MentionList } from "~/components/mention-list";
 import { MemberName } from "~/components/team";
@@ -6,6 +6,7 @@ import { ROLES } from "~/lib/domain/team";
 import { Feedback } from "~/components/feedback";
 import { data, redirect } from "react-router";
 import { z } from "zod";
+import { ExpertSection } from "~/components/experts";
 import { BuildSections } from "~/components/build-sections";
 import { BuildTeam } from "~/components/build-team";
 import { ConfirmUse, RequestActions, SolutionList } from "~/components/item-actions";
@@ -64,7 +65,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const item = await requireItem(repository, request, params.slug);
 	if (new URL(request.url).searchParams.has("team")) throw redirect(itemPath(item.slugs.en, "manage") + "#team");
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
-	const taskIds = item.isMissing || taskId || item.text.original.todo
+	const taskIds = item.isMissing
 		? (await repository.taskIds([item.id]))[item.id] ?? [] : [];
 	const task = taskId ? tasksOf(firstWritten(lang, item.text, "todo").text)?.[taskIds.indexOf(taskId)] : null;
 	if (taskId && !task) throw data(null, { status: 404 });
@@ -180,14 +181,16 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	// The group build of a request, and the ones it could join.
 	const partOf = item.buildId ? (await repository.getItems([item.buildId])).get(item.buildId) : undefined;
 	const canMove = isOpenRequest && !partOf && !!tabs.edit;
-	const [offers, parts, toGather, openBuilds, helped] = await Promise.all([
+	const [offers, parts, toGather, openBuilds, helped, experts] = await Promise.all([
 		isOpenRequest || (isBuild && stage !== "closed") ? offering(repository, lang, paramsForReply, { already: item.solutions ?? [], maintained, max: limits.query })
 			: ({ query: "", matches: [], chosen: null, own: [] } satisfies Offering),
 		isBuild ? buildSections(repository, lang, item, links, user) : null,
 		arranges ? requestsToGather(repository, user, []) : [],
 		canMove && user ? repository.listItems({ stage: "build" }) : [],
 		repository.getItems([...new Set([...needs, ...linked("solves", "to")].flatMap((one) => one.buildId ?? []))]),
+		isBuild ? repository.experts.read(item.id, "public") : null,
 	]);
+	const solutions = parts ? [] : solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id);
 	const partLink = links.find((link) => link.verb === "part_of" && link.from === item.id && link.to === partOf?.id);
 
 	return {
@@ -217,12 +220,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		}),
 		item: itemRef(lang, item),
 		offering: offers, currentSection: paramsForReply.get("section"),
-		solutions: parts ? [...new Map(parts.sections.flatMap(section => section.solutions)
-			.map(({ ref }) => [ref.id, { ref, link: null }])).values()]
-			: solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id),
+		solutions,
 		/** The group build of a request. The link is there for the people who can take the request out. */
 		partOf: partOf ? { ref: itemRef(lang, partOf), link: !partOf.outcome && partLink && (leads || item.canArrange) ? partLink.id : null } : null,
-		sections: parts?.sections ?? null, canArrange: arranges,
+		experts, sections: parts?.sections ?? null, canArrange: arranges,
 		toGather: toGather.map((one) => itemRef(lang, one)),
 		canTick: isOpenRequest && !!user && !!tabs.edit,
 		imageVersion,
@@ -246,15 +247,16 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			},
 		},
 		facts: {
+			experts: experts?.opinions.length ?? 0,
 			stage: stage && { name: stage, text: stageText(lang, item) ?? "", href: itemPath(item.slugs.en, "history") },
 			movedUrl: item.movedUrl,
 			url: item.url, repository: repositoryPath(item.url ?? ""), github: item.github, license: item.license ?? item.github?.license,
 			githubOwner: item.github?.owner ?? (item.url && openIssues(item.url) ? repositoryPath(item.url)?.split("/")[1] : null),
-			offers: reusable(item).map((type) => t(lang, `type.${type}`)).join(", "),
+			offers: reusable(item),
 			builds: [...helped.values()].filter((one) => !one.outcome).map((one) => itemRef(lang, one)),
 			neededBy: parts?.neededBy ?? neededBy.map((one) => itemRef(lang, one)),
 			usedBy: usedBy.map((one) => itemRef(lang, one)),
-			neededCount: item.neededBy,
+			neededCount: item.neededBy, solutionCount: solutions.length,
 			proof: proofText(lang, item.isMissing ? 0 : item.usedBy, uses),
 			managed: !!item.managed,
 			members: team.map(m => {
@@ -343,7 +345,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const form = await readIllustratedForm(request, services);
 	const item = await requireItem(repository, request, params.slug, undefined, 307);
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
-	if (taskId && !(await repository.taskIds([item.id]))[item.id]?.includes(taskId)) throw data(null, { status: 404 });
+	if (taskId && (!item.isMissing || !(await repository.taskIds([item.id]))[item.id]?.includes(taskId))) throw data(null, { status: 404 });
 	const here = itemPath(item.slugs.en) + (taskId ? "?task=" + taskId : "");
 	const intent = String(form.get("intent"));
 	const refuse = (errors: FormErrors) =>
@@ -502,16 +504,17 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			const page = (await repository.getItems([target])).get(target);
 			if (!page?.isMissing) throw data(null, { status: 404 });
 			const written = isLang(form.get("lang")) ? form.get("lang") as typeof lang : editedLang(lang, page);
+			const fieldLimits = written === page.text.lang ? limits : translationLimits(limits);
 			let fields: Partial<ItemFields>;
 			if (intent === "add_task") {
 				const parsed = parseForm(z.object({ label: line(limits.goal, "error.task.empty") }), form);
 				if (parsed.errors) return refuse({ form: parsed.errors.label ?? { key: "error.task.empty" } });
 				const todo = [withCurrent(page, written, {}).todo.trimEnd(), "- " + parsed.value.label].filter(Boolean).join("\n");
-				if (todo.length > limits.listField) return refuse({ form: { key: "error.task.long" } });
+				if (todo.length > fieldLimits.listField) return refuse({ form: { key: "error.task.long" } });
 				fields = { todo };
 			} else {
 				const parsed = parseForm(z.object({
-					summary: paragraphs(limits.summary, "error.summary.required"), goal: line(limits.goal), todo: paragraphs(limits.listField),
+					summary: paragraphs(fieldLimits.summary, "error.summary.required"), goal: line(fieldLimits.goal), todo: paragraphs(fieldLimits.listField),
 				}), form);
 				if (parsed.errors) return refuse(parsed.errors);
 				// Only what this person changed is saved: someone else may have edited the rest.
@@ -605,7 +608,9 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 				{facts.movedUrl && (
 					<tr><th scope="row">{t("facts.moved_to")}</th><td><ExternalLink href={facts.movedUrl} /></td></tr>
 				)}
-				{facts.offers && <tr><th scope="row">{t("facts.offers")}</th><td>{facts.offers}</td></tr>}
+				{facts.offers.length > 0 && <tr><th scope="row">{t("facts.offers")}</th><td className="categories">
+					{facts.offers.map(value => <a key={value} className={`category ${value}`} href={pagePath("projects", { type: value })}>{t(`type.${value}`)}</a>)}
+				</td></tr>}
 				{facts.url && (
 					<tr>
 						<th scope="row">{t(isPeople(item.type) ? "profile.contact" : item.type === "standard" ? "facts.official" : facts.repository ? "facts.repository" : "facts.url")}</th>
@@ -638,11 +643,23 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 				{facts.builds.length > 0 && (
 					<tr><th scope="row">{t(facts.builds.length === 1 ? "stage.build" : "nav.builds")}</th><td><ItemSeries items={facts.builds} /></td></tr>
 				)}
+				{item.type === "build" && <tr>
+					<th scope="row"><a href="#experts">{t("expert.title")}</a></th>
+					<td><a href="#experts" aria-label={t("expert.title") + " · " + facts.experts}>{facts.experts}</a></td>
+				</tr>}
+				{item.missing && <tr>
+					<th scope="row">{t("solution.list")}</th>
+					<td>{facts.solutionCount ? <a href="#solutions">{facts.solutionCount}</a> : 0}</td>
+				</tr>}
 				{facts.neededBy.length > 0 && (
 					<tr>
 						<th scope="row">{t("facts.needed_by")}</th>
 						<td>
-							<ItemSeries items={facts.neededBy} />
+							<ItemSeries items={facts.neededBy.slice(0, 3)} more={facts.neededBy.length > 3 &&
+								<details className="more-requesters">
+									<summary>{plural("count.more_projects", facts.neededBy.length - 3)}</summary>
+									<ItemSeries items={facts.neededBy.slice(3)} />
+								</details>} />
 						</td>
 					</tr>
 				)}
@@ -694,7 +711,7 @@ function Facts({ item, facts, viewer }: Pick<Route.ComponentProps["loaderData"],
 }
 
 export default function ItemPage({ loaderData, actionData }: Route.ComponentProps) {
-	const { lang, t } = useTexts();
+	const { lang, t, plural } = useTexts();
 	const shell = useShell();
 	const signedIn = Boolean(shell?.user);
 	const {
@@ -705,8 +722,13 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const seen = new Set([item.id]);
 	// The original links the names it mentions first too. It takes the place of the translation.
 	const [before, seenBefore] = [text.original, new Set([item.id])];
-	const listBefore = (name: "already" | "todo") => before?.[name] && before[name] !== text[name].lines
-		? <Markdown list value={before[name]} names={text.names} seen={seenBefore} /> : null;
+	const listBefore = (name: "already" | "todo") => {
+		if (!before?.[name] || before[name] === text[name].lines) return null;
+		return name === "todo" && item.missing
+			? <Tasks ids={loaderData.taskIds} href={tabs.page} target={item.id} todo={before.todo} lang={text.from} names={text.names}
+				seen={seenBefore} canEdit={false} limit={limits.goal} />
+			: <Markdown list value={before[name]} names={text.names} seen={seenBefore} />;
+	};
 	const textLang = text.state === "pending" ? text.lang : undefined;
 	const isBuild = item.type === "build";
 	const hasFacts = item.missing || isBuild || item.type === "project" || isResource(item.type) || facts.url || facts.topics.length > 0;
@@ -719,7 +741,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 		text.state !== "original" && <div className="page-tools"><TranslationNote text={text} /></div>;
 	const taskError = (failed("task") ?? failed("add_task"))?.errors.form;
 	const openTasks = () => <Translated ofPage from={text.from} original={listBefore("todo")}>
-		{item.missing || loaderData.taskIds.length > 0
+		{item.missing
 			? <Tasks ids={loaderData.taskIds} href={tabs.page} target={item.id} todo={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} canEdit={loaderData.canTick} limit={limits.goal} error={taskError} />
 			: <Markdown list value={text.todo.lines} names={text.names} lang={text.todo.lang} seen={seen} />}
 	</Translated>;
@@ -746,8 +768,11 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 		reportError={(failed("report") ?? failed("unsay"))?.errors.form}
 	/>;
 	if (loaderData.task) return <>
-		<p><ItemLink item={item} /></p>
-		<h1>{loaderData.task.title}</h1>
+		<nav className="path" aria-label={t("task.path")}>
+			{loaderData.partOf && <><ItemLink item={loaderData.partOf.ref} /> / </>}
+			<ItemLink item={item} />
+		</nav>
+		<h1 className="task-title">{loaderData.task.title}</h1>
 		<div data-item={loaderData.task.id}>{discussion}</div>
 	</>;
 	const title = <ItemHeading item={item} picture={picture} heading={loaderData.heading}
@@ -820,6 +845,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 						<h2 id="solutions">{t("solution.list")}</h2>
 						<SolutionList solutions={loaderData.solutions} />
 					</section>}
+					{loaderData.experts && <ExpertSection here={tabs.page} data={loaderData.experts} manage={!!tabs.manage} closed={item.stage === "closed"} />}
 					{loaderData.sections && <BuildSections build={item.id} here={tabs.page} sections={loaderData.sections} toGather={loaderData.toGather}
 						canArrange={loaderData.canArrange} limits={limits} offering={loaderData.offering} current={loaderData.currentSection} failed={actionData} />}
 					{viewer && viewer.toConfirm.length > 0 && (
@@ -829,6 +855,14 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 				</div>
 				{(hasFacts || loaderData.mentions.length > 0) && <div className="item-side">
 					{hasFacts && <Facts item={item} facts={facts} viewer={viewer} />}
+					{loaderData.sections && <nav className="section-index" aria-label={t("build.index")}>
+						<h2>{plural("build.sections", loaderData.sections.length)}</h2>
+						<ul>
+							{loaderData.sections.map(({ ref }) => <li key={ref.id}>
+								<a href={`#section-${ref.id}`} lang={ref.titleLang ?? undefined}>{ref.title}</a>
+							</li>)}
+						</ul>
+					</nav>}
 					{assistant && (
 						<details className="fill-in assistant">
 							<summary>{t("writing.title")}</summary>

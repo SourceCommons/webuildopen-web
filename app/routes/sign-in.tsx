@@ -8,7 +8,7 @@ import { DomainError } from "~/lib/domain/errors";
 import { attempt, checkRate, type FormError, readForm } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { CONTACT, HOME, pagePath, safeInternalPath } from "~/lib/i18n/paths";
+import { CONTACT, HOME, itemPath, messagesPath, pagePath, safeInternalPath } from "~/lib/i18n/paths";
 import { parseKind } from "~/lib/views/addition";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
@@ -16,7 +16,12 @@ import type { Route } from "./+types/sign-in";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
-	const { user, auth, session } = getServices(context);
+	const { user, auth, session, repository, protectConversation } = getServices(context);
+	protectConversation();
+	const tab = new URL(request.url).searchParams.get("tab");
+	if (tab === "admin" && user && !user.superadmin) throw data(null, { status: 403 });
+	const directory = tab === "admin" && user?.superadmin ? await repository.experts.directory() : null;
+	const people = directory ? await repository.getItems(directory.flatMap(person => person.page ?? [])) : null;
 	const next = safeInternalPath(new URL(request.url).searchParams.get("next"), HOME);
 	const destination = new URL(next, request.url);
 	const adding = destination.pathname === pagePath("add");
@@ -30,7 +35,12 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			path: pagePath("signIn", { next }),
 			noindex: true, crumbs: [],
 		}),
-		next,
+		next, admin: !!user?.superadmin, connections: tab === "connections",
+		workEmail: destination.pathname.endsWith("/experts/write") ? session.draft(destination.searchParams.get("draft"))?.email : undefined,
+		directory: directory?.map(person => {
+			const profile = people?.get(person.page ?? "");
+			return { ...person, href: profile ? itemPath(profile.slugs.en) : null };
+		}),
 		returnTo: privatePage ? HOME : next.replace(/\/(edit|manage)\/?(?=[?#]|$)/, ""),
 		email: user ? auth.accountEmail?.() : null,
 		kind: adding ? parseKind(destination.searchParams.get("kind")) ?? "project" : null,
@@ -119,7 +129,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function SignIn({ loaderData, actionData }: Route.ComponentProps) {
-	const { lang, t } = useTexts();
+	const { lang, t, plural } = useTexts();
 	const shell = useShell();
 	const { user, demo, flash } = shell ?? {};
 	const next = actionData?.next ?? loaderData.next;
@@ -139,10 +149,30 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 		const path = next.split(/[?#]/)[0];
 		// Switching from a profile must not reopen the previous person's page.
 		const ownProfile = path === user.href || path === user.edit;
+		const { directory, admin, connections } = loaderData;
+		const profile = !directory && !connections;
 		return (
-			<div className="auth-panel">
+			<div className="account-panel">
 				<h1>{t("auth.account")}</h1>
+				<nav className="tabs expert-tabs" aria-label={t("auth.account")}>
+					<ul>
+						<li><a aria-current={profile ? "page" : undefined} href={pagePath("signIn", { next })}>{t("admin.profile")}</a></li>
+						{!demo && <li><a aria-current={connections ? "page" : undefined} href={pagePath("signIn", { next, tab: "connections" })}>{t("auth.accounts")}</a></li>}
+						{admin && <li><a aria-current={directory ? "page" : undefined} href={pagePath("signIn", { next, tab: "admin" })}>{t("admin.title")}</a></li>}
+					</ul>
+				</nav>
 				{message}
+				{directory && <section>
+					<h2>{plural("admin.accounts", directory.length)}</h2>
+					<ul className="account-list">
+						{directory.map(person => <li key={person.id}>
+							<div>{person.href ? <a href={person.href}>{person.name}</a> : person.name}</div>
+							<div>{person.email && <a href={person.href ?? "mailto:" + encodeURIComponent(person.email)}>{person.email}</a>}</div>
+							{user.id !== person.id && person.href && <a href={messagesPath(person.id)}>{t("admin.message")}</a>}
+						</li>)}
+					</ul>
+				</section>}
+				{!directory && <>
 				<div className="identity">
 					<img src={user.picture} width="56" height="56" alt="" />
 					<div>
@@ -154,9 +184,8 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 					{user.href && <a href={user.href}>{t("auth.profile")}</a>}
 					{user.edit && <a href={user.edit}>{t("profile.title")}</a>}
 				</p>
-				{!demo && (
+				{!demo && connections && (
 					<section id="accounts">
-						<h2>{t("auth.accounts")}</h2>
 						{(!accounts || !methods.length) && <p>{t("auth.accounts_error")}</p>}
 						{actionData?.error?.key === "error.link_account" && <ErrorText error={actionData.error} />}
 						<form method="post" className="sign-in providers">
@@ -187,7 +216,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 					<button name="intent" value="logout">{t("auth.sign_out")}</button>
 				</form>
 				<p><a href={next}>{t("sign_in.back")}</a></p>
-				{!demo && (
+				{!demo && profile && (
 					<section id="delete-account">
 						<h2>{t("auth.delete")}</h2>
 						<p>{t("auth.delete_text")}</p>
@@ -205,6 +234,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 						)}
 					</section>
 				)}
+				</>}
 			</div>
 		);
 	}
@@ -252,7 +282,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 					<Field
 						id="email" name="email" type="email"
 						label={t(providers.length > 0 ? "sign_in.email_label" : "sign_in.email_only")}
-						placeholder={t("sign_in.email_placeholder")} autoComplete="email" maxLength={254} required
+						defaultValue={loaderData.workEmail} placeholder={t("sign_in.email_placeholder")} autoComplete="email" maxLength={254} required
 						error={actionData?.error?.key === "error.email" ? actionData.error : undefined}
 					/>
 					<button className="primary">{t("sign_in.email_button")}</button>

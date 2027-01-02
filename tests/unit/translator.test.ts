@@ -37,10 +37,10 @@ describe("reading a translation", () => {
 		expect(readAnswer(chinese, { response: `<text-x1>${"All human beings are born free. ".repeat(6)}</text-x1>` }, "x1")).not.toBeNull();
 	});
 
-	it("cuts at a word what the page could not hold", () => {
-		const title = readAnswer({ ...job, fields: { title: "Un nom" } }, { response: `<title-x1>${"long name ".repeat(12)}</title-x1>` }, "x1")?.title ?? "";
-		expect(title.length).toBeLessThanOrEqual(80);
-		expect(title).toMatch(/(long|name)…$/);
+	it("keeps expanded translations whole and refuses missing tasks", () => {
+		const title = "long name ".repeat(12).trim();
+		expect(readAnswer({ ...job, fields: { title: "Un nom" } }, { response: `<title-x1>${title}</title-x1>` }, "x1")?.title).toBe(title);
+		expect(readAnswer({ ...job, fields: { todo: "Lire\nPublier" } }, { response: "<todo-x1>Read</todo-x1>" }, "x1")).toBeNull();
 	});
 });
 

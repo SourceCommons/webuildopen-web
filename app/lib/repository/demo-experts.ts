@@ -1,0 +1,83 @@
+import { PROFILES } from "~/content/demo/data";
+import { DomainError } from "../domain/errors";
+import { initialSettings, nobody, socialProof, type Experts, type ExpertPage, type Opinion, type Settings } from "../domain/experts";
+import type { Session } from "../session/session";
+
+export function demoExperts(session: Session, rights: (build: string) => Promise<{ manager: boolean; member: boolean; closed: boolean }>): Experts {
+	const get = (id: string) => session.demo.experts?.[id] ?? { settings: initialSettings, opinions: [] };
+	const save = (id: string, settings: Settings, opinions: Opinion[]) =>
+		session.setDemo({ ...session.demo, experts: { ...session.demo.experts, [id]: { settings, opinions } } });
+	const identity = () => {
+		const user = session.demo.user;
+		return user ? { email: user + "@example.org", github: user, x: user } : nobody;
+	};
+	const eligible = (settings: Settings) => settings.open || (["github", "x", "email"] as const)
+		.some(key => !!settings.targets[key] && identity()[key] === settings.targets[key]);
+
+	return {
+		async directory() {
+			if (session.demo.user !== "emile") throw new DomainError("error.edit.not_yours");
+			return PROFILES.map(p => ({ id: p.id, name: p.name, page: p.itemId, email: p.id + "@example.org", verified: true }));
+		},
+		async photo() { return null; },
+		async read(build, mode) {
+			const { manager, member, closed } = await rights(build);
+			const { settings, opinions } = get(build);
+			const manage = mode === "manage";
+			if (manage && !manager) throw new DomainError("error.edit.not_yours");
+			const totals: ExpertPage["totals"] = [];
+			const published = opinions.filter(o => o.state === "published");
+			const visible = published.map(({ email: _private, ...opinion }) => {
+				const questions: Opinion["questions"] = [];
+				const answers: Opinion["answers"] = {};
+				for (const q of opinion.questions) {
+					const current = settings.questions.find(candidate => candidate.id === q.id);
+					if (!current || ((q.team || current.team) && !member)) continue;
+					const values = opinion.answers[q.id];
+					if (!values) continue;
+					if (q.show && current.show) {
+						questions.push({ ...q, card: current.card });
+						answers[q.id] = values;
+					}
+					if (q.stats && current.stats && q.type === current.type && JSON.stringify(q.rows) === JSON.stringify(current.rows)
+						&& JSON.stringify(q.options) === JSON.stringify(current.options) && (manage || (mode === "stats" && settings.publish))) {
+						values.forEach((value, index) => {
+							const row = q.type === "multiple" ? 0 : index;
+							const found = totals.find(t => t.id === q.id && t.row === row && t.value === value);
+							if (found) found.count++;
+							else totals.push({ id: q.id, row, value, count: 1 });
+						});
+					}
+				}
+				return { ...opinion, answers, questions };
+			});
+			return { settings: manage ? settings : { ...settings, targets: nobody },
+				allowed: !closed && eligible(settings), identity: mode === "write" ? identity() : nobody,
+				opinions: manage ? opinions.filter(o => o.state !== "rejected") : mode === "public" ? visible : [], totals };
+		},
+		async save(build, config) {
+			if (!(await rights(build)).manager) throw new DomainError("error.edit.not_yours");
+			const { opinions, settings } = get(build);
+			if (settings.version !== config.version) throw new DomainError("expert.changed");
+			await save(build, { ...config, version: crypto.randomUUID() }, opinions);
+		},
+		async submit(build, entry) {
+			const { settings, opinions } = get(build);
+			if (!session.demo.user || (await rights(build)).closed || !eligible(settings)) throw new DomainError("expert.restricted");
+			if (entry.version !== settings.version) throw new DomainError("expert.changed");
+			const verified = !!entry.email || entry.proof === socialProof(identity(), "github") || entry.proof === socialProof(identity(), "x");
+			const state = settings.open || entry.organization ? "pending" : "published";
+			const item: Opinion = { ...entry, id: crypto.randomUUID(), photo: false, questions: settings.questions, verified, state };
+			await save(build, settings, [item, ...opinions]);
+			return state;
+		},
+		async review(build, id, state, affiliation) {
+			const { opinions, settings } = get(build);
+			const opinion = opinions.find(o => o.id === id);
+			if (!(await rights(build)).manager || !opinion) throw new DomainError("error.edit.not_yours");
+			if (opinion.state === "rejected" || opinion.state === state) throw new DomainError("expert.changed");
+			if (state === "published" && opinion.organization && !affiliation) throw new DomainError("expert.affiliation_error");
+			await save(build, settings, opinions.map(o => o.id === id ? { ...o, state } : o));
+		},
+	};
+}

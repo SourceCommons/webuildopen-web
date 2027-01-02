@@ -60,7 +60,7 @@ export function OfferSolution({ request, here, anchor, params = {}, offering, er
 	const pages = (list: Offering["own"]) => list.map((page) =>
 		<a key={page.id} href={to({ solution: page.id })}>{page.title} · {page.label}</a>);
 	return (
-		<details id={anchor} className="fill-in offer" open={!!query || !!chosen || !!error}>
+		<details name={anchor === "solve" ? "respond" : undefined} id={anchor} className="fill-in offer" open={!!query || !!chosen || !!error}>
 			<summary>{t("solution.offer")}</summary>
 			{chosen ? (
 				<form method="post" className="stack">
@@ -125,7 +125,7 @@ export function RequestActions({
 			<div className="response-actions">
 				<OfferSolution request={request} here={here} anchor="solve" offering={offering} error={offerError} />
 				{!viewer ? <a className="gesture" href={pagePath("signIn", { next: `${here}?need=1#need` })}><StageIcon name="use" size={17} /> {t("need.button")}</a> : (
-					<details id="need" className="fill-in" open={viewer.openNeed || !!error || !!removal}>
+					<details name="respond" id="need" className="fill-in" open={viewer.openNeed || !!error || !!removal}>
 						<summary className="gesture"><StageIcon name="use" size={17} /> {t("need.button")}</summary>
 						{choices.length > 0 && (
 							<form method="post" className="action">
@@ -178,9 +178,9 @@ export function RequestActions({
 /** What was offered to a request, each with its own way out. */
 export function SolutionList({ solutions, section }: { solutions: Solution[]; section?: string }) {
 	const { t } = useTexts();
-	return (
+	const group = (start: number, size: number): ReactNode => <>
 		<ul className="solutions">
-			{solutions.map(({ ref, link }) => (
+			{solutions.slice(start, start + size).map(({ ref, link }) => (
 				<li key={ref.id}>
 					<ItemLink item={ref} tags />
 					{link && (
@@ -195,7 +195,12 @@ export function SolutionList({ solutions, section }: { solutions: Solution[]; se
 				</li>
 			))}
 		</ul>
-	);
+		{start + size < solutions.length && <details className="fill-in more-solutions">
+			<summary>{t("solution.more")}</summary>
+			{group(start + size, 10)}
+		</details>}
+	</>;
+	return group(0, 5);
 }
 
 /** Once a piece exists, each project says for itself that it now uses it. */

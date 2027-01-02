@@ -71,7 +71,7 @@ export interface Item {
 	/** Null means unknown, never "open". */
 	license: string | null;
 	spaces: string[];
-	/** Topics of the short list, shared by all translations. */
+	/** Catalogue topics and keywords, shared by all translations. */
 	tags?: string[];
 	createdBy: string;
 	createdAt: string;

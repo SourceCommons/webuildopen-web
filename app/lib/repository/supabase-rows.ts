@@ -64,7 +64,7 @@ const itemText = z.object({
 }));
 
 export const CARD_COLUMNS =
-	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url, tags, solutions, offers, build_id, can_arrange, sections, sections_done";
+	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url, tags, solutions, offers, build_id, can_arrange, sections, sections_done, sections_closed";
 
 export const cardRows = z.array(
 	z.object({
@@ -72,7 +72,7 @@ export const cardRows = z.array(
 		license: z.string().nullable(), created_by: author, created_at: date, texts: z.array(itemText),
 		solutions: z.array(z.string()).optional(),
 		offers: z.array(z.enum(RESOURCE_TYPES)), build_id: z.string().nullable(), can_arrange: z.boolean().nullable(),
-		sections: z.number(), sections_done: z.number(),
+		sections: z.number(), sections_done: z.number(), sections_closed: z.number().optional(),
 		tags: z.array(z.string()).optional(), communities: z.array(z.string()), needed_by: z.number(), used_by: z.number(), users: z.number(),
 		managed: z.boolean(), can_manage: z.boolean(), verified: z.boolean(),
 		stage: z.literal("live").nullable(), outcome: z.enum(OUTCOMES).nullable(), moved_url: z.string().nullable(),
@@ -91,7 +91,7 @@ export const cardRows = z.array(
 			text: localized(row.texts), slugs: { fr: slug("fr"), en: slug("en") },
 		};
 		return { ...item, solutions: row.solutions, ...(row.build_id && { buildId: row.build_id }), canArrange: !!row.can_arrange,
-			...(row.type === "build" && { sections: row.sections, sectionsDone: row.sections_done }), managed: row.managed, canManage: row.can_manage, verified: row.verified, neededBy: row.needed_by, usedBy: row.used_by, users: row.users,
+			...(row.type === "build" && { sections: row.sections, sectionsDone: row.sections_done, sectionsClosed: row.sections_closed ?? 0 }), managed: row.managed, canManage: row.can_manage, verified: row.verified, neededBy: row.needed_by, usedBy: row.used_by, users: row.users,
 			stats: { visits: row.visits, like: row.likes, thanks: row.thanks, love: row.loves, wow: row.wows, mine: row.my_reaction },
 			...(row.stars !== null && row.pushed_at && { github: {
 				stars: row.stars, pushedAt: row.pushed_at, owner: row.github_info?.owner, organization: !!row.github_info?.organization,

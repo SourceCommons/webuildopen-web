@@ -21,12 +21,8 @@ const SORTED_FROM = 6;
 /** Which kind of item the "add" link of each list prepares. */
 const ADD_KIND = { missing: "missing", builds: "build", projects: "project", standards: "standard" } as const;
 
-function parseType(value: string | null): ResourceType | null {
-	return RESOURCE_TYPES.find((type) => type === value) ?? null;
-}
-
 /** What the address says of a filter and an order, without what a list does by itself. */
-function query(type: ResourceType | null, sort: Sort, help = false, state?: PastState | null): Record<string, string> | undefined {
+function query(type: string | null, sort: Sort, help = false, state?: PastState | null): Record<string, string> | undefined {
 	const values = { ...(state && { state }), ...(type && { type }), ...(help && { help: "1" }), ...(sort !== "use" && { sort }) };
 	return Object.keys(values).length > 0 ? values : undefined;
 }
@@ -40,7 +36,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 	const filter: ItemFilter = LISTS[key];
 	const canFilter = key === "projects";
-	const type = canFilter ? parseType(url.searchParams.get("type")) : null;
+	const filters = url.searchParams.getAll("type").flatMap(value => value.split(","));
+	const selected = RESOURCE_TYPES.filter(value => canFilter && filters.includes(value));
+	const type = selected.join(",");
 	const past: readonly PastState[] = key === "missing" || key === "builds" ? STATES[key] : [];
 	const state = past.find((one) => one === url.searchParams.get("state")) ?? null;
 	const former = new Map(await Promise.all(past.map(async (stage) =>
@@ -49,9 +47,9 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const sort = (key !== "people" && SORTS.find((one) => one === url.searchParams.get("sort"))) || "use";
 	const requests = key === "projects" ? await openRequests(repository, lang, items) : {};
 	const contribute = key === "projects" ? items.filter(saysWhere).map((item) => item.id) : [];
-	const helped = items.filter((item) => requests[item.id] || contribute.includes(item.id));
+	const helped = items.filter(saysWhere);
 	const help = key === "projects" && url.searchParams.get("help") === "1";
-	const shown = sorted((help ? helped : items).filter((item) => !type || reusable(item).includes(type)), sort);
+	const shown = sorted((help ? helped : items).filter((item) => !type || selected.some(value => reusable(item).includes(value))), sort);
 
 	// People are described by what they look after.
 	const maintained =
@@ -59,7 +57,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const works = await repository.getItems(maintained.map((link) => link.from));
 	const byPerson = Map.groupBy(maintained, (link) => link.to);
 
-	const title = (help ? t(lang, "list.help.title") : t(lang, `nav.${key}`)) + (state ? ` · ${t(lang, `list.state.${state}`)}` : "") + (type ? ` · ${t(lang, `type.${type}`)}` : "");
+	const title = (help ? t(lang, "list.help.title") : t(lang, `nav.${key}`)) + (state ? ` · ${t(lang, `list.state.${state}`)}` : "") + (type ? ` · ${selected.map(value => t(lang, `type.${value}`)).join(", ")}` : "");
 	return {
 		page: pageInfo(lang, {
 			title, headTitle: type || help || state ? undefined : t(lang, `list.${key}.head`),
@@ -71,9 +69,8 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		key, state,
 		hasStandards: key === "projects" && (await repository.listItems(LISTS.standards)).length > 0,
 		states: past.filter((one) => one === state || former.get(one)?.length),
-		requests, contribute, help, canHelp: help || (helped.length > 0 && helped.length < items.length),
-		type, sort, sortable: key !== "people" && shown.length >= SORTED_FROM,
-		types: canFilter ? RESOURCE_TYPES.filter((name) => items.some((item) => reusable(item).includes(name))) : [],
+		requests, contribute, help, canHelp: canFilter,
+		type, selected, sort, sortable: key !== "people" && (canFilter ? items : shown).length >= SORTED_FROM,
 		entries: shown.map((item) => listEntry(lang, item)),
 		pictures: await peoplePictures(repository, items),
 		maintained: Object.fromEntries(
@@ -88,22 +85,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 
 export default function List({ loaderData }: Route.ComponentProps) {
 	const { t } = useTexts();
-	const { hasStandards, key, type, types, entries, pictures, maintained, requests, contribute, help, canHelp, sort, sortable, state, states } = loaderData;
+	const { hasStandards, key, type, selected, entries, pictures, maintained, requests, contribute, help, canHelp, sort, sortable, state, states } = loaderData;
 	const kind = key === "people" ? null : ADD_KIND[key];
-	const filterLink = (value: ResourceType | null) => (
-		<a
-			href={pagePath(key, query(value, sort, help, state))}
-			aria-current={value === type ? "true" : undefined}
-		>
-			{value ? t(`tag.${value}`) : t("list.all")}
-		</a>
-	);
+	const toggle = (value: ResourceType) => RESOURCE_TYPES.filter(one => selected.includes(one) !== (one === value)).join(",");
 	return (
 		<>
 			<div className="page-head">
-				<h1>{t(`nav.${key}`)}</h1>
+				<h1 className={key === "builds" ? "build-title" : undefined}>{t(`nav.${key}`)}</h1>
 				{kind && (
-					<a className="button primary" href={pagePath("add", { kind, ...(type ? { type } : {}) })}>
+					<a className="button primary" href={pagePath("add", { kind, ...(selected.length === 1 ? { type } : {}) })}>
 						{t(`add.link.${kind}`)}
 					</a>
 				)}
@@ -123,29 +113,18 @@ export default function List({ loaderData }: Route.ComponentProps) {
 					</ul>
 				</nav>
 			)}
-			{(types.length > 1 || (type && entries.length === 0 && types.length > 0)) && (
-				<nav className="filters" aria-label={t("list.filter")}>
-					<ul>
-						<li>{filterLink(null)}</li>
-						{types.map((value) => (
-							<li key={value}>{filterLink(value)}</li>
-						))}
-					</ul>
+			{canHelp && <>
+				<nav className="categories" aria-label={t("list.filter")}>
+					<span>{t("facts.offers")}</span>
+					{RESOURCE_TYPES.map(value => (
+						<a className={`category ${value}`} key={value} href={pagePath(key, query(toggle(value), sort, help))}
+							aria-current={selected.includes(value) || undefined}>{t(`type.${value}`)}</a>
+					))}
 				</nav>
-			)}
-			{canHelp && (
-				<nav className="filters" aria-label={t("list.filter_help")}>
-					<ul>
-						{[false, true].map((value) => (
-							<li key={String(value)}>
-								<a href={pagePath(key, query(type, sort, value))} aria-current={value === help ? "true" : undefined}>
-									{t(value ? "list.help" : "list.help_all")}
-								</a>
-							</li>
-						))}
-					</ul>
+				<nav className="contribution-filter" aria-label={t("list.filter_help")}>
+					<a href={pagePath(key, query(type, sort, !help))} aria-current={help || undefined}>{t("list.help")}</a>
 				</nav>
-			)}
+			</>}
 			{sortable && (
 				<nav className="filters" aria-label={t("list.sort")}>
 					<ul>
