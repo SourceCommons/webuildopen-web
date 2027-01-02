@@ -52,7 +52,7 @@ it("publishes a prompt that everyone reads and rates once, except its author", a
 	expect(await read(null, prompt)).toMatchObject({ body: "Transcribe this page line by line.", ratings: [], count: 0, average: null });
 	await expect(rate(null, { prompt })).rejects.toThrow(/permission denied/);
 	await expect(rate(people.author, { prompt })).rejects.toThrow("error.rating.own");
-	await expect(rate(people.reader, { prompt }, { stars: null, body: " " })).rejects.toThrow("error.rating.empty");
+	await expect(rate(people.reader, { prompt }, { stars: null, body: " \n" })).rejects.toThrow("error.rating.empty");
 	await expect(rate(people.reader, { prompt }, { stars: 6 })).rejects.toThrow(/violates check/);
 	const first = await rate(people.reader, { prompt });
 	expect(await rate(people.reader, { prompt }, { stars: 2 })).toBe(first);
@@ -80,6 +80,10 @@ it("shows a prompt meant for experts to nobody else, then only to them once its 
 	const prompt = await write(people.author, { audience: "experts" });
 	// Writing one is also asking for the offer.
 	expect(await run(people.author, "my_pro()")).toEqual({ expertise: "", projects: [] });
+	// Once out of the list, correcting the prompt does not join again.
+	await run(people.author, "leave_pro()");
+	await write(people.author, { audience: "experts", body: "Corrected." }, prompt);
+	expect(await run(people.author, "my_pro()")).toBeNull();
 	for (const who of [null, people.reader, people.admin, people.expert]) {
 		expect(await read(who, prompt)).toBeNull();
 		expect(await run(who, "list_prompts(null,false)")).toEqual([]);
@@ -160,7 +164,8 @@ it("keeps an expert review private, then only for the people who have Pro", asyn
 	await rate(people.expert, { work: project }, { body: "Private" });
 	expect(JSON.stringify(await ratingsOf(null))).not.toContain("Private");
 	await base.db.query("delete from private.pro_accounts");
-	// Nor does it come back in public afterwards.
+	// Nor does it come back in public afterwards. A new one that was announced as private is not published either.
+	await expect(rate(people.reader, { work: project }, { expert: true })).rejects.toThrow("error.rating.changed");
 	await rate(people.expert, { work: project }, { body: "Still private" });
 	expect(JSON.stringify(await ratingsOf(null))).not.toContain("Still");
 	await run(people.expert, "unrate($1)", [later]);
@@ -249,6 +254,11 @@ it("counts what the storage really holds", async () => {
 		await expect(run(people.reader, `${name}($1)`, [name === "delete_prompt" ? prompt : file])).rejects.toThrow("error.files.remove");
 	}
 	await expect(run(people.reader, "open_prompt_file($1,'b.pdf',2000000)", [prompt])).rejects.toThrow("error.files.heavy");
+	// Small files announced together do not let large ones in.
+	const second = await run<string>(people.reader, "open_prompt_file($1,'b.pdf',1)", [prompt]);
+	await base.db.query("update storage.objects set metadata = '{\"size\":10485760}' where name like $1", [`${prompt}/%`]);
+	await expect(store(people.reader, prompt, second, 1)).rejects.toThrow(/row-level security/);
+	await run(people.reader, "drop_prompt_file($1)", [second]);
 	// Time does not make it lighter.
 	await base.db.query("update private.prompt_files set created_at = now() - interval '2 days' where id = $1", [file]);
 	await base.db.query("select private.retire_prompts()");

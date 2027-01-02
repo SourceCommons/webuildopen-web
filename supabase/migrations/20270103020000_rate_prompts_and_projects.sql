@@ -78,7 +78,7 @@ create table private.ratings (
 	created_at timestamptz not null default now(),
 	edited_at timestamptz,
 	check ((prompt_id is null) <> (item_id is null)),
-	check (stars is not null or btrim(body) <> ''),
+	check (stars is not null or body ~ '\S'),
 	check (expert or not shown),
 	unique (prompt_id, author),
 	unique (item_id, author)
@@ -235,6 +235,7 @@ language plpgsql security definer set search_path = '' as $$
 declare
 	me uuid := private.active_profile();
 	p private.prompts;
+	was text;
 begin
 	if me is null then perform private.refuse('error.signed_out'); end if;
 	-- One person's changes wait for each other, so that no limit is passed twice at once.
@@ -251,6 +252,7 @@ begin
 			array(select jsonb_array_elements_text(entry -> 'tags')), coalesce((entry ->> 'sharesFiles')::boolean, false),
 			nullif(entry -> 'translated', 'null')) returning * into p;
 	else
+		select audience into was from private.prompts where id = target and author = me;
 		update private.prompts set audience = entry ->> 'audience', lang = entry ->> 'lang', title = entry ->> 'title',
 			body = entry ->> 'body', tags = array(select jsonb_array_elements_text(entry -> 'tags')),
 			shares_files = coalesce((entry ->> 'sharesFiles')::boolean, false), translated = nullif(entry -> 'translated', 'null'),
@@ -259,7 +261,7 @@ begin
 		if not found then perform private.refuse('error.edit.not_yours'); end if;
 		perform private.check_files(p);
 	end if;
-	if p.audience = 'experts' then insert into private.pro_requests (person) values (me) on conflict do nothing; end if;
+	if p.audience = 'experts' and was is distinct from 'experts' then insert into private.pro_requests (person) values (me) on conflict do nothing; end if;
 	return p.id;
 end
 $$;
@@ -268,6 +270,7 @@ $$;
 create function private.delete_prompt(target uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
+	perform 1 from public.profiles where id = private.active_profile() for update;
 	if exists (select from private.prompts where id = target and author = private.active_profile()) and private.has_objects(target) then
 		perform private.refuse('error.files.remove');
 	end if;
@@ -341,8 +344,17 @@ $$;
 
 create function private.may_send_file(path text) returns boolean
 language sql stable security definer set search_path = '' as $$
+	-- Announcing a small file then sending a large one gains nothing: what is already there is weighed again.
 	select exists (select from private.prompt_files f join private.prompts p on p.id = f.prompt_id
-		where path = p.id || '/' || f.id and p.author = private.active_profile() and not f.stored)
+		where path = p.id || '/' || f.id and p.author = private.active_profile() and not f.stored
+			and f.size + (
+				select coalesce(sum((o.metadata ->> 'size')::bigint), 0) from storage.objects o
+				join private.prompt_files g on o.name = g.prompt_id || '/' || g.id
+				join private.prompts q on q.id = g.prompt_id
+				where o.bucket_id = 'prompt-files' and q.author = p.author and q.audience = p.audience
+			) <= (case when p.audience = 'experts' then 1073741824 else 10485760 end)
+			and f.size + (select coalesce(sum((o.metadata ->> 'size')::bigint), 0) from storage.objects o
+				where o.bucket_id = 'prompt-files') <= 800000000)
 $$;
 create function private.may_read_file(path text) returns boolean
 language sql stable security definer set search_path = '' as $$
@@ -432,7 +444,7 @@ declare
 	made uuid;
 begin
 	if me is null then perform private.refuse('error.signed_out'); end if;
-	if note is null and said = '' then perform private.refuse('error.rating.empty'); end if;
+	if note is null and said !~ '\S' then perform private.refuse('error.rating.empty'); end if;
 	if (select count(*) from private.ratings where author = me and created_at > now() - interval '1 minute') >= 6 then
 		perform private.refuse('error.too_fast');
 	end if;
@@ -449,6 +461,8 @@ begin
 		if private.is_on_team(work, me) then perform private.refuse('error.rating.own'); end if;
 		by_expert := private.is_pro(call.person) and private.is_expert(me);
 	end if;
+	-- The page said that this review would be private.
+	if coalesce((entry ->> 'expert')::boolean, false) and not by_expert then perform private.refuse('error.rating.changed'); end if;
 	update private.ratings set stars = note, body = said, lang = entry ->> 'lang', translated = nullif(entry -> 'translated', 'null'), edited_at = now(),
 		-- A private review never becomes public, and what is written for someone who has Pro is private.
 		expert = ratings.expert or by_expert
