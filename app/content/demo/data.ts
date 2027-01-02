@@ -175,6 +175,7 @@ export const ITEMS: SeedItem[] = [
 			body:
 				"Les anciens noms de lieux datés sont une liste de noms d’autrefois, " +
 				"avec les années où chacun était en usage.",
+			goal: "Chaque nom a une année de début et une année de fin.",
 			todo: "Choisir la licence\nTrouver qui s’en occupe",
 		},
 	},
@@ -188,24 +189,21 @@ export const ITEMS: SeedItem[] = [
 			body:
 				"Le raccord entre tuiles de relief est un bout de code qui aligne les bords " +
 				"de deux morceaux de carte voisins.",
+			goal: "Le relief continue d’une tuile à l’autre, sans marche ni trait.",
 			todo: "Choisir la licence\nTrouver qui s’en occupe",
 		},
 	},
 	{
-		id: "shared-old-map", type: "code", isMissing: true, stage: "build", url: null, license: null,
+		id: "shared-old-map", type: "build", isMissing: false, url: null, license: null,
 		spaces: ["maps"], createdBy: "atelier-nord", createdAt: "2026-12-08T09:00:00Z",
 		slugs: { fr: "carte-commune-des-paroisses", en: "shared-map-of-parishes" }, lang: "fr",
 		fields: {
 			title: "Carte commune des paroisses",
 			summary: "Une seule carte en relief, que chaque projet complète avec ses lieux.",
 			goal: "On passe d’une paroisse à sa voisine sans quitter la carte.",
-			todo: "Relier les reliefs de deux régions\nAfficher les familles de chaque paroisse",
 		},
 	},
 ];
-
-/** The group builds of the demo, and who opened them. */
-export const BUILDS = [{ item: "shared-old-map", by: "atelier-nord", at: "2026-12-16T09:00:00Z" }];
 
 type SeedLink = [from: string, verb: Link["verb"], to: string, by: string, at: string];
 
@@ -226,9 +224,10 @@ const LINK_ROWS: SeedLink[] = [
 	["vieux-papiers", "needs", "dated-place-names", "ruth", "2026-12-14T10:10:00Z"],
 	["petit-relief", "needs", "dated-place-names", "atelier-nord", "2026-12-15T11:00:00Z"],
 	["petit-relief", "needs", "relief-tile-join", "atelier-nord", "2026-12-12T09:05:00Z"],
-	["petit-relief", "needs", "shared-old-map", "atelier-nord", "2026-12-08T09:05:00Z"],
-	["racines", "needs", "shared-old-map", "emile", "2026-12-13T09:00:00Z"],
-	["shared-old-map", "maintained_by", "atelier-nord", "atelier-nord", "2026-12-16T09:00:00Z"],
+	["shared-old-map", "maintained_by", "atelier-nord", "atelier-nord", "2026-12-08T09:00:00Z"],
+	["relief-tile-join", "part_of", "shared-old-map", "atelier-nord", "2026-12-16T09:00:00Z"],
+	["dated-place-names", "part_of", "shared-old-map", "atelier-nord", "2026-12-16T09:05:00Z"],
+	["parish-boundaries", "solves", "dated-place-names", "atelier-nord", "2026-12-17T09:00:00Z"],
 ];
 
 export const LINKS: Link[] = LINK_ROWS.map(([from, verb, to, by, at], index) => ({

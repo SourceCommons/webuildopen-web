@@ -24,11 +24,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user, limits } = getServices(context);
 	const item = await requireItem(repository, lang, params.slug, "history");
-	const [history, messageCount, links, maintained] = await Promise.all([
+	const [history, messageCount, links] = await Promise.all([
 		repository.historyOf(item.id),
 		discussionCount(repository, item),
 		repository.linksOf([item.id]),
-		user ? repository.maintainedItems() : [],
 	]);
 	const revisions = await revisionViews(repository, lang, history);
 	const title = t(lang, "history.title", { title: itemRef(lang, item).title });
@@ -40,7 +39,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		}),
 		tabs: itemTabs(lang, item, messageCount, links, user),
 		steps, goal: firstWritten(lang, item.text, "goal"),
-		rights: stageRights(item, links, user, maintained), limits,
+		rights: stageRights(item, user), limits,
 		// The steps already hold the rest.
 		revisions: steps ? [] : revisions,
 	};
@@ -67,11 +66,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	};
 
 	switch (intent) {
-		case "open": {
-			const parsed = parseForm(z.object({ goal: line(limits.goal, "error.goal") }), form);
-			if (parsed.errors) return refuse(parsed.errors);
-			return change("build_opened", () => repository.openBuild(item.id, lang, parsed.value.goal), itemPath(lang, item.slugs[lang]));
-		}
 		case "built": {
 			const parsed = parseForm(z.object({
 				url: address(limits, "error.url"), type: z.enum(["project", ...RESOURCE_TYPES], { error: "error.type" }), license: line(limits.license),
@@ -90,8 +84,6 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 		}
 		case "reopen":
 			return change("reopened", () => repository.moveStage(item.id, { to: "open" }));
-		case "undo":
-			return change("build_undone", () => repository.moveStage(item.id, { to: "request" }));
 		default:
 			throw data(null, { status: 400 });
 	}

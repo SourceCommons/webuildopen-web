@@ -9,7 +9,7 @@ import { DomainError } from "~/lib/domain/errors";
 import { LIMITS } from "~/lib/domain/limits";
 import { isCommunity } from "~/lib/domain/spaces";
 import { stageOf } from "~/lib/domain/stages";
-import { isResource } from "~/lib/domain/types";
+import { isReusable } from "~/lib/domain/types";
 import { slugify } from "~/lib/domain/text";
 import { attempt, checkRate, type FormErrors, line, parseForm, readIllustratedForm, typedValues } from "~/lib/http/forms";
 import { ErrorText } from "~/components/forms";
@@ -55,10 +55,9 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const active = isCommunity(space);
 	const sections = [
 		{ key: "missing", kind: "missing", entries: items.filter(item => stageOf(item) === "request") },
-		// A group build starts as a request, so nothing is published from here.
-		{ key: "builds", kind: null, entries: items.filter(item => stageOf(item) === "build") },
+		{ key: "builds", kind: "build", entries: items.filter(item => stageOf(item) === "build") },
 		{ key: "projects", kind: "project", entries: items.filter(item => !item.isMissing && item.type === "project") },
-		{ key: "resources", kind: "resource", entries: items.filter(item => !item.isMissing && isResource(item.type)) },
+		{ key: "resources", kind: "resource", entries: items.filter(item => isReusable(item)) },
 		{ key: "standards", kind: "standard", entries: items.filter(item => item.type === "standard") },
 	] as const;
 	const pages = sections.flatMap(section => section.entries.map(item => listEntry(lang, item).ref));
@@ -181,11 +180,11 @@ export default function Space({ loaderData, actionData }: Route.ComponentProps) 
 				<section key={key} aria-labelledby={key}>
 					<div className="section-head">
 						<h2 id={key}>{t(`nav.${key}`)} <span className="meta">{entries.length}</span></h2>
-						{kind && <a href={pagePath(lang, "add", { kind, community: name })}>
+						<a href={pagePath(lang, "add", { kind, community: name })}>
 							{t(kind === "project" ? "space.add_project" : `add.link.${kind}`)}
-						</a>}
+						</a>
 					</div>
-					<ItemList listed entries={entries} requests={requests} contribute={contribute} empty={t(`list.empty.${key}`)} />
+					<ItemList listed={key !== "resources"} entries={entries} requests={requests} contribute={contribute} empty={t(`list.empty.${key}`)} />
 				</section>
 			))}
 			<p className="follow"><a href={page.feed}>{t("feed.link")}</a></p>

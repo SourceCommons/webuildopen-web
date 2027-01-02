@@ -1,5 +1,5 @@
 import {
-	isPeople, isUsable, type Item, type ItemCard, type ItemFields, type ItemType, type Stats, type Lang, type Localized, type Provenance, type Space, type Use, type WritingLang,
+	isPeople, isUsable, type Item, type ResourceType, type ItemCard, type ItemFields, type ItemType, type Stats, type Lang, type Localized, type Provenance, type Space, type Use, type WritingLang,
 } from "../domain/types";
 import { byVisits } from "../domain/search";
 import { type Outcome, type Stage, stageOf } from "../domain/stages";
@@ -46,11 +46,11 @@ export function firstWritten(lang: Lang, text: Localized<ItemFields>, name: "alr
 }
 
 /** "Group build", or "Closed: solved". Null for a page that never was a request. */
-export function stageText(lang: Lang, item: Pick<Item, "isMissing" | "stage" | "outcome">): string | null {
+export function stageText(lang: Lang, item: Pick<Item, "type" | "isMissing" | "stage" | "outcome">): string | null {
 	const stage = stageOf(item);
 	if (!stage) return null;
 	if (item.outcome) return t(lang, "plain.fact", { name: t(lang, "stage.closed"), value: t(lang, `outcome.${item.outcome}`) });
-	return t(lang, stage === "request" ? "facts.to_build" : `stage.${stage}`);
+	return t(lang, stage === "request" ? "facts.to_build" : stage === "build" ? "facts.build_open" : `stage.${stage}`);
 }
 
 /** What each field is called. A project uses two of them for its speciality and its open tasks. */
@@ -73,13 +73,15 @@ export interface ItemRef {
 	/** Where it stands, for a page that is or was a request. */
 	stage?: Stage;
 	outcome?: Outcome;
+	/** What a project lets others reuse. */
+	offers?: ResourceType[];
 }
 
 export function itemRef(lang: Lang, item: Item & { stats?: Stats }): ItemRef {
 	const passage = localize(lang, item.text);
 	const stage = stageOf(item);
 	return {
-		...(stage && { stage }), ...(item.outcome && { outcome: item.outcome }),
+		...(stage && { stage }), ...(item.outcome && { outcome: item.outcome }), ...(item.offers?.length && { offers: item.offers }),
 		...(item.verified && { verified: true }), ...(item.stats && { stats: item.stats }), id: item.id, href: itemPath(lang, item.slugs[lang]), title: passage.fields.title,
 		titleLang: passage.lang === lang ? null : passage.lang, type: item.type, missing: item.isMissing,
 	};
@@ -90,6 +92,9 @@ export function toneOf({ type, missing, stage }: Pick<ItemRef, "type" | "missing
 	if (stage === "closed" || stage === "build") return stage;
 	return missing ? "missing" : type;
 }
+
+/** Requests and group builds count the projects that wait for them, and take one vote. */
+export const isEffort = ({ type, missing }: Pick<ItemRef, "type" | "missing">) => missing || type === "build";
 
 /** The class of a link to a page that does not simply exist. */
 export function linkClass(ref: Pick<ItemRef, "type" | "missing" | "stage">): string | undefined {
@@ -175,6 +180,8 @@ export interface ListEntry {
 	pending: boolean;
 	/** How many projects need it. Null for what already exists. */
 	needed: number | null;
+	/** How far a group build has gone. */
+	progress: { done: number; total: number } | null;
 	/** Who uses it and under which licence. Null for a request, a standard and a profile. */
 	evidence: Evidence | null;
 }
@@ -184,7 +191,8 @@ export function listEntry(lang: Lang, item: ItemCard): ListEntry {
 	return {
 		ref: itemRef(lang, item), summary: passage.fields.summary,
 		summaryLang: passage.lang === lang ? null : passage.lang, pending: passage.state === "pending",
-		needed: item.isMissing ? item.neededBy : null,
+		needed: item.isMissing ? item.neededBy : (item.type === "build" && item.neededBy) || null,
+		progress: item.sections ? { done: item.sectionsDone ?? 0, total: item.sections } : null,
 		evidence: isUsable(item) ? { projects: item.usedBy, people: item.users, license: item.license ?? item.github?.license ?? null } : null,
 	};
 }

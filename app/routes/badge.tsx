@@ -11,7 +11,7 @@ export async function loader({ params: { lang, id }, context }: Route.LoaderArgs
 	const item = isLang(lang) ? (await repository.getItems([id])).get(id) : undefined;
 	if (!isLang(lang) || !item || isPeople(item.type)) throw new Response(null, { status: 404 });
 	let value = t(lang, "badge.see");
-	if (item.isMissing && item.neededBy) value = plural(lang, "count.needed", item.neededBy);
+	if ((item.isMissing || item.type === "build") && item.neededBy) value = plural(lang, "count.needed", item.neededBy);
 	else if (item.usedBy + item.users) value = t(lang, "list.used", { who: usersText(lang, item.usedBy, item.users) });
 	else if (item.type === "project") {
 		const asked = (await repository.linksOf([id])).filter((link) => link.from === id && link.verb === "needs");

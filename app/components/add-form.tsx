@@ -5,10 +5,10 @@ import type { FormErrors } from "~/lib/http/forms";
 import { pagePath } from "~/lib/i18n/paths";
 import { ADD_KINDS, type AddKind } from "~/lib/views/addition";
 import type { ItemRef } from "~/lib/views/present";
-import { EditorScript, ProjectField } from "./suggestions";
-import { CommunityField, ErrorText, Field, LanguageField, RequestFields } from "./forms";
+import { EditorScript, PageField } from "./suggestions";
+import { CommunityField, ErrorText, Field, LanguageField, OffersField, RequestFields } from "./forms";
 import { ImageField } from "./item-image";
-import { ItemSeries } from "./items";
+import { ItemLink, ItemSeries } from "./items";
 import { CsrfField, Rich, TextToCopy, useShell, useTexts } from "./shell";
 
 interface AddFormProps {
@@ -32,6 +32,10 @@ interface AddFormProps {
 	spaces: string[];
 	spaceIds: Record<string, string>;
 	projects: ItemRef[];
+	/** The requests that a group build can gather, and the ones already ticked. */
+	requests: ItemRef[];
+	/** What this page is for: a request to answer or to need, or a group build to complete. */
+	purpose: { kind: "solution" | "need" | "section"; ref: ItemRef } | null;
 	repositories: { name: string; url: string }[];
 	limits: TextLimits;
 }
@@ -82,6 +86,9 @@ export function AddForm(props: AddFormProps) {
 	const { lang, t } = useTexts();
 	const takesRepository = kind === "project" || kind === "resource";
 	const isRequest = kind === "missing";
+	const isBuild = kind === "build";
+	const { purpose } = props;
+	const sections = (values.sections ?? "").split(",");
 	const user = useShell()?.user;
 	const focusTitle = !values.title && (kind !== "resource" || !!values.url) && !Object.keys(errors).length;
 	const typeField = (
@@ -110,6 +117,7 @@ export function AddForm(props: AddFormProps) {
 					))}
 				</ul>
 			</nav>
+			{purpose && <p className="tagline"><Rich k={`add.for.${purpose.kind}`} page={<ItemLink item={purpose.ref} newTab />} /></p>}
 			{props.expired && <p role="alert" className="error">{t("add.expired")}</p>}
 			{!props.hasDraft && (
 				<div className="fill-ins">
@@ -129,19 +137,36 @@ export function AddForm(props: AddFormProps) {
 				</form>
 			)}
 			<form method="post" data-write={kind} data-blank={pagePath(lang, "add", { kind })} data-returned={props.fromAction || undefined}
-				data-saved={props.hasDraft || undefined} encType={user && props.canIllustrate ? "multipart/form-data" : undefined} action={props.expired ? pagePath(lang, "add", { kind }) : undefined} className={isRequest ? "stack wide editor wanting" : "stack wide editor"}>
+				data-saved={props.hasDraft || undefined} encType={user && props.canIllustrate ? "multipart/form-data" : undefined} action={props.expired ? pagePath(lang, "add", { kind }) : undefined} className={`stack wide editor${isRequest ? " wanting" : isBuild ? " building" : ""}`}>
 				<CsrfField />
 				{takesRepository && <AddressField {...props} />}
 				<input type="hidden" name="kind" value={kind} />
 				{takesRepository && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
+				{isRequest && <input type="hidden" name="forBuild" value={values.forBuild ?? ""} />}
 				{isRequest ? (
-					<RequestFields values={values} errors={errors} limits={limits} focusTitle={focusTitle} typeField={typeField} />
+					<RequestFields isSection={purpose?.kind === "section"} values={values} errors={errors} limits={limits} focusTitle={focusTitle} typeField={typeField} />
 				) : <>
 					<Field id="title" name="title" rows={1} {...{ autoFocus: focusTitle }} maxLength={limits.title}
-						required error={errors.title} defaultValue={values.title} label={t("add.title.default")} />
+						required error={errors.title} defaultValue={values.title} label={t(isBuild ? "add.title.build" : "add.title.default")} />
 					<Field id="summary" name="summary" maxLength={limits.summary} required error={errors.summary}
 						rows={3} label={t("add.summary.default")} defaultValue={values.summary} />
 				</>}
+				{isBuild && <Field id="goal" name="goal" rows={2} maxLength={limits.goal} required error={errors.goal}
+					label={t("field.goal")} defaultValue={values.goal} />}
+				{isBuild && props.requests.length > 0 && (
+					<fieldset className="communities">
+						<legend>{t("add.build.sections")}</legend>
+						<div className="picks">
+							{props.requests.map((request) => (
+								<label key={request.id}>
+									<input type="checkbox" name="section" value={request.id} defaultChecked={sections.includes(request.id)} />
+									<span>{request.title}</span>
+								</label>
+							))}
+						</div>
+					</fieldset>
+				)}
+				{kind === "project" && <OffersField value={values.offers} />}
 				{kind === "resource" && typeField}
 				{props.canIllustrate && <ImageField guest={!user} draftKey={values.imageKey ?? ""} error={errors.image} reselect={props.reselect && !values.imageKey} />}
 				{kind === "standard" && (
@@ -151,7 +176,7 @@ export function AddForm(props: AddFormProps) {
 				{isRequest && projects.length > 0 && (
 					<div className="field">
 						<label htmlFor="project">{t("add.missing.project")}</label>
-						<ProjectField id="project" projects={projects} value={values.project} optional />
+						<PageField id="project" pages={projects} value={values.project} optional />
 					</div>
 				)}
 				{takesRepository && <TagField value={values.tags} data={values.tagData} suggest={!props.fromAction && !props.hasDraft} topics={values.topics} error={errors.tags} />}

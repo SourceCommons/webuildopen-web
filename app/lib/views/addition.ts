@@ -4,8 +4,8 @@ import type { FormErrors } from "../http/forms";
 import type { Repository } from "../repository/types";
 import { type ItemRef, itemRef, type ListEntry, listEntry } from "./present";
 
-/** The four things a person may add. */
-export const ADD_KINDS = ["project", "resource", "standard", "missing"] as const;
+/** What a person may add. */
+export const ADD_KINDS = ["project", "resource", "standard", "missing", "build"] as const;
 export type AddKind = (typeof ADD_KINDS)[number];
 
 export function parseKind(value: unknown): AddKind | null {
@@ -33,7 +33,7 @@ export async function findLookAlikes(
 		const projects = await close(["project", "standard", ...RESOURCE_TYPES]);
 		return { candidates: [], projects: projects.map((item) => itemRef(lang, item)) };
 	}
-	const types = kind === "standard" ? (["standard"] as const) : RESOURCE_TYPES;
+	const types = kind === "standard" || kind === "build" ? [kind] : RESOURCE_TYPES;
 	const candidates = await close(types);
 	return { candidates: candidates.map((item) => listEntry(lang, item)), projects: [] };
 }

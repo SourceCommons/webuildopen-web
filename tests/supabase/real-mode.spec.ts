@@ -73,9 +73,9 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 	await page.getByRole("table", { name: "En bref" }).getByRole("link", { name: "Généalogie" }).click();
 	await expect(page).toHaveURL("/genealogie");
 	const sitemap = await (await page.request.get("/sitemap.xml")).text();
-	expect(sitemap.match(/<loc>[^<]*\/genealogie<\/loc>/g)).toHaveLength(1);
+	// A community is listed from its first request.
+	expect(sitemap).not.toContain("/genealogie</loc>");
 	expect(sitemap).not.toMatch(/\/(espaces|spaces)\//);
-	expect(sitemap).toMatch(/<loc>[^<]*\/genealogie\?lang=fr<\/loc><lastmod>\d{4}-/);
 	expect(sitemap).toMatch(/<loc>[^<]*\/fr\/racines<\/loc><lastmod>\d{4}-/);
 	// Nothing there yet: search engines are not sent to an empty list.
 	expect(sitemap).not.toContain("/fr/standards</loc>");
@@ -89,6 +89,9 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page).toHaveURL(/\/fr\/registres-anciens-transcrits$/);
 	await expect(page.locator(".item-text .lead")).toHaveText(usage);
+	const listed = await (await page.request.get("/sitemap.xml")).text();
+	expect(listed.match(/<loc>[^<]*\/genealogie<\/loc>/g)).toHaveLength(1);
+	expect(listed).toMatch(/<loc>[^<]*\/genealogie\?lang=fr<\/loc><lastmod>\d{4}-/);
 	await page.goto("/fr/registres-anciens-transcrits/modifier");
 	await expect(page.locator("#summary")).toHaveValue(usage);
 	await expect(page.locator("#summary")).toHaveAttribute("maxlength", "320");
@@ -109,14 +112,15 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 
 test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	await signIn(page, "Ruth", "/en/registres-anciens-transcrits-en");
-	await page.locator(".request-support summary").click();
-	await page.locator(".request-support a").click();
+	await page.locator("#need summary").click();
+	await page.locator("#need a").click();
 	await page.getByLabel("Name").fill("Old papers");
 	await page.getByLabel("Description").fill("read old handwriting");
 	await page.getByRole("button", { name: "Publish" }).click();
-	await expect(page).toHaveURL(/registres-anciens-transcrits-en\?need=1#need$/);
-	await expect(page.locator("#need")).toContainText("Old papers");
-	await expect(page.locator("#reply-text")).toHaveValue("");
+	// The new project needs the request at once.
+	await expect(page).toHaveURL(/registres-anciens-transcrits-en$/);
+	const facts = page.getByRole("table", { name: "At a glance" });
+	await expect(facts.getByRole("link", { name: "Old papers" })).toBeVisible();
 
 	// Short prefixes and writes use the signed-in person's actual database permissions.
 	await page.goto("/en/old-papers/edit");
@@ -127,7 +131,7 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	await page.getByRole("button", { name: "Add the link" }).click();
 	await expect(page.locator(".linking [role=status]")).toContainText("The link has been added");
 	await page.getByText("Remove a link").click();
-	await expect(page.locator("#unlink option")).toHaveText("Old papers uses Racines (en)");
+	await page.locator("#unlink").selectOption({ label: "Old papers uses Racines (en)" });
 	await page.locator(".linking details button").click();
 	await expect(page.locator(".linking [role=status]")).toHaveText("The link is removed.");
 	await expect(page.locator("#body")).toHaveValue("Work in progress");
@@ -135,9 +139,6 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	// Without accents, and without the exact words.
 	await page.goto("/en/search?q=registre+ancien");
 	await page.getByRole("main").getByRole("link", { name: "Registres anciens transcrits (en)" }).click();
-	await page.locator(".request-support summary").click();
-	await page.getByRole("button", { name: "Link", exact: true }).click();
-	const facts = page.getByRole("table", { name: "At a glance" });
 	await expect(facts.getByRole("link", { name: "Racines" })).toBeVisible();
 	await expect(facts.getByRole("link", { name: "Old papers" })).toBeVisible();
 	await page.getByLabel("Your message").fill("I have 80 pages already checked.");
@@ -157,12 +158,12 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	await page.getByRole("button", { name: "Supprimer mon message" }).last().click();
 	await expect(page.getByText("Votre message est supprimé.")).toBeVisible();
 	await expect(page.getByRole("listitem").filter({ hasText: "Envoyé trop vite." })).toHaveCount(0);
-	await page.locator(".request-support summary").click();
+	await page.locator("#need summary").click();
 	await page.getByRole("button", { name: /^Retirer .*Old papers.* de cette demande$/ }).click();
 	await expect(page.getByText("Le lien est retiré.")).toBeVisible();
 	await expect(page.getByRole("table", { name: "En bref" }).getByRole("link", { name: "Old papers" })).toHaveCount(0);
-	await page.locator(".request-support summary").click();
-	await page.getByRole("button", { name: "Associer", exact: true }).click();
+	await page.locator("#need summary").click();
+	await page.getByRole("button", { name: "Ajouter mon projet", exact: true }).click();
 	await expect(page.getByText("Le projet est ajouté à cette demande.")).toBeVisible();
 	await page.getByRole("link", { name: "Mon compte" }).click();
 	await page.getByRole("button", { name: "Se déconnecter" }).click();
@@ -172,8 +173,8 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 
 test("the piece gets translated, renamed, built, then confirmed", async ({ page }) => {
 	await signIn(page, "Camille", "/en/registres-anciens-transcrits-en/edit");
-	await page.getByLabel("Name").fill("Transcribed old registers");
-	await page.getByLabel("Description").fill("Names, dates and places read from old registers.");
+	await page.locator("#title").fill("Transcribed old registers");
+	await page.locator("#summary").fill("Names, dates and places read from old registers.");
 	await page.getByRole("button", { name: "Save" }).click();
 	await expect(page).toHaveURL(/\/en\/transcribed-old-registers$/);
 	const former = await page.request.get("/en/registres-anciens-transcrits-en", { maxRedirects: 0 });
@@ -196,7 +197,81 @@ test("the piece gets translated, renamed, built, then confirmed", async ({ page 
 	await page.getByRole("button", { name: "Oui, ce projet l’utilise" }).click();
 	const french = page.getByRole("table", { name: "En bref" });
 	await expect(french.getByRole("row", { name: /Utilisé par/ })).toContainText("Racines");
-	await expect(french.getByRole("row", { name: /Demandé par/ })).toContainText("Old papers");
+	await expect(french.getByRole("row", { name: /Nécessaire à/ })).toContainText("Old papers");
+});
+
+test("a group build gathers a request, its tasks and a solution", async ({ page }) => {
+	await signIn(page, "Émile", "/fr/ajouter?kind=missing");
+	await page.fill("#title", "Anciens noms de lieux");
+	await page.fill("#summary", "Pour placer un ancêtre.");
+	await page.locator("#type").selectOption("data");
+	await page.getByRole("button", { name: "Publier" }).click();
+	await page.getByRole("link", { name: "Ouvrir un chantier" }).click();
+	await expect(page.getByLabel("Anciens noms de lieux")).toBeChecked();
+	await page.fill("#title", "Carte des ancêtres");
+	await page.fill("#summary", "Une carte pour toutes les familles.");
+	await page.fill("#goal", "Chaque lieu se retrouve.");
+	await page.getByRole("button", { name: "Publier" }).click();
+	await expect(page.getByRole("status").first()).toContainText("Le chantier est ouvert.");
+	const build = page.url();
+	const section = page.locator(".build-sections > li").first();
+	await expect(section.locator("h3")).toContainText("à commencer");
+
+	await section.getByText("Ajouter une tâche").click();
+	await section.getByRole("textbox", { name: "Tâche" }).fill("Choisir la licence");
+	await section.getByRole("button", { name: "Ajouter", exact: true }).click();
+	await section.getByRole("checkbox").click();
+	await expect(section.getByRole("checkbox")).toHaveAttribute("aria-checked", "true");
+	await expect(section.locator("h3")).toContainText("en cours");
+	await section.getByText("Modifier", { exact: true }).click();
+	await section.getByLabel("Réussi quand").fill("Chaque nom a ses années.");
+	await section.getByRole("button", { name: "Enregistrer" }).click();
+	await expect(section.locator(".goal")).toContainText("Chaque nom a ses années.");
+
+	await section.getByText("Proposer une solution").click();
+	await section.getByRole("link", { name: "Racines · projet" }).click();
+	await section.getByRole("button", { name: "Proposer cette solution" }).click();
+	await expect(section.locator(".solutions")).toContainText("Racines");
+	await page.goto("/fr/anciens-noms-de-lieux/historique");
+	await expect(page.locator(".journey")).toContainText("propose une solution pour");
+
+	// A page published for the group build, and a project that lets others reuse a part.
+	await page.goto(build);
+	await page.getByRole("link", { name: "Publier une demande" }).click();
+	await page.fill("#title", "Liste des abréviations");
+	await page.fill("#summary", "Pour comprendre les actes.");
+	await page.locator("#type").selectOption("data");
+	await page.getByRole("button", { name: "Publier" }).click();
+	await expect(page.locator(".build-sections > li")).toHaveCount(2);
+	await page.goto("/fr/racines/modifier");
+	await page.getByLabel("API", { exact: true }).check();
+	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
+	await page.goto("/fr/ressources?type=api");
+	await expect(page.getByRole("main").getByRole("link", { name: "Racines", exact: true })).toBeVisible();
+
+	// Someone else suggests and takes back, and cannot change the sections.
+	await page.context().clearCookies();
+	await signIn(page, "Ruth", "/fr/liste-des-abreviations");
+	await page.locator("#solve summary").click();
+	await page.locator("#solve .own-pages a").first().click();
+	await page.getByRole("button", { name: "Proposer cette solution" }).click();
+	await expect(page.locator(".solutions li")).toHaveCount(1);
+	await page.getByRole("button", { name: /Retirer la proposition/ }).click();
+	await expect(page.locator(".solutions")).toHaveCount(0);
+	await page.goto(build);
+	await expect(page.locator(".build-sections").getByText("Marquer comme résolu")).toHaveCount(0);
+
+	await page.context().clearCookies();
+	await signIn(page, "Émile", "/fr/chantiers");
+	await page.getByRole("link", { name: "Carte des ancêtres" }).click();
+	await section.getByRole("button", { name: "Marquer comme résolu" }).click();
+	await expect(section.locator("h3")).toContainText("résolu");
+	await expect(page.locator(".progress").first()).toContainText("2 sections, 1 résolue");
+	await section.getByRole("button", { name: "Rouvrir" }).click();
+	const last = page.locator(".build-sections > li").last();
+	await last.getByText("Modifier", { exact: true }).click();
+	await last.getByRole("button", { name: "Retirer du chantier" }).click();
+	await expect(page.locator(".build-sections > li")).toHaveCount(1);
 });
 
 test("Émile says who he is, and the site translates it", async ({ page }) => {

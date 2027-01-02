@@ -5,7 +5,7 @@ import { slugify, wholeSentences } from "../domain/text";
 import { LIMITS } from "../domain/limits";
 import { MOVES, OUTCOMES } from "../domain/stages";
 import {
-	REACTIONS, type Item, type ItemCard, type ItemFields, ITEM_TYPES, type Lang, LANGS, type Link, LINK_ORIGINS,
+	REACTIONS, type Item, type ItemCard, type ItemFields, ITEM_TYPES, type Lang, LANGS, type Link, LINK_ORIGINS, RESOURCE_TYPES,
 	type Localized, type Message, type Profile, type Revision, REVISION_KINDS, type Space, type Use, VERBS, WRITING_LANGS, type WritingLang,
 } from "../domain/types";
 
@@ -64,13 +64,15 @@ const itemText = z.object({
 }));
 
 export const CARD_COLUMNS =
-	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url, tags, tag_details, solutions";
+	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url, tags, tag_details, solutions, offers, build_id, can_arrange, sections, sections_done";
 
 export const cardRows = z.array(
 	z.object({
 		id: z.string(), type: z.enum(ITEM_TYPES), is_missing: z.boolean(), url: z.string().nullable(),
 		license: z.string().nullable(), created_by: author, created_at: date, texts: z.array(itemText),
 		tag_details: tagDetails.optional(), solutions: z.array(z.string()).optional(),
+		offers: z.array(z.enum(RESOURCE_TYPES)), build_id: z.string().nullable(), can_arrange: z.boolean().nullable(),
+		sections: z.number(), sections_done: z.number(),
 		tags: z.array(z.string()).optional(), communities: z.array(z.string()), needed_by: z.number(), used_by: z.number(), users: z.number(),
 		managed: z.boolean(), can_manage: z.boolean(), verified: z.boolean(),
 		stage: z.enum(["build", "live"]).nullable(), outcome: z.enum(OUTCOMES).nullable(), moved_url: z.string().nullable(),
@@ -84,11 +86,12 @@ export const cardRows = z.array(
 		const slug = (site: Lang) => row.texts.find((text) => text.lang === site)?.slug ?? "";
 		const item: Item = {
 			id: row.id, type: row.type, isMissing: row.is_missing, url: row.url, license: row.license,
-			...(row.stage && { stage: row.stage }), ...(row.outcome && { outcome: row.outcome }), ...(row.moved_url && { movedUrl: row.moved_url }),
+			...(row.stage === "live" && { stage: row.stage }), ...(row.offers.length > 0 && { offers: row.offers }), ...(row.outcome && { outcome: row.outcome }), ...(row.moved_url && { movedUrl: row.moved_url }),
 			tagDetails: row.tag_details, tags: row.tags, spaces: row.communities, createdBy: row.created_by, createdAt: row.created_at,
 			text: localized(row.texts), slugs: { fr: slug("fr"), en: slug("en") },
 		};
-		return { ...item, solutions: row.solutions, managed: row.managed, canManage: row.can_manage, verified: row.verified, neededBy: row.needed_by, usedBy: row.used_by, users: row.users,
+		return { ...item, solutions: row.solutions, ...(row.build_id && { buildId: row.build_id }), canArrange: !!row.can_arrange,
+			...(row.type === "build" && { sections: row.sections, sectionsDone: row.sections_done }), managed: row.managed, canManage: row.can_manage, verified: row.verified, neededBy: row.needed_by, usedBy: row.used_by, users: row.users,
 			stats: { visits: row.visits, like: row.likes, thanks: row.thanks, love: row.loves, wow: row.wows, mine: row.my_reaction },
 			...(row.stars !== null && row.pushed_at && { github: {
 				stars: row.stars, pushedAt: row.pushed_at, owner: row.github_info?.owner, organization: !!row.github_info?.organization,
@@ -145,7 +148,7 @@ export const revisionRows = z.array(
 		reason: z.enum(["reply", "mention"]).nullish(), message_id: z.string().nullish(),
 		id: z.number(), item_id: z.string(), author, created_at: date, kind: z.enum(REVISION_KINDS),
 		lang: lang.nullable(), before: fields.nullable(), verb: z.enum(VERBS).nullable(),
-		after: fields.extend({ stage: z.enum(["build", ...MOVES]).optional(), outcome: z.enum(OUTCOMES).optional() }).nullable(),
+		after: fields.extend({ stage: z.enum(MOVES).optional(), outcome: z.enum(OUTCOMES).optional() }).nullable(),
 		other_item: z.string().nullable(), origin: z.enum(LINK_ORIGINS).nullable(), url: z.string().nullable(),
 	}).transform(({ after: change, ...row }): Revision => {
 		const { stage: move, outcome, ...after } = change ?? {};

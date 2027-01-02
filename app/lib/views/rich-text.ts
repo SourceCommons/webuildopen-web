@@ -1,3 +1,4 @@
+import { tasksOf } from "../domain/tasks";
 import { fold } from "../domain/text";
 import type { ItemRef } from "./present";
 
@@ -77,6 +78,11 @@ export function resolve(text: string, lookup: NameLookup): Segment[] {
 
 /** Older lists have no bullets. Keep explicit Markdown blocks intact. */
 export function asListMarkdown(text: string): string {
+	// Once a task is ticked, the other lines are tasks too, with or without a bullet.
+	if (/^\s*[-*+] \[[xX]\]/m.test(text)) {
+		const tasks = tasksOf(text);
+		if (tasks) return tasks.map(({ label, done }) => `- [${done ? "x" : " "}] ${label}`).join("\n");
+	}
 	if (/^ {0,3}(?:[-*+]\s|\d+[.)]\s|#{1,6}\s|(?:=+|-+)\s*$|>|~~~|\x60{3}|\|)|\n\s*\n/m.test(text)) return text;
 	return text.split("\n").filter((line) => line.trim()).map((line) => "- " + line.trim()).join("\n");
 }

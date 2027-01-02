@@ -15,6 +15,8 @@ export function verbAllowed(from: Shape, verb: Verb, to: Shape): boolean {
 	switch (verb) {
 		case "needs":
 			return from.type === "project" && !from.isMissing && to.isMissing && !to.outcome;
+		case "solves":
+			return isWork(from) && !from.isMissing && !from.outcome && to.isMissing && !to.outcome;
 		case "follows":
 			return isWork(from) && to.type === "standard" && !to.isMissing;
 		case "maintained_by":
@@ -30,7 +32,9 @@ export function verbAllowed(from: Shape, verb: Verb, to: Shape): boolean {
 			return (
 				(isWork(from) && isWork(to)) ||
 				(from.type === "standard" && to.type === "standard") ||
-				(from.type === "person" && to.type === "organization")
+				(from.type === "person" && to.type === "organization") ||
+				// A request becomes a section of an open group build.
+				(from.isMissing && !from.outcome && to.type === "build" && !to.outcome)
 			);
 	}
 }
@@ -57,11 +61,13 @@ function likelihood(from: Shape, to: Shape): Verb[] {
 
 /** Every verb that makes sense between two items, the best guess first. */
 export function suggestVerbs(here: Shape, other: Shape): VerbChoice[] {
-	// A project can need a request, but a request is not itself a project.
+	// Around a request, each side either needs an answer or offers one.
 	if (here.isMissing || other.isMissing) {
-		if (verbAllowed(here, "needs", other)) return [{ verb: "needs", direction: "out" }];
-		if (verbAllowed(other, "needs", here)) return [{ verb: "needs", direction: "in" }];
-		return [];
+		const verbs = (["needs", "solves"] as const);
+		return [
+			...verbs.filter((verb) => verbAllowed(here, verb, other)).map((verb): VerbChoice => ({ verb, direction: "out" })),
+			...verbs.filter((verb) => verbAllowed(other, verb, here)).map((verb): VerbChoice => ({ verb, direction: "in" })),
+		];
 	}
 	const out = likelihood(here, other)
 		.filter((verb) => verbAllowed(here, verb, other))
@@ -84,12 +90,14 @@ export function checkLink(
 	if (from.id === to.id) throw new DomainError("error.link.self");
 	if (!verbAllowed(from, verb, to)) {
 		if (verb === "needs") throw new DomainError("error.link.needs");
+		if (verb === "solves") throw new DomainError("error.solution");
 		if (verb === "follows") throw new DomainError("error.link.follows");
 		if (verb === "maintained_by") throw new DomainError("error.link.maintained_by");
 		throw new DomainError("error.link.types");
 	}
 	if (context.exists) throw new DomainError("error.link.duplicate");
 	// Who may name a maintainer is another rule, checked where people are known.
-	const mayDeclare = verb === "maintained_by" || (needsMaintainer(verb) ? context.maintainsFrom : context.mayEditFrom);
+	// Anyone signed in can point to a solution.
+	const mayDeclare = verb === "maintained_by" || verb === "solves" || (needsMaintainer(verb) ? context.maintainsFrom : context.mayEditFrom);
 	if (!mayDeclare) throw new DomainError("error.link.not_yours");
 }

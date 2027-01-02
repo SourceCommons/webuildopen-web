@@ -1,4 +1,4 @@
-import { nextStages, type Outcome, type Stage, STAGES, stageOf } from "../domain/stages";
+import { nextStages, type Outcome, type Stage, STAGES, stageOf, stagesOf } from "../domain/stages";
 import type { Item } from "../domain/types";
 import type { RevisionView } from "./revisions";
 
@@ -15,16 +15,16 @@ export interface JourneyStep {
 }
 
 /**
- * The stages a request went through, where it stands and what can follow. A step that
+ * The stages a request or a group build went through, where it stands and what can follow. A step that
  * was undone leaves the path and joins the details of the one before. Null for a page
- * that never was a request.
+ * without stages.
  */
 export function journey(
-	item: Pick<Item, "id" | "createdAt" | "isMissing" | "stage" | "outcome" | "url" | "movedUrl">, revisions: RevisionView[],
+	item: Pick<Item, "id" | "type" | "createdAt" | "isMissing" | "stage" | "outcome" | "url" | "movedUrl">, revisions: RevisionView[],
 ): JourneyStep[] | null {
 	const now = stageOf(item);
 	if (now === null) return null;
-	const path: (JourneyStep & { event?: RevisionView })[] = [{ stage: "request", state: "done", at: item.createdAt, others: [] }];
+	const path: (JourneyStep & { event?: RevisionView })[] = [{ stage: stagesOf(item)[0] ?? "request", state: "done", at: item.createdAt, others: [] }];
 	const here = () => path[path.length - 1]!;
 	const back = (left: Stage) => {
 		while (path.length > 1 && here().stage === left) {
@@ -38,12 +38,12 @@ export function journey(
 			Object.assign(path[0]!, { at: one.at, author: one.author });
 			continue;
 		}
-		const reached = own && (one.kind === "built" ? "live" : one.kind === "stage_changed" && (one.move === "build" || one.move === "closed") && one.move);
+		const reached = own && (one.kind === "built" ? "live" : one.kind === "stage_changed" && one.move === "closed" && one.move);
 		if (reached) {
 			path.push({ stage: reached, state: "done", at: one.at, author: one.author, outcome: one.outcome, url: one.url, event: one, others: [] });
 			continue;
 		}
-		if (own && one.kind === "stage_changed") back(one.move === "request" ? "build" : "closed");
+		if (own && one.kind === "stage_changed") back("closed");
 		here().others.push(one);
 	}
 	// The page has the last word, whatever its history kept.

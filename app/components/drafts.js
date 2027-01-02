@@ -3,7 +3,7 @@
 (() => {
 	const { writer, finished } = document.body.dataset;
 	const lifetime = 30 * 60 * 1000;
-	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "spaces", "tagData", "tags", "picked", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest"]);
+	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "spaces", "tagData", "tags", "picked", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest", "forBuild", "goal", "offers", "section"]);
 	const source = new URLSearchParams([...new URLSearchParams(location.search)].filter(([name]) =>
 		(fields.has(name) && name !== "lang") || ["address", "community", "communities", "space"].includes(name)));
 	source.sort();
@@ -93,7 +93,6 @@
 			clear.addEventListener("click", () => {
 				form.reset();
 				form.elements.text.value = "";
-				if (form.elements.solution) form.elements.solution.checked = false;
 				localStorage.removeItem(key);
 				clear.remove();
 				form.elements.text.focus();
@@ -106,16 +105,5 @@
 		if (form.elements.importedFields && record.values.importedFields === undefined) {
 			form.elements.importedFields.value = "legacy";
 		}
-	}
-	// Restore existing writing first, then add the selected project's link.
-	const reply = document.querySelector("#reply[data-solution]");
-	if (reply) {
-		const field = reply.elements.text;
-		const solution = reply.dataset.solution;
-		if (!field.value.split("\n").includes(solution)) field.value = [field.value, solution].filter(Boolean).join("\n\n");
-		field.dispatchEvent(new Event("input", { bubbles: true }));
-		field.focus();
-		field.setSelectionRange(field.value.length, field.value.length);
-		history.replaceState(null, "", location.pathname + "#reply");
 	}
 })();

@@ -43,19 +43,6 @@ interface GestureProps {
 function Reach({ stage, rights, failed: last, limits }: GestureProps & { stage: Stage }) {
 	const { t } = useTexts();
 	const failed = (intent: string) => (last?.intent === intent ? last : undefined);
-	if (stage === "build" && rights.open) {
-		const error = failed("open");
-		return (
-			<details className="more" open={Boolean(error)}>
-				<summary>{t("stage.open")}</summary>
-				<Gesture intent="open">
-					<Field id="goal" name="goal" label={t("field.goal")} required maxLength={limits.goal} rows={2}
-						error={error?.errors.goal} defaultValue={error?.values.goal} />
-					<button className="primary">{t("stage.open_button")}</button>
-				</Gesture>
-			</details>
-		);
-	}
 	if (stage === "live" && rights.launch) {
 		const error = failed("built");
 		return (
@@ -112,7 +99,7 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 	const { rights } = gestures;
 	return (
 		<ol className="journey">
-			{steps.map(({ stage, state, at, author, outcome, url, others }) => (
+			{steps.map(({ stage, state, at, author, outcome, url, others }, step) => (
 				<li key={stage} className={`${state} ${toneOfStage(stage)}`} aria-current={state === "now" ? "step" : undefined}>
 					<StageIcon name={stage} size={24} />
 					<div>
@@ -123,11 +110,11 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 								{author && <>{" · "}{author.href ? <a href={author.href}>{author.name}</a> : author.name}{author.verified && <Verified />}</>}
 							</p>
 						)}
-						{stage === "build" && state !== "next" && goal && (
+						{step === 0 && goal && (
 							<p><b>{t("field.goal")}</b> <span lang={goalLang}>{goal}</span></p>
 						)}
 						{url && <p><ExternalLink href={url} /></p>}
-						{state === "next" && stage !== "request" && <p>{t(`journey.${stage}`)}</p>}
+						{state === "next" && (stage === "live" || stage === "closed") && <p>{t(`journey.${stage}`)}</p>}
 						{state === "next" && stage === "closed" && <Endings />}
 						{state === "next" && <Reach stage={stage} {...gestures} />}
 						{others.length > 0 && (
@@ -136,9 +123,9 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 								<RevisionList revisions={others} />
 							</details>
 						)}
-						{state === "now" && ((stage === "build" && rights.undo) || (stage === "closed" && rights.reopen)) && (
-							<Gesture intent={stage === "build" ? "undo" : "reopen"}>
-								<button className="as-link">{t(stage === "build" ? "stage.undo" : "stage.reopen")}</button>
+						{state === "now" && stage === "closed" && rights.reopen && (
+							<Gesture intent="reopen">
+								<button className="as-link">{t("stage.reopen")}</button>
 							</Gesture>
 						)}
 					</div>
@@ -148,7 +135,7 @@ export function Journey({ steps, goal, goalLang, ...gestures }: GestureProps & {
 	);
 }
 
-/** The same four stages, told once with an example. */
+/** The same four stages, told once. */
 export function JourneyGuide() {
 	const { t } = useTexts();
 	return (

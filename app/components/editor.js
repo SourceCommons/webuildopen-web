@@ -68,10 +68,9 @@
 		return show;
 	}
 
-	const search = document.getElementById("solution-search");
-	if (search) {
+	for (const search of document.querySelectorAll(".solution-search")) {
 		const options = [];
-		const results = document.querySelector(".project-results");
+		const results = search.form.nextElementSibling;
 		let pending, debounce;
 		search.addEventListener("input", () => {
 			clearTimeout(debounce);
@@ -98,7 +97,7 @@
 			}, 160);
 		});
 		const show = suggest(search, options, project => {
-			location.assign(location.pathname + "?solution=" + encodeURIComponent(project.value) + "#reply");
+			location.assign(search.dataset.to.replace("solution=", "solution=" + encodeURIComponent(project.value)));
 		});
 		search.addEventListener("keydown", event => {
 			if (event.key === "Escape") pending?.abort();

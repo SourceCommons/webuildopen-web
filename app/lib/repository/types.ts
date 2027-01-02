@@ -1,6 +1,7 @@
 import type { TagInfo } from "../domain/tags";
 import type { AgentDraft, DraftContent } from "../http/agent-drafts";
 import { type Move, type Outcome, type Stage, stageOf } from "../domain/stages";
+import type { Task } from "../domain/tasks";
 import type { Invitation, TeamMember, TeamChange } from "../domain/team";
 import type {
 	Space, Item, ItemCard, ItemFields, ItemType, Lang, Link, LinkOrigin, Message, MessageVotes, Profile, ResourceType, Reaction,
@@ -10,6 +11,7 @@ import type {
 export interface ItemFilter {
 	/** Only missing pieces, or only things that exist. Both when left out. */
 	missing?: boolean;
+	/** A project is also found under each kind of resource it offers. */
 	types?: readonly ItemType[];
 	space?: string;
 	anyTags?: string[];
@@ -23,7 +25,7 @@ export function matches(item: Item, filter: ItemFilter): boolean {
 	return (
 		(filter.stage === "any" || (filter.stage ? stageOf(item) === filter.stage : !item.outcome)) &&
 		(filter.missing === undefined || item.isMissing === filter.missing) &&
-		(filter.types === undefined || filter.types.includes(item.type)) &&
+		(filter.types === undefined || filter.types.includes(item.type) || !!item.offers?.some((type) => filter.types?.includes(type))) &&
 		(filter.anyTags === undefined || filter.anyTags.some(id => item.tags?.includes(id))) &&
 		(filter.space === undefined || item.spaces.includes(filter.space))
 	);
@@ -38,6 +40,10 @@ export interface NewItem {
 	body?: string;
 	already?: string;
 	todo?: string;
+	/** How everyone will know that a request or a group build is done. */
+	goal?: string;
+	/** What a project lets others reuse. */
+	offers?: ResourceType[];
 	url: string | null;
 	license: string | null;
 	/** Names as typed. The ones that nobody used yet become new spaces. */
@@ -53,6 +59,14 @@ export interface Submission {
 	maintain: boolean;
 	/** For a missing piece: the project of this person that needs it. */
 	forProject?: string;
+	/** For a new project: the request it needs answered. */
+	need?: { existing: string };
+	/** For a project or a resource: the request it offers a solution to. */
+	forRequest?: string;
+	/** For a missing piece: the group build it becomes a section of. */
+	forBuild?: string;
+	/** For a group build: the requests it gathers from the start. */
+	sections?: string[];
 }
 
 export interface ProfileFields {
@@ -188,8 +202,12 @@ export interface Repository {
 		save(item: string, previous: string | null, image: ArrayBuffer | null): Promise<void>;
 	};
 	editText(itemId: string, lang: Lang, fields: Partial<ItemFields>): Promise<ItemCard>;
-	/** Changes the type, external address and licence together. Only for its maintainers. */
-	editAddress(itemId: string, address: { url: string | null; license: string | null; type?: ResourceType | "project" }): Promise<void>;
+	/** Changes the type, what a project offers, the external address and the licence together. Only for its maintainers. */
+	editAddress(itemId: string, address: {
+		url: string | null; license: string | null; type?: ResourceType | "project"; offers?: ResourceType[];
+	}): Promise<void>;
+	/** Ticks one line of "left to do", in every language. The label is the one shown to the person. */
+	checkTask(itemId: string, task: Task): Promise<void>;
 	/** Everything a person says about themselves, in one go. */
 	saveProfile(lang: Lang, profile: ProfileFields): Promise<ItemCard>;
 	/** Shows a photo they sent, already made small. Null brings back the photo of their account. */
@@ -200,7 +218,8 @@ export interface Repository {
 	setSpaces(itemId: string, names: string[], lang: WritingLang): Promise<void>;
 	addLink(link: NewLink): Promise<void>;
 	/**
-	 * Takes back a link, for who added it or who looks after the page it starts from.
+	 * Takes back a link, for who added it or who looks after the page it starts from. The
+	 * team of a request, or of its group build, also takes out a solution or a section.
 	 * The verb is the one they saw: a need confirmed as used meanwhile stays.
 	 */
 	removeLink(linkId: string, verb: string): Promise<void>;
@@ -211,9 +230,7 @@ export interface Repository {
 		itemId: string,
 		built: { url: string; type: ResourceType | "project"; license: string | null },
 	): Promise<void>;
-	/** Turns a request into a group build. Whoever opens it looks after it. */
-	openBuild(itemId: string, lang: Lang, goal: string): Promise<void>;
-	/** Closes a page, opens it again, or undoes a group build opened by mistake. */
+	/** Closes a page or opens it again. */
 	moveStage(itemId: string, move: { to: Move; outcome?: Outcome; url?: string }): Promise<void>;
 	/** Takes care of an item nobody looks after yet. */
 	claim(itemId: string): Promise<void>;
@@ -224,7 +241,7 @@ export interface Repository {
 	/** Takes the use back, with its review. */
 	withdrawUse(itemId: string): Promise<void>;
 	/** Returns the id of the new message. */
-	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string; solution?: string }): Promise<string>;
+	addMessage(itemId: string, message: { lang: WritingLang; text: string; parentId?: string }): Promise<string>;
 	/** Deletes a message of the signed-in person, or any message for a superadmin. */
 	deleteMessage(messageId: string): Promise<void>;
 	editMessage(messageId: string, text: string, lang?: WritingLang): Promise<void>;

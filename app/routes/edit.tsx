@@ -3,7 +3,7 @@ import { joinTags, tagField } from "~/lib/http/tags";
 import { TagField } from "~/components/tag-field";
 import { data, redirect } from "react-router";
 import { z } from "zod";
-import { CommunityField, ErrorText, Field, RequestFields } from "~/components/forms";
+import { CommunityField, ErrorText, Field, OffersField, RequestFields } from "~/components/forms";
 import { LinkForm } from "~/components/link-form";
 import { ImageField } from "~/components/item-image";
 import { ItemTabs } from "~/components/item-tabs";
@@ -13,12 +13,11 @@ import { DRAWINGS, drawingLabel, drawingPath, drawingSeries, photoPath, pictureP
 import { changedFields, mark, marks, mayEdit, withCurrent } from "~/lib/domain/edits";
 import { DomainError } from "~/lib/domain/errors";
 import { isCommunity } from "~/lib/domain/spaces";
-import { wasBuild } from "~/lib/domain/stages";
 import { differingLicense } from "~/lib/domain/licenses";
 import { guessLang, slugify } from "~/lib/domain/text";
 import { acceptsImage, isPeople, isUsable, RESOURCE_TYPES, type ItemCard, type ItemFields } from "~/lib/domain/types";
 import {
-	address, attempt, checkRate, type FormErrors, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, spaceNames, typedValues,
+	address, attempt, checkRate, type FormErrors, joinBoxes, joinPickedSpaces, line, paragraphs, parseForm, readIllustratedForm, resourceTypes, spaceNames, typedValues,
 } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { languageName, t } from "~/lib/i18n/messages";
@@ -58,8 +57,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const title = isMe ? t(lang, "profile.title") : t(lang, "edit.title", { title: itemRef(lang, item).title });
 	// Only the people who look after an item change its address.
 	const looksAfter = !!item.canManage || maintained.some((one) => one.id === item.id);
-	const about = looksAfter && !item.isMissing
-		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { type: item.type }) }
+	const about = looksAfter && !item.isMissing && item.type !== "build"
+		? { url: item.url ?? "", license: item.license ?? "", ...(isUsable(item) && { type: item.type }), ...(item.type === "project" && { offers: (item.offers ?? []).toSorted().join() }) }
 		: null;
 	const tags = (item.tags ?? []).toSorted().join();
 	const spaces = !isMe && ((isOpen && item.createdBy === user.id) || looksAfter)
@@ -70,7 +69,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		: null;
 	return {
 		ref: itemRef(lang, item),
-		mine: isMe || item.isMissing ? [] : removableLinks(lang, item, links,
+		mine: isMe || item.isMissing || item.type === "build" ? [] : removableLinks(lang, item, links,
 			await repository.getItems(links.flatMap((link) => [link.from, link.to])), user, maintained),
 		page: pageInfo(lang, {
 			title, description: title, alternates: itemAlternates(item, "edit"),
@@ -93,7 +92,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 					},
 				}
 			: null,
-		missing: item.isMissing, type: item.type, hasGoal: wasBuild(item) || Boolean(fields.goal),
+		missing: item.isMissing, type: item.type, isBuild: item.type === "build",
 		address: about,
 		// What GitHub says of the licence, to compare with the one typed.
 		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
@@ -170,17 +169,18 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const choosesSpaces = form.has("spaces");
 	joinPickedSpaces(form);
 	joinTags(form);
+	joinBoxes(form, "offers");
 	const parsed = parseForm(
 		z.object({
 			title: line(limits.title, "error.title.required"),
 			summary: paragraphs(limits.summary, "error.summary.required"),
-			body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField), goal: line(limits.goal),
+			body: paragraphs(limits.body), already: paragraphs(limits.listField), todo: paragraphs(limits.listField), goal: line(limits.goal, item.type === "build" ? "error.goal" : undefined), offers: resourceTypes,
 			spaces: spaceNames, tags: tagField(isUsable(item)), url: address(limits), license: line(limits.license),
 		}),
 		form,
 	);
 	if (parsed.errors) return refuse(parsed.errors);
-	const { spaces, tags, ...typed } = parsed.value;
+	const { spaces, tags, offers: ticked, ...typed } = parsed.value;
 
 	// One button saves the page, and only what this person changed: what they left as it was
 	// shown may have been translated or edited by someone else since.
@@ -226,10 +226,11 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	if (choosesSpaces && touched("spaces", slugs(spaces)) && slugs(spaces) !== slugs((await repository.spaces(item.spaces)).map((one) => one.names[lang]))) {
 		changes.push({ save: () => repository.setSpaces(item.id, spaces, lang), shown: { spaces: slugs(spaces) } });
 	}
-	if (type || (form.has("url") && (url !== item.url || license !== item.license))) {
+	const offers = form.has("asksOffers") && (type ?? item.type) === "project" && touched("offers", ticked.toSorted().join()) ? ticked : undefined;
+	if (type || offers || (form.has("url") && (url !== item.url || license !== item.license))) {
 		changes.push({
-			save: () => repository.editAddress(item.id, { url, license, type }),
-			shown: { ...(type && { type }), url: String(form.get("url") ?? ""), license: String(form.get("license") ?? "") },
+			save: () => repository.editAddress(item.id, { url, license, type, offers }),
+			shown: { ...(type && { type }), ...(offers && { offers: offers.toSorted().join() }), url: String(form.get("url") ?? ""), license: String(form.get("license") ?? "") },
 		});
 	}
 	if (Object.keys(fields).length > 0) {
@@ -263,7 +264,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 	const { page, tabs, fields, state, from, textLang, profile, missing, address: current, github: source, spaces, shown, limits } = loaderData;
 	const failed = actionData?.intent === "text" ? actionData : undefined;
 	const isProject = loaderData.type === "project";
-	const goal = loaderData.hasGoal && <Field id="goal" name="goal" label={t("field.goal")} rows={2} maxLength={limits.goal}
+	const goal = loaderData.isBuild && <Field id="goal" name="goal" label={t("field.goal")} rows={2} maxLength={limits.goal} required
 		lang={textLang === lang ? undefined : textLang} error={failed?.errors.goal} defaultValue={failed?.values.goal ?? fields.goal} />;
 	const field = (name: keyof ItemFields, max: number, rows?: number) => (
 		<Field
@@ -321,7 +322,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 			<ItemTabs tabs={tabs} current="edit" />
 			<h1 className="visually-hidden">{page.title}</h1>
 			{state === "pending" && <p>{t("edit.to_translate", note)}</p>}
-			<form method="post" encType={loaderData.canIllustrate ? "multipart/form-data" : undefined} className={missing ? "stack wide editor edit-page wanting" : "stack wide editor edit-page"}>
+			<form method="post" encType={loaderData.canIllustrate ? "multipart/form-data" : undefined} className={`stack wide editor edit-page${missing ? " wanting" : loaderData.isBuild ? " building" : ""}`}>
 				<CsrfField />
 				<input type="hidden" name="intent" value="text" />
 				<input type="hidden" name="shown" value={failed?.values.shown ?? shown} />
@@ -333,11 +334,10 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						{failed.errors.rest && <p>{t("edit.partly")}</p>}
 					</div>
 				)}
-				{missing ? <>
+				{missing ? (
 					<RequestFields values={{ ...fields, ...failed?.values }} errors={failed?.errors ?? {}} limits={limits}
 						lang={textLang === lang ? undefined : textLang} />
-					{goal}
-				</> : <>
+				) : <>
 					{field("title", limits.title, 1)}
 					{current?.type && <div className="field">
 						<label htmlFor="type">{t("edit.type")}</label>
@@ -355,13 +355,14 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 					</div>}
 					{loaderData.canIllustrate && <ImageField current={loaderData.image} error={failed?.errors.image} reselect={failed?.reselect} />}
 					{field("summary", limits.summary, 3)}
-					{field("body", limits.body, 6)}
 					{goal}
+					{field("body", limits.body, 6)}
 					{isProject || fields.already ? field("already", limits.listField, 3) : <input type="hidden" name="already" value="" />}
 					{isProject || fields.todo ? field("todo", limits.listField, 4) : <input type="hidden" name="todo" value="" />}
 				</>}
 				{current && (
 					<>
+						{isProject && <OffersField value={failed?.values.offers ?? current.offers} />}
 						<Field
 							id="url" name="url" type="url" label={t(current.type ? "form.address" : "add.project.url")}
 							maxLength={limits.url} error={failed?.errors.url} defaultValue={failed?.values.url ?? current.url}
@@ -382,7 +383,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 				)}
 				<button className="primary">{t("edit.button")}</button>
 			</form>
-			{!missing && <section className="wide">
+			{!missing && !loaderData.isBuild && <section className="wide">
 				<h2 id="links">{t("item.links")}</h2>
 				<LinkForm editing here={loaderData.ref} linking={{ query: "", proposals: [], mine: loaderData.mine }} />
 			</section>}

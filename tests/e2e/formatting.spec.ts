@@ -50,12 +50,12 @@ test("format, publish and revise the same Markdown comment", async ({ page }) =>
 test("request questions and Markdown survive language, sign-in, publication and edit", async ({ page }) => {
 	await page.goto("/fr/ajouter?kind=missing");
 	const fields = {
-		title: "Inventaire botanique", summary: "Comparer les **plantes**.\n> Usage local",
+		title: "Inventaire botanique", summary: "Comparer les **plantes**.\n> Usage local", goal: "Chaque plante a son nom.",
 		body: "Consulter [le guide](https://example.org/a).", already: "++Données++", todo: "~~Vérifier~~",
 	};
 	const questions = () => page.locator(".editor .field:has(textarea) > label").allTextContents();
 	const before = await questions();
-	expect(before).toHaveLength(5);
+	expect(before).toHaveLength(6);
 	await expect(page.locator("#body")).toBeHidden();
 	await page.getByText("Préciser la demande (facultatif)").click();
 	for (const [name, value] of Object.entries(fields)) await page.locator("#" + name).fill(value);

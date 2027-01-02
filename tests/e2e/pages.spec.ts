@@ -13,7 +13,10 @@ const OPEN_PAGES = [
 const SIGNED_PAGES = [
 	"/fr/ajouter", "/en/add?kind=missing", "/fr/registres-anciens-transcrits?link=racines", "/fr/vieux-papiers/modifier",
 	"/fr/ruth/modifier", "/fr/vieux-papiers/gerer", "/fr/anciens-noms-de-lieux-dates/historique", "/fr/nouveautes", "/fr/nouveautes/messages", "/fr/connexion",
+	"/fr/ajouter?kind=build", "/fr/ajouter?kind=missing&forBuild=shared-old-map", "/fr/raccord-entre-tuiles-de-relief?need=1", "/fr/raccord-entre-tuiles-de-relief?solution=tree-reader",
 ];
+/** A group build, seen by its team. */
+const TEAM_PAGES = ["/fr/carte-commune-des-paroisses", "/fr/carte-commune-des-paroisses/modifier", "/fr/carte-commune-des-paroisses?section=relief-tile-join&propose=arbres"];
 
 async function check(page: Page, path: string) {
 	await page.goto(path);
@@ -51,6 +54,13 @@ for (const path of SIGNED_PAGES) {
 	});
 }
 
+for (const path of TEAM_PAGES) {
+	test(`no automatic accessibility error on ${path}, for its team`, async ({ page }) => {
+		await signIn(page, "fr", "Émile", "/fr");
+		await check(page, path);
+	});
+}
+
 test("no automatic accessibility error on the step before publishing", async ({ page }) => {
 	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("des registres anciens transcrits");
@@ -76,7 +86,7 @@ test("a list of projects says what each one is looking for", async ({ page }) =>
 	for (const path of ["/fr/projets", "/genealogy"]) {
 		await page.goto(path);
 		const project = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Racines", exact: true }) }).last();
-		await expect(project, path).toContainText("cherche Registres anciens transcrits, Anciens noms de lieux datés et Carte commune des paroisses");
+		await expect(project, path).toContainText("cherche Registres anciens transcrits et Anciens noms de lieux datés");
 	}
 	await page.goto("/fr/projets?help=1");
 	await expect(page).toHaveTitle(/^Projets qui cherchent de l’aide/);
@@ -694,7 +704,7 @@ test("an open request has just the Up vote, after share, and a project search", 
 	await expect(up).toHaveCSS("color", "rgb(185, 70, 70)");
 	await expect(up).toHaveText("");
 	await page.goto("/fr/raccord-entre-tuiles-de-relief");
-	await page.getByText("Mon projet en a besoin").click();
+	await page.getByText("J’en ai besoin aussi").click();
 	const project = page.getByRole("combobox", { name: /Quel projet/ });
 	await expect(project).toHaveValue("Vieux papiers");
 	await project.fill("vieux");
@@ -714,7 +724,7 @@ test("the name gets the cursor, and roadmap sections are larger than their entri
 	}
 });
 
-test("a new request offers both types of suggestions and omits an empty count", async ({ page }) => {
+test("a new request offers the two gestures and omits an empty count", async ({ page }) => {
 	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("Des cartes de sentiers");
 	await page.getByLabel("Pour quel usage").fill("Préparer des randonnées");
@@ -724,14 +734,14 @@ test("a new request offers both types of suggestions and omits an empty count", 
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".request-support .total")).toHaveCount(0);
 	await expect(page.locator("#neighbours")).toBeVisible();
-	await expect(page.locator("#propose summary")).toHaveText("Proposer un projet ou une ressource");
+	await expect(page.locator(".response-actions summary")).toHaveText(["Proposer une solution", "J’en ai besoin aussi"]);
 	await page.evaluate(() => document.fonts.ready);
 	for (const width of [1200, 375, 320]) {
 		await page.setViewportSize({ width, height: 800 });
 		const positions = await page.evaluate(() => {
 			const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
 			return {
-				offer: box("#propose summary").top,
+				offer: box("#solve summary").top,
 				reply: box("#reply").bottom, suggestions: box("#neighbours").top, width: document.documentElement.scrollWidth,
 			};
 		});

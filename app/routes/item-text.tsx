@@ -17,7 +17,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		item.managed ? repository.team(item.id) : [], isUsable(item) ? repository.usesOf(item.id).catch(() => []) : [],
 	]);
 	const [items, profiles] = await Promise.all([
-		repository.getItems([...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]),
+		repository.getItems([...(item.solutions ?? []), ...links.flatMap((link) => [link.from, link.to]), ...team.flatMap(m => m.profile ?? [])]),
 		repository.profiles([...messages, ...uses].map((one) => one.by)),
 	]);
 	const nameOf = (by: string) => profiles.get(by)?.name ?? t(lang, "author.gone");

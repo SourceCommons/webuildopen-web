@@ -1,6 +1,7 @@
-import { BUILDS, SPACES, ITEMS, LINKS, MESSAGES, PROFILES } from "~/content/demo/data";
+import { SPACES, ITEMS, LINKS, MESSAGES, PROFILES } from "~/content/demo/data";
 import { freeSlug } from "../domain/slugs";
 import { stageOf } from "../domain/stages";
+import { tick } from "../domain/tasks";
 import {
 	type Item, type ItemFields, type Lang, LANGS, type Link, type Message, type Profile, type Revision, type Space,
 } from "../domain/types";
@@ -60,9 +61,8 @@ export function linkRevision(link: Link): Revision {
 
 /** The demo counts in seconds: two gestures in the same one stay in the order of the journey. */
 function rank({ kind, move }: Revision): number {
-	if (kind === "built") return 2;
-	if (kind !== "stage_changed") return 0;
-	return move === "build" ? 1 : 3;
+	if (kind === "built") return 1;
+	return kind === "stage_changed" ? move === "open" ? 3 : 2 : 0;
 }
 
 /** Replays a visitor's additions, in order, over the demonstration data. */
@@ -86,12 +86,12 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 	for (const added of state.items) {
 		const original = {
 			title: added.title, summary: added.summary, body: added.body ?? "",
-			already: added.already ?? "", todo: added.todo ?? "",
+			already: added.already ?? "", todo: added.todo ?? "", ...(added.goal && { goal: added.goal }),
 		};
 		items.set(added.id, {
 			id: added.id, type: added.type, isMissing: added.missing, url: added.url ?? null,
 			license: added.license ?? null, spaces: added.spaces, createdBy: added.by,
-			createdAt: toIso(added.at),
+			createdAt: toIso(added.at), ...(added.offers?.length && { offers: added.offers }),
 			slugs: { fr: slugFor("fr", added.title), en: slugFor("en", added.title) },
 			text: {
 				lang: added.lang, original,
@@ -103,11 +103,6 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 		revisions.push({
 			id: `r-${item.id}`, itemId: item.id, by: item.createdBy, at: item.createdAt, kind: "created",
 		});
-	}
-
-	for (const { item, by, at } of BUILDS) {
-		const goal = items.get(item)?.text;
-		revisions.push({ id: `c-${item}`, itemId: item, by, at, kind: "stage_changed", move: "build", lang: goal?.lang, after: { goal: goal?.original.goal } });
 	}
 
 	state.links.forEach((link, index) => {
@@ -130,23 +125,13 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 	state.stages?.forEach((step, index) => {
 		const item = items.get(step.item);
 		if (!item) return;
-		const { stage: _stage, outcome: _outcome, movedUrl: _movedUrl, ...plain } = item;
-		const stage = item.isMissing ? step.to === "build" ? "build" : step.to === "request" ? undefined : item.stage : item.stage;
-		const isOriginal = step.lang === item.text.lang || (step.lang !== "fr" && step.lang !== "en");
-		const translated = item.text.translations[step.lang as Lang];
+		const { outcome: _outcome, movedUrl: _movedUrl, ...plain } = item;
 		items.set(item.id, {
-			...plain, ...(stage && { stage }),
-			...(step.to === "closed" && { outcome: step.outcome, ...(step.url && { movedUrl: step.url }) }),
-			...(step.goal && { text: isOriginal || !translated
-				? { ...item.text, original: { ...item.text.original, goal: step.goal } }
-				: { ...item.text, translations: { ...item.text.translations, [step.lang as Lang]: {
-					fields: { ...translated.fields, goal: step.goal }, provenance: "reviewed",
-				} } } }),
+			...plain, ...(step.to === "closed" && { outcome: step.outcome, ...(step.url && { movedUrl: step.url }) }),
 		});
 		revisions.push({
 			id: `g${index + 1}`, itemId: item.id, by: step.by, at: toIso(step.at), kind: "stage_changed", move: step.to,
 			...(step.outcome && { outcome: step.outcome }), ...(step.url && { url: step.url }),
-			...(step.goal && { lang: step.lang, after: { goal: step.goal } }),
 		});
 	});
 
@@ -199,10 +184,21 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 		});
 	});
 
+	for (const [id, ticks] of Object.entries(state.ticks ?? {})) {
+		const item = items.get(id);
+		if (!item) continue;
+		const ticked = (fields: ItemFields) => ({ ...fields, todo: Object.entries(ticks).reduce((todo, [place, done]) => tick(todo, Number(place), done), fields.todo) });
+		const { original, translations } = item.text;
+		items.set(id, { ...item, text: { ...item.text, original: ticked(original), translations: Object.fromEntries(
+			Object.entries(translations).map(([code, one]) => [code, { ...one, fields: ticked(one.fields) }]),
+		) } });
+	}
+
 	state.addresses.forEach((change, index) => {
 		const item = items.get(change.item);
 		if (!item) return;
-		const updated = { ...item, type: change.type ?? item.type, url: change.url ?? null, license: change.license ?? null };
+		const type = change.type ?? item.type;
+		const updated = { ...item, type, offers: type === "project" ? change.offers ?? item.offers : undefined, url: change.url ?? null, license: change.license ?? null };
 		items.set(item.id, updated);
 		if (updated.type !== item.type) revisions.push({
 			id: `t${index + 1}`, itemId: item.id, by: change.by, at: toIso(change.at), kind: "type_edited",
@@ -215,7 +211,7 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 
 	for (const [index, message] of state.messages.entries()) {
 		messages.push({
-			id: `n${index + 1}`, itemId: message.item, parentId: message.parentId, solution: message.solution, by: message.by, at: toIso(message.at),
+			id: `n${index + 1}`, itemId: message.item, parentId: message.parentId, by: message.by, at: toIso(message.at),
 			text: {
 				lang: message.lang,
 				original: { text: message.text },

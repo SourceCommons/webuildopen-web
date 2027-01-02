@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { EMPTY_STATS, isPeople, type MessageVotes, type Reaction, REACTIONS } from "~/lib/domain/types";
 import { pagePath } from "~/lib/i18n/paths";
-import { type ItemRef, toneOf } from "~/lib/views/present";
+import { isEffort, type ItemRef, toneOf } from "~/lib/views/present";
 import { Share } from "./share";
 import { CsrfField, useShell, useTexts } from "./shell";
 
@@ -70,10 +70,10 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	const next = `${shell?.here ?? item.href}#${id}`;
 	const label = t("reaction.group", { title: item.title });
 	const iconSize = detail ? 22 : 20;
-	// A request has one vote. Keep previous reactions counted and removable.
+	// A request or a group build has one vote. Keep previous reactions counted and removable.
 	const controls = (
 		<>
-			{item.missing ? (
+			{isEffort(item) ? (
 				<Choice choice="up" request={`tone-${toneOf(item)}`} selected={!!stats.mine} total={total} width={29} height={24} name={t("reaction.up")} next={next} />
 			) : (
 				<details className="reactions">
@@ -100,7 +100,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	);
 	return (
 		<div className={detail ? "actions-row full" : "actions-row"}>
-			<Share path={item.href} request={item.missing ? `tone-${toneOf(item)}` : undefined} text={t(item.stage === "build" ? "share.text.build" : item.stage === "request" ? "share.text.missing" : "share.text.item", { title: item.title })}
+			<Share path={item.href} request={isEffort(item) ? `tone-${toneOf(item)}` : undefined} text={t(item.type === "build" ? "share.text.build" : item.stage === "request" ? "share.text.missing" : "share.text.item", { title: item.title })}
 				badge={detail && manage && !profile ? { image: `/images/badge/${lang}/${item.id}`, title: item.title } : undefined}
 				open={detail && shell?.flash === "published"} />
 			{!profile && <ReactionForm id={id} next={next} label={label} target="item" value={item.id}>{controls}</ReactionForm>}

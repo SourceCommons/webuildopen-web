@@ -1,14 +1,16 @@
 import { DomainError } from "./errors";
 import { freeSlug } from "./slugs";
-import { isPeople, type Item, type ItemFields, type Lang, type Link, type Profile } from "./types";
+import { isPeople, type Item, type ItemCard, type ItemFields, type Lang, type Link, type Profile } from "./types";
 
 /**
  * Who may rewrite a page: the people who look after it. A page about a person is
  * theirs, and a page nobody looks after is open to everyone. Someone without an
- * account is told what they could do once signed in.
+ * account is told what they could do once signed in. The whole team of a group
+ * build, contributors included, writes its sections.
  */
-export function mayEdit(item: Pick<Item, "managed" | "canManage" | "id" | "type">, links: Link[], user: Pick<Profile, "itemId"> | null): boolean {
+export function mayEdit(item: Pick<ItemCard, "managed" | "canManage" | "canArrange" | "buildId" | "id" | "type">, links: Link[], user: Pick<Profile, "itemId"> | null): boolean {
 	if (isPeople(item.type)) return user?.itemId === item.id;
+	if (item.buildId) return !!user && !!(item.canManage || item.canArrange);
 	if (item.managed) return !!user && !!item.canManage;
 	const maintainers = links.filter((link) => link.verb === "maintained_by" && link.from === item.id);
 	return maintainers.length === 0 || maintainers.some((link) => link.to === user?.itemId);

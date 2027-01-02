@@ -15,12 +15,12 @@ export const RESOURCE_TYPES = ["code", "data", "api", "model"] as const;
 export type ResourceType = (typeof RESOURCE_TYPES)[number];
 
 export const ITEM_TYPES = [
-	"project", ...RESOURCE_TYPES, "standard", "person", "organization",
+	"project", ...RESOURCE_TYPES, "standard", "build", "person", "organization",
 ] as const;
 export type ItemType = (typeof ITEM_TYPES)[number];
 
 export const VERBS = [
-	"uses", "follows", "needs", "maintained_by", "derived_from", "part_of",
+	"uses", "follows", "needs", "solves", "maintained_by", "derived_from", "part_of",
 ] as const;
 export type Verb = (typeof VERBS)[number];
 
@@ -47,7 +47,7 @@ export interface ItemFields {
 	already: string;
 	/** Where to contribute, as Markdown or a plain list. */
 	todo: string;
-	/** How a group build knows it is done. Left out everywhere else. */
+	/** How a request or a group build knows it is done. */
 	goal?: string;
 }
 
@@ -59,8 +59,10 @@ export interface Item {
 	id: string;
 	type: ItemType;
 	isMissing: boolean;
-	/** Set once a request became a group build or went live. Closing keeps it, for a later return. */
-	stage?: "build" | "live";
+	/** What a project lets others reuse, besides being a project. */
+	offers?: ResourceType[];
+	/** Set once a request went live. Closing keeps it, for a later return. */
+	stage?: "live";
 	/** Set when the page is closed. */
 	outcome?: Outcome;
 	/** Where the work goes on, when it moved. Always https. */
@@ -87,7 +89,15 @@ export const EMPTY_STATS: Stats = { visits: 0, like: 0, thanks: 0, love: 0, wow:
 
 export interface ItemCard extends Item {
 	stats?: Stats;
+	/** The projects and resources offered as an answer to a request. */
 	solutions?: string[];
+	/** The open group build that a request belongs to. */
+	buildId?: string;
+	/** On a group build and its sections: this person is on its team, contributors included. */
+	canArrange?: boolean;
+	/** How many requests a group build gathers, and how many of them are done. */
+	sections?: number;
+	sectionsDone?: number;
 	/** What GitHub says of the repository, read once a day. */
 	github?: {
 		stars: number; pushedAt: string; owner?: string | null; organization: boolean;
@@ -115,7 +125,6 @@ export interface MessageVotes {
 }
 
 export interface Message {
-	solution?: string;
 	parentId?: string;
 	id: string;
 	edited?: boolean;
@@ -201,12 +210,17 @@ export interface Revision {
 	/** Set when a missing piece was built, an address changed or the work moved. */
 	url?: string | null;
 	/** Set for a change of stage. */
-	move?: "build" | Move;
+	move?: Move;
 	outcome?: Outcome;
 }
 
 export function isResource(type: ItemType): type is ResourceType {
 	return (RESOURCE_TYPES as readonly string[]).includes(type);
+}
+
+/** What someone can take and reuse: a resource, or a project that offers a part of itself. */
+export function isReusable({ type, isMissing, offers }: Pick<Item, "type" | "isMissing" | "offers">): boolean {
+	return !isMissing && (isResource(type) || !!offers?.length);
 }
 
 /** People can only say they use what already exists. */

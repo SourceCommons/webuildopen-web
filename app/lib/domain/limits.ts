@@ -4,7 +4,7 @@ export const LIMITS = {
 	summary: 320,
 	reportReason: 160,
 	body: 4000,
-	listField: 1000,
+	listField: 2000,
 	goal: 200,
 	/** The sentence under the name of a community. */
 	sentence: 200,
