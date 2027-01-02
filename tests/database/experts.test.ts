@@ -112,11 +112,16 @@ it("enforces conditional answers at the database boundary and never publishes wr
 	const second = { ...initialQuestion, id:branch, label:"Why?", team:true, rules:[
 		{source:firstId,op:"is",value:"Books"}, {source:firstId,op:"other",value:""},
 	], any:true };
-	const config = {...initialSettings, language:"en", publish:true, questions:[first,second]};
+	const region = crypto.randomUUID();
+	const third = {...initialQuestion,id:region,type:"single",label:"Region",required:false,options:["City","Country"],
+		rules:[{choice:"City",source:firstId,op:"is",value:"Books"}]};
+	const config = {...initialSettings, language:"en", publish:true, questions:[first,second,third]};
+	await expect(save(editor,{...config,questions:[first,{...third,rules:[...third.rules,...third.rules]}]})).rejects.toThrow("expert.rule_error");
 	await expect(save(editor,{...config,questions:[second,first]})).rejects.toThrow("expert.rule_error");
 	await save(editor,config);
 	const version = (await read(author,"write")).settings.version;
 	const attempt = (answers:unknown) => submit(author,{version,answers});
+	await expect(attempt({[firstId]:["Maps"],[region]:["City"]})).rejects.toThrow("expert.answer_error");
 	await expect(attempt({[firstId]:["Maps"],[branch]:["Hidden"]})).rejects.toThrow("expert.answer_error");
 	await expect(attempt({[firstId]:["Books"]})).rejects.toThrow("expert.answer_error");
 	for (const value of ["unlisted","~other:","~other:maps","~other:"+"x".repeat(161)]) {
@@ -137,4 +142,6 @@ it("enforces conditional answers at the database boundary and never publishes wr
 	expect(report.totals).toHaveLength(2);
 	expect(report.totals).toContainEqual({id:firstId,row:0,value:"~other:",count:1});
 	expect(JSON.stringify(report)).not.toMatch(/Unique source|Inventaire|Inventory/);
+	const another = await base.signUp("Researcher");
+	expect(await submit(another.id,{version,answers:{[firstId]:["Books"],[branch]:["Team"],[region]:["City"]}})).toBe("pending");
 });

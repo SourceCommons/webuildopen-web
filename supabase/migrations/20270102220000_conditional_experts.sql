@@ -10,6 +10,7 @@ declare
 	kind text;
 	v text;
 	cap integer;
+	guarded text[];
 begin
 	for q in select value from jsonb_array_elements(questions) loop
 		cap := jsonb_array_length(q->'options') + case when q->'other'='true' then 5 else 0 end;
@@ -24,14 +25,20 @@ begin
 				and (not (q ? 'max') or jsonb_typeof(q->'max')='number')
 				and coalesce((q->>'min')::int,1) between 1 and coalesce((q->>'max')::int,cap)
 				and coalesce((q->>'max')::int,cap)<=cap))
-			and (not (q ? 'rules') or (jsonb_typeof(q->'rules')='array' and jsonb_array_length(q->'rules')<=6))
+			and (not (q ? 'rules') or (jsonb_typeof(q->'rules')='array' and jsonb_array_length(q->'rules')<=26))
 			and (not (q ? 'translated') or (q->'translated'->>'to' in ('en','fr')
 				and jsonb_typeof(q->'translated'->'label')='string' and jsonb_typeof(q->'translated'->'hint')='string'
 				and jsonb_array_length(q->'translated'->'rows')=jsonb_array_length(q->'rows')
 				and jsonb_array_length(q->'translated'->'options')=jsonb_array_length(q->'options')
 				and not exists(select from jsonb_array_elements((q->'translated'->'rows')||(q->'translated'->'options')) a
 					where jsonb_typeof(a)<>'string'))),false) then return false; end if;
+		guarded := '{}';
 		for r in select value from jsonb_array_elements(q->'rules') loop
+			if r ? 'choice' then
+				if not coalesce(q->>'type' in ('single','multiple') and jsonb_typeof(r->'choice')='string'
+					and q->'options' ? (r->>'choice') and (r->>'choice')<>all(guarded),false) then return false; end if;
+				guarded := array_append(guarded,r->>'choice');
+			end if;
 			parent := earlier->(r->>'source');
 			kind := parent->>'type';
 			v := r->>'value';
@@ -46,6 +53,8 @@ begin
 						else kind in ('single','multiple','matrix') and r->>'op' in ('is','not') and parent->'options' ? v end
 				else false end,false) then return false; end if;
 		end loop;
+		if jsonb_array_length(q->'rules')-cardinality(guarded)>6 or
+			(cardinality(guarded)>0 and cap-cardinality(guarded)<coalesce((q->>'min')::int,1)) then return false; end if;
 		earlier := earlier || jsonb_build_object(q->>'id',q);
 	end loop;
 	return true;
@@ -60,8 +69,9 @@ declare
 	matches boolean;
 	any_rule boolean := coalesce(q->'any'='true',false);
 begin
-	if coalesce(jsonb_array_length(q->'rules'),0)=0 then return true; end if;
+	if not exists(select from jsonb_array_elements(q->'rules') x where not (x ? 'choice')) then return true; end if;
 	for r in select value from jsonb_array_elements(q->'rules') loop
+		if r ? 'choice' then continue; end if;
 		a := seen->(r->>'source');
 		matches := a is not null and case r->>'op'
 			when 'answered' then a<>'[]'
@@ -93,6 +103,8 @@ begin
 	for q in select value from jsonb_array_elements(questions) loop
 		if not private.expert_visible(q,seen) then continue; end if;
 		a := answers->(q->>'id');
+		if exists(select from jsonb_array_elements(q->'rules') r where r ? 'choice' and a ? (r->>'choice')
+			and not private.expert_visible(jsonb_build_object('rules',jsonb_build_array(r - 'choice')),seen)) then return false; end if;
 		seen := seen || jsonb_build_object(q->>'id',coalesce(a,'[]'::jsonb));
 		if a is null and q->'required'='false' then continue; end if;
 		if jsonb_typeof(a) is distinct from 'array' then return false; end if;
