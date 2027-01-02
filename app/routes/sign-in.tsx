@@ -335,6 +335,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 					))}
 				</form>
 			)}
+			{!methods.includes("linkedin_oidc") && <p className="meta upcoming"><img src="/providers/linkedin_oidc.svg" width="18" height="18" alt="" /> LinkedIn · {t("expert.soon")}</p>}
 			{methods.includes("email") && (
 				<form method="post" className="sign-in">
 					{hidden}

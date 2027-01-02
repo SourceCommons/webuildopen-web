@@ -2787,9 +2787,7 @@ main blockquote > :last-child { margin-bottom: 0; }
 .expert-criteria img { flex: none; margin-top: 2px; }
 .expert-criteria .criterion-review { margin-top: 5px; }
 .expert-criteria .expert-lines { margin: 0; }
-.criteria-editor .row { justify-content: space-between; }
 .criteria-editor textarea { field-sizing: content; min-height: 5em; max-height: 22em; width: 100%; font: var(--small); }
-.criteria-editor button[hidden] { display: none; }
 .invitation { margin-top: 16px; }
 .invitee { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
 .invitee input { flex: 1; min-width: 0; }
@@ -2899,3 +2897,37 @@ h1 .expert-seal { width: .52em; height: .52em; vertical-align: baseline; }
 .expert-calls h2 { margin: 0; border: 0; padding: 0; font-size: 22px; }
 .expert-calls li p { margin: 6px 0 10px; }
 .expert-calls li > a { font-size: 16px; }
+
+/* Evidence and request surveys */
+.expert-criteria .expert-lines + h2 { margin-top: 18px; }
+.expert-criteria svg, .proofs :is(img,svg) { flex: none; }
+.expert-criteria .criterion-review { margin: 10px 0 0; }
+.criteria-editor > label { font-weight: 650; color: var(--ink); }
+.proofs > .field { margin: 10px 0 14px; }
+.proofs .meta { margin: 0; }
+.proofs:not(:has(option[value=work]:checked, option[value=either]:checked)) .work-note,
+.proofs:not(:has(option[value=linkedin]:checked, option[value=either]:checked)) .linkedin-note,
+.proofs:not(:has(option[value=any]:checked)) .proof-options,
+.expert-sign:has([value=linkedin]:checked) .professional,
+.expert-sign:has([value=organization]:checked) .linkedin-check { display: none; }
+.proof-options { display: grid; gap: 10px; }
+.proof-options > .choice { display: grid; grid-template-columns: auto 20px minmax(0, 1fr); gap: 8px; align-items: start; font: var(--small); }
+.proof-options > .choice :is(input,img) { margin: 2px 0 0; }
+.proof-options > button { justify-self: start; }
+.custom-proof { display: grid; grid-template-columns: auto minmax(0,1fr) auto; gap: 8px; align-items: center; }
+.custom-proof .as-link { padding: 6px; font-size: 22px; }
+.proof-picker { position: relative; }
+.proof-picker summary, .proof-picker label { display: grid; place-items: center; cursor: pointer; border-radius: 5px; width: 36px; height: 36px; }
+.proof-picker summary { border: 1px solid var(--line); list-style: none; }
+.proof-picker summary::-webkit-details-marker { display: none; }
+.proof-picker > div { display: grid; grid-template-columns: repeat(5,1fr); background: var(--paper); border: 1px solid var(--line); border-radius: 8px; padding: 6px; position: absolute; z-index: 2; top: 40px; left: 0; box-shadow: 0 5px 16px #182d4821; }
+.proof-picker label { position: relative; }
+.proof-picker label input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
+.proof-picker label:is(:hover,:has(:checked)), .proof-picker summary:hover { background: var(--wash); color: var(--link); }
+.proof-picker label:focus-within { outline: 2px solid var(--link); }
+.upcoming { display: flex; align-items: center; gap: 8px; }
+.survey-links { gap: 8px 16px; margin-block: 14px; font: var(--small); }
+.survey-table { max-width: 100%; overflow-x: auto; margin-block: 22px; }
+.survey-table table { width: 100%; border-collapse: collapse; font: var(--small); }
+.survey-table :is(th,td) { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); min-width: 150px; max-width: 26rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+.survey-table th { background: var(--wash); }

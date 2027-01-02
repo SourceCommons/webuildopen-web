@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { criteriaValue } from "../i18n/expert-criteria";
 import { formats, hiddenChoices, isShown, isWriteIn, otherKey, readRules, ruleSchema, validateLogic, validText } from "./expert-logic";
 import { LANGS, type Expertise } from "./types";
 import { NETWORKS, teamChange } from "./team";
@@ -37,7 +36,14 @@ export type Invitee = z.infer<typeof invitee>;
 export const expertNotice = z.object({
 	build: z.string(), entry: z.string(), author_name: z.string(), stamp: z.string(), pending: z.boolean(),
 });
+export const standardProofs = ["email","github","x"] as const;
+export const proofIcons = ["hat","at","certificate","shield","badge","check","email","github","x","linkedin","building","book","link","globe","briefcase"] as const;
+export const policies = ["any","work","linkedin","either"] as const;
+const evidence = z.union([z.object({kind:z.enum(standardProofs)}),
+	z.object({kind:z.literal("custom"),icon:z.enum(proofIcons),text:z.string().max(300),translated:translatedText.optional()})]);
+export type Evidence = z.infer<typeof evidence>;
 export const settings = z.object({
+	checks:z.enum(policies).optional(),proofs:z.array(evidence).max(16).optional(),
 	language:z.enum(LANGS).optional(), translatedCriteria:translatedText.optional(),
 	version: z.uuid(), open: z.boolean(), targets: identities.extend({ people: z.array(invitee).max(50).optional() }), criteria: z.string().max(1500),
 	publish: z.boolean(), questions: z.array(question).min(1).max(24),
@@ -49,18 +55,19 @@ export const initialSettings: Settings = {
 export const answerSchema = z.record(z.uuid(), z.array(z.string()));
 export type Answers = z.infer<typeof answerSchema>;
 export const opinion = z.object({
-	accountVerified: z.boolean().optional(),
+	accountVerified: z.boolean().optional(), linkedin:z.string().nullish(),
 	id: z.uuid(), name: z.string(), organization: z.string(), proof: z.string(), verified: z.boolean(),
 	email: z.string().optional(), photo: z.boolean(), state: z.enum(["pending", "published", "rejected"]),
 	questions: z.array(question), answers: answerSchema,
 });
 export type Opinion = z.infer<typeof opinion>;
 export const expertPage = z.object({
-	settings: settings.extend({ questions: z.array(question) }), allowed: z.boolean(), identity: identities, opinions: z.array(opinion),
+	settings: settings.extend({ questions: z.array(question) }), allowed: z.boolean(), identity: identities.extend({ work:z.array(z.string()).optional(),sender:z.boolean().optional(),linkedin:z.string().nullish() }), opinions: z.array(opinion),
 	totals: z.array(z.object({ id: z.uuid(), row: z.number(), value: z.string(), count: z.number() })),
 });
 export type ExpertPage = z.infer<typeof expertPage>;
 export type Submission = {
+	via?:"linkedin";
 	replies?:Record<string,z.infer<typeof translatedValues>>;
 	version: string; name: string; organization: string; proof: string; email: string; answers: Answers;
 };
@@ -70,6 +77,7 @@ export const directory = z.array(z.object({
 	id: z.string(), page: z.string().nullable(), name: z.string(), email: z.string().nullable(), verified: z.boolean(),
 }));
 export interface Experts {
+	code(address:string,code:string|null,locale:string):Promise<"verified"|"sent"|"invalid">;
 	read(build: string, mode: "public" | "manage" | "write" | "stats"): Promise<ExpertPage>;
 	save(build: string, config: Settings, invite?: { language: "fr" | "en"; message: string }): Promise<void>;
 	news(): Promise<z.infer<typeof expertNotice>[]>;
@@ -101,7 +109,7 @@ export function choices(q: Question) {
 }
 
 const lines = (text: string) => text.split(/\r?\n/).map(value => value.trim()).filter(Boolean);
-export function parseSettings(form: FormData, draft = false): Settings {
+export function parseSettings(form: FormData, draft = false, survey=false): Settings {
 	const text = (field: string) => String(form.get(field) ?? "").trim();
 	const networks = form.getAll("network");
 	const people = form.getAll("identifier").flatMap((input, i): Invitee[] => {
@@ -119,10 +127,17 @@ export function parseSettings(form: FormData, draft = false): Settings {
 		return [{ network: parsed.network, identifier: parsed.identifier }];
 	});
 	const open = text("access") === "open";
-	if (!draft && !open && !people.length) throw new DomainError("expert.invite_error");
+	if (!survey && !draft && !open && !people.length) throw new DomainError("expert.invite_error");
+	const proofs:Evidence[]=standardProofs.filter(k=>form.has("proof-"+k)).map(kind=>({kind}));
+	for (const [i,input] of form.getAll("proof-text").entries()) {
+		const value=String(input).trim();
+		if (!draft && !value) throw new DomainError("expert.proof_error");
+		proofs.push({kind:"custom",icon:z.enum(proofIcons).safeParse(text("icon"+i)).data ?? "hat",text:value});
+	}
 	const result = settings.safeParse({
+		...(!survey && form.has("checks") && {checks:text("checks"),proofs}),
 		language: z.enum(LANGS).safeParse(text("language")).data,
-		version: text("version"), open, targets: { ...nobody, people }, criteria: criteriaValue(text("criteria")), publish: form.has("publish"),
+		version: text("version"), open, targets: { ...nobody, people }, criteria: text("criteria"), publish: form.has("publish"),
 		questions: form.getAll("question").map((value, i) => {
 			const type = text("kind" + i);
 			const label = text("label" + i);
@@ -143,7 +158,7 @@ export function parseSettings(form: FormData, draft = false): Settings {
 	if (draft) return result.data;
 	validateLogic(result.data.questions,choices);
 	for (const q of result.data.questions) {
-		if ((!q.label && q.id !== firstId) || (q.type !== "text" && q.type !== "stars" && q.options.length < (q.other ? 1 : 2))
+		if ((!q.label && (survey || q.id !== firstId)) || (q.type !== "text" && q.type !== "stars" && q.options.length < (q.other ? 1 : 2))
 			|| (q.type === "scale" && q.options.length !== 2) || (q.type === "matrix" && !q.rows.length)
 			|| new Set(q.options).size !== q.options.length || new Set(q.rows).size !== q.rows.length)
 			throw new DomainError("expert.question_error");
@@ -201,13 +216,21 @@ export function submission(form: FormData, page: ExpertPage, answers: Answers): 
 	const version = text("version");
 	if (version !== page.settings.version) throw new DomainError("expert.changed");
 	const name = text("name");
+	const policy=page.settings.checks ?? "any";
+	if (!name || name.length>80) throw new DomainError("expert.identity_error");
+	if (text("identity")==="linkedin") {
+		if (!["linkedin","either"].includes(policy) || !page.identity.linkedin) throw new DomainError("expert.linkedin_error");
+		validateAnswers(page.settings.questions,answers);
+		return {version,name,organization:"",email:"",via:"linkedin",proof:"",answers};
+	}
+	if (policy==="linkedin" || policy!=="any" && text("identity")!=="organization") throw new DomainError("expert.verify_error");
 	const organization = text("identity") === "organization" ? text("organization") : "";
 	const email = organization ? text("email").toLowerCase() : "";
 	const provider = text("provider");
 	const proof = organization ? "" : provider === "github" || provider === "x" ? socialProof(page.identity, provider)
 		: parseHttpsUrl(completeUrl(text("proof")));
-	if (text("identity") === "organization" && (!organization || !email || email !== page.identity.email)) throw new DomainError("expert.verify_error");
-	if (!name || name.length > 80 || organization.length > 120 || (!organization && !proof)) throw new DomainError("expert.identity_error");
+	if (text("identity") === "organization" && (!organization || !email || !(page.identity.work ?? [page.identity.email]).includes(email))) throw new DomainError("expert.verify_error");
+	if (organization.length > 120 || (!organization && !proof)) throw new DomainError("expert.identity_error");
 	validateAnswers(page.settings.questions, answers);
 	return { version, name, organization, email, proof: proof ?? "", answers };
 }

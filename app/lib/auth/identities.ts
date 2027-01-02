@@ -1,6 +1,6 @@
 import type { User } from "@supabase/supabase-js";
 
-export const NETWORKS = ["github", "x"] as const;
+export const NETWORKS = ["github", "x", "google", "linkedin_oidc"] as const;
 export type Network = (typeof NETWORKS)[number];
 export type LinkedAccount = { provider: Network; handle: string | null };
 
@@ -18,6 +18,6 @@ export function linkedAccounts(user: Pick<User, "identities">): LinkedAccount[] 
 		const info = identity.identity_data;
 		const name: unknown = info?.user_name ?? info?.preferred_username ?? info?.screen_name;
 		const pattern = provider === "github" ? /^[a-zA-Z0-9-]{1,39}$/ : /^\w{1,15}$/;
-		return [{ provider, handle: typeof name === "string" && pattern.test(name) ? name : null }];
+		return [{ provider, handle: (provider==="github" || provider==="x") && typeof name === "string" && pattern.test(name) ? name : null }];
 	});
 }

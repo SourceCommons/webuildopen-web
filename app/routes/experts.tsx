@@ -1,5 +1,5 @@
 import { translateExpertPage, translateForm, translateReplies } from "~/lib/translator/experts";
-import { dependsOn, operators, type Rule } from "~/lib/domain/expert-logic";
+import {editQuestionnaire} from "~/lib/domain/edit-questionnaire";
 import { data, redirect } from "react-router";
 import { z } from "zod";
 import { Responses, ReviewQueue, Signature, Statistics } from "~/components/experts";
@@ -11,7 +11,7 @@ import { Questionnaire, QuestionnaireEditor } from "~/components/questionnaire";
 import { CsrfField, useShell, useTexts } from "~/components/shell";
 import { DomainError } from "~/lib/domain/errors";
 import {
-	answerSchema, choices, initialQuestion, parseSettings, readAnswers, submission, type Settings,
+	answerSchema, parseSettings, readAnswers, submission, type Settings,
 } from "~/lib/domain/experts";
 import { checkRate, readIllustratedForm, typedValues } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
@@ -59,6 +59,9 @@ export async function loader(args: Route.LoaderArgs) {
 	const { session, images, user } = services;
 	const lang = requestLang(args.request);
 	const content = await translateExpertPage(services.expertEngine,raw,lang,build.text.lang==="fr" ? "fr" : "en",view);
+	const methods=view==="questionnaire" || view==="write" ? await services.auth.methods() : [];
+	const google=!!(user && view==="write" && services.auth.startLink && methods.includes("google") &&
+		(await services.auth.linkedAccounts?.(user.id).catch(()=>null))?.every(a=>a.provider!=="google"));
 	let displayed = content.settings;
 	if (view === "questionnaire") {
 		const people = content.settings.targets.people ?? [];
@@ -80,7 +83,7 @@ export async function loader(args: Route.LoaderArgs) {
 		here, path, view, manage, build: itemRef(lang, build), content:{ ...content, settings:displayed }, opinion,
 		invite: invitation(args.request, services.origin, itemRef(lang, build).title, here).copy,
 		saved, responses: saved?.responses ? answerSchema.parse(JSON.parse(saved.responses)) : {},
-		photos: !!images && !!user,
+		photos: !!images && !!user, google,linkedin:methods.includes("linkedin_oidc"),
 	};
 }
 
@@ -89,6 +92,8 @@ export async function action(args: Route.ActionArgs) {
 	const { repository, session, user, images } = services;
 	const form = await readIllustratedForm(args.request, services);
 	const command = String(form.get("action"));
+	const code=String(form.get("work-code") ?? "").trim();
+	form.delete("work-code");
 	const config = content.settings;
 	const draft = view === "write" ? readAnswers(form, config.questions) : {};
 	let editor: Settings | undefined;
@@ -97,16 +102,28 @@ export async function action(args: Route.ActionArgs) {
 			if (!content.allowed) throw new DomainError("expert.restricted");
 			if (form.get("version") !== config.version) throw new DomainError("expert.changed");
 			if (command==="refresh") return {editor,values:typedValues(form),draft,error:null};
-			if (!user) {
+			if (!user || command==="link:linkedin_oidc" || command==="link:google") {
 				const { name = "", identity = "", provider, organization = "", email = "", proof = "" } = typedValues(form);
 				const token = await session.saveDraft({
 					kind: "expert:" + build.id, version: config.version, responses: JSON.stringify(draft),
 					name, identity, provider: provider ?? "", organization, email, proof,
 				});
 				if (!token) throw new DomainError("error.draft");
+				if (user) {
+					await checkRate(services,"sign_in");
+					const network=command==="link:google" ? "google" : "linkedin_oidc";
+					if (!services.auth.startLink || !(await services.auth.methods()).includes(network)) throw new DomainError("error.link_account");
+					const url=await services.auth.startLink(network,user.id);
+					session.setLink(path+"?draft="+token,user.id,network);
+					return redirect(url,303);
+				}
 				return redirect(pagePath("signIn", { next: path + "?draft=" + token }), 303);
 			}
 			await checkRate(services, "edit");
+			if (command==="send-code" || command==="check-code") {
+				const notice=await repository.experts.code(String(form.get("email")),command==="send-code" ? null : code,requestLang(args.request));
+				return {editor,values:typedValues(form),draft,error:null,notice};
+			}
 			const entry = submission(form, content, draft);
 			const file = form.get("photo");
 			const photo = images && file instanceof File && file.size ? await resizePhoto(images, file) : undefined;
@@ -127,42 +144,19 @@ export async function action(args: Route.ActionArgs) {
 			if (form.get("version") !== config.version) throw new DomainError("expert.changed");
 			if (view === "questionnaire") {
 				editor = parseSettings(form, true);
-				const list = editor.questions;
 				if (command !== "save") {
-					const [change, position, detail] = command.split(":");
-					const i = Number(position);
-					const people = editor.targets.people ?? [];
-					if (change === "defaults") editor.criteria = "";
-					else if (change === "invite" && people.length < 50) people.push({ network:"site", identifier:"" });
-					else if (change === "forget" && people[i]) people.splice(i,1);
-					else if (change === "append" && list.length < 24) list.push({ ...initialQuestion, id: crypto.randomUUID(), card: false, stats: true });
-					else if (change === "preview" && (position==="fr" || position==="en")) {
+					const [change,position]=command.split(":");
+					if (change === "preview" && (position==="fr" || position==="en")) {
 						const checked = parseSettings(form);
 						const preview = await translateForm(services.expertEngine,checked,requestLang(args.request),config);
 						return {editor,error:null,values:{},draft,preview,previewLang:position as "fr"|"en"};
-					} else if (change === "duplicate" && list[i] && list.length<24) {
-						list.splice(i+1,0,{...list[i],id:crypto.randomUUID()});
-					} else if (change === "remove" && list[i] && list.length > 1) {
-						if (list.some(q=>dependsOn(q,list[i]))) throw new DomainError("expert.rule_error");
-						list.splice(i,1);
-					} else if ((change === "up" || change === "down") && list[i]) {
-						const first = change === "up" ? i-1 : i;
-						if (!list[first] || !list[first+1] || dependsOn(list[first+1],list[first])) throw new DomainError("expert.rule_error");
-						list.splice(first,2,list[first+1]!,list[first]!);
-					} else if ((change === "rule" || change === "filter") && list[i] && list[i-1]) {
-						const parent = list[i-1]!;
-						const rules:Rule[] = list[i].rules ?? [];
-						const choice = change==="filter" ? list[i].options.findLast(v=>!rules.some(r=>r.choice===v)) : undefined;
-						if (change==="filter" && !choice || change==="rule" && rules.filter(r=>!r.choice).length>=6)
-							throw new DomainError("expert.rule_error");
-						const op = operators(parent)[0]!;
-						rules.push({choice,source:parent.id,op,value:op==="is" ? choices(parent)[0] ?? "" : ""});
-						list[i].rules=rules;
-					} else if (change === "unrule" && list[i]?.rules) list[i]!.rules!.splice(Number(detail),1);
-					else throw new DomainError("error.choice");
+					}
+					editQuestionnaire(editor,command);
 					return { editor, error: null, values: {}, draft };
 				}
 				const parsed = parseSettings(form);
+				if ((parsed.checks==="linkedin" || parsed.checks==="either") && !(await services.auth.methods()).includes("linkedin_oidc"))
+					throw new DomainError("expert.soon");
 				const people = parsed.targets.people ?? [];
 				const handles = people.filter(p => p.network === "site").map(p => p.identifier);
 				const profiles = handles.length ? await repository.mentionedPages(handles) : new Map();
@@ -220,12 +214,13 @@ export default function Experts({ loaderData, actionData }: Route.ComponentProps
 					<AnswerFields settings={actionData.preview} answers={{}} lang={actionData.previewLang} />
 				</div>
 			</section>}
-			{view === "questionnaire" && <QuestionnaireEditor message={loaderData.invite} config={actionData?.editor ?? content.settings} />}
+			{view === "questionnaire" && <QuestionnaireEditor linkedin={loaderData.linkedin} message={loaderData.invite} config={actionData?.editor ?? content.settings} />}
 			{view === "review" && <ReviewQueue opinions={content.opinions} />}
 			{(view === "stats" || view === "results") && <Statistics data={content} manage={manage} />}
 			{view === "write" && <>
 				<Criteria settings={content.settings} lang={lang} />
-				{content.allowed ? <Questionnaire data={content} values={actionData?.values ?? saved ?? {}}
+				{content.allowed ? <Questionnaire data={content} linkedin={loaderData.linkedin} google={loaderData.google}
+					notice={actionData && "notice" in actionData ? actionData.notice : undefined} values={actionData?.values ?? saved ?? {}}
 					answers={actionData?.draft ?? responses} photos={photos} here={account} />
 					: <>
 						<p>{t("expert.restricted")}</p>

@@ -49,7 +49,7 @@ address followed by `/auth/callback`. To try real accounts on your computer, add
 `.env.example` to `.env`, set `DEMO_MODE` to `false` and fill in the other values. Without `.env`, the site goes back to the demo.
 
 Methods are set in **Authentication > Sign In / Providers**, and the button appears on the site as soon as the method is active.
-**Allow manual linking** lets people link GitHub and X to an existing profile. With every provider, the return address is the same:
+**Allow manual linking** lets people link GitHub, X, Google and LinkedIn to an existing profile. With every provider, the return address is the same:
 
 ```text
 https://<project>.supabase.co/auth/v1/callback
@@ -148,17 +148,18 @@ languages. Draft text stays in the browser until submission.
 
 ## Expert opinions and the account directory
 
-Apply the migrations ending in `build_experts.sql`, `project_holds.sql`, `expert_invitations.sql`, `conditional_experts.sql` and `expert_badges.sql` before deploying the Worker.
+Apply the migrations ending in `build_experts.sql`, `project_holds.sql`, `expert_invitations.sql`, `conditional_experts.sql`, `expert_badges.sql` and `evidence_and_surveys.sql` before deploying the Worker.
 They add the private questionnaire and opinion tables, the account directory, ownership confirmation,
 invitations and support for longer translations. No service key is required.
 Check both invited and open submissions with separate accounts before enabling them on a live site.
 
-A work address is the confirmed primary email of the signed-in Supabase user. For email links, enable the Email provider,
+A work address must be on a non-personal domain. The site checks confirmed Supabase email,
+verified Google, GitHub or LinkedIn identity email, and any current secondary address proof. For email links, enable the Email provider,
 set up SMTP as described above and test the callback. Leave email confirmation enabled. A social handle must come from
 a linked Auth identity. A site handle resolves to a profile page. Any one match is enough, even after a later sign-in.
 Saving the questionnaire queues a private message for each new invitation. The site delivers it once per build and
 account, immediately when possible or on the next inbox check. The editor can also copy the message to share it
-outside the site. No external email is sent by the questionnaire.
+outside the site. Invitations do not send external email.
 
 In **Manage** on a group build, owners and maintainers set the questions and review submissions. News alerts managers to new opinions. An organisation
 always requires a separate affiliation check. An invited personal response is published on submission, even on an open call. Statistics only
@@ -166,9 +167,23 @@ count published opinions. The team can preview them before publication. The ques
 Keep question wording consistent when collecting results. Removing a question hides its answers. Changing choices or rows
 starts a new breakdown for that question.
 
-Open calls show bilingual eligibility criteria by default. Managers can edit or restore the text.
-Only unchanged lines keep their email, GitHub or X icon. Signing in can verify the address, but
-managers still check the person's affiliation.
+Eligibility starts empty. Managers choose which standard proofs to display and may add their own with icons.
+A work-only rule requires the organisation and a verified work address. The manager still checks affiliation.
+For optional email codes set the Vault secrets `brevo_api_key` and `brevo_from` (verified sender) and enable
+pg_net. Without them the code button stays hidden. Codes expire in ten minutes after at most five tries.
+A verified secondary address is valid for 30 days. It never changes sign-in or invitation delivery.
+
+For LinkedIn, enable Sign In with LinkedIn using OpenID Connect in the LinkedIn app, register the
+Supabase Auth callback, then enter the client ID and secret in Supabase Auth under LinkedIn (OIDC).
+Allow manual identity linking in Auth. While `linkedin_oidc` is unavailable the site shows Coming soon
+and disables LinkedIn rules. Test both a new login and linking from another provider. Only a linked
+identity can supply a LinkedIn name. Managers see it in review. It does not confirm employment.
+
+Requests have a separate survey at `/:slug/survey`. Request and parent build managers can edit the
+form, close submissions and publish results independently. Each signed-in account can answer once.
+Public results require a question to be public both when answered and when read. Managers can export
+all answers including earlier questions. Neither CSV contains account identifiers. Both use the same
+projections as their respective tables and neutralise spreadsheet formulas.
 
 A condition can only refer to an earlier question. All or any of up to six conditions can make a question
 visible. Individual choices can also depend on an earlier answer. Leave enough unconditional choices
@@ -176,7 +191,7 @@ to meet the minimum. The browser hides inactive questions and choices, the serve
 branch again. For single or multiple choice, the editor can enable **Other**. A person can supply one choice,
 or up to five for multiple choice. In statistics these count once per respondent under **Other**.
 
-Workers AI translates criteria, hints, labels, rows and options on save. It translates written answers at submission
+Workers AI translates criteria, custom proofs, hints, labels, rows and options on save. It translates written answers at submission
 so that reviewers also see them in their language. Sources, scores and option keys remain unchanged. The site
 also translates missing fields of older questionnaires and opinions when a reader needs them. Without AI it
 keeps the original. The demo uses a small dictionary. Previewing a form in either language never sends invitations.

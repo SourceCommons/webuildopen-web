@@ -16,7 +16,7 @@ export function createDemoAuth(session: Session): Auth {
 			return id && profile ? { ...profile, superadmin: id === "emile", drawing: session.demo.drawings?.[id] ?? null } : null;
 		},
 		async methods() {
-			return [...SIGN_IN_METHODS];
+			return SIGN_IN_METHODS.filter(m=>m!=="linkedin_oidc");
 		},
 		async startSignIn() {
 			// The address typed for an email link is ignored on purpose.

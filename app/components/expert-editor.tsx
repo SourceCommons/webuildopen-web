@@ -49,7 +49,7 @@ function Conditions({ q, earlier, i }: { q:Question; earlier:Question[]; i:numbe
 	</div>;
 }
 
-export function QuestionEditor({ q, i, questions }: { q:Question; i:number; questions:Question[] }) {
+export function QuestionEditor({ q, i, questions, survey=false }: {survey?:boolean; q:Question; i:number; questions:Question[] }) {
 	const { t } = useTexts();
 	const count = questions.length;
 	const tool = (name:"up"|"down"|"duplicate"|"remove",index:number) =>
@@ -59,7 +59,7 @@ export function QuestionEditor({ q, i, questions }: { q:Question; i:number; ques
 		<input type="hidden" name="question" value={q.id} />
 		<div className="question-fields">
 			<input name={"label"+i} aria-label={t("expert.label", { number:i+1 })} maxLength={300}
-				defaultValue={q.label} placeholder={q.id===firstId ? t("expert.default") : t("expert.label",{number:i+1})} />
+				defaultValue={q.label} required={survey} placeholder={!survey && q.id===firstId ? t("expert.default") : t("expert.label",{number:i+1})} />
 			<select className="question-type" aria-label={t("expert.type")} name={"kind"+i} defaultValue={q.type}>
 				{kinds.map(type=><option key={type} value={type}>{t(`expert.type.${type}`)}</option>)}
 			</select>
@@ -93,7 +93,7 @@ export function QuestionEditor({ q, i, questions }: { q:Question; i:number; ques
 			</details>
 		</div>
 		<div className="question-flags visibility" role="group" aria-label={t("expert.visibility")}>
-			{(["show","card","stats","team"] as const).map(flag=><label key={flag} className={"choice flag-"+flag}>
+			{survey ? <label className="choice"><input name={"show"+i} type="checkbox" defaultChecked={q.show}/>{t("expert.share_answer")}</label> : (["show","card","stats","team"] as const).map(flag=><label key={flag} className={"choice flag-"+flag}>
 				<input name={flag+i} type="checkbox" defaultChecked={flag==="stats" && q.type==="text" || q[flag]} />{t(`expert.${flag}`)}
 			</label>)}
 		</div>

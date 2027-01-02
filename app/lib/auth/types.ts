@@ -1,7 +1,7 @@
 import type { LinkedAccount, Network } from "./identities";
 import type { Profile } from "../domain/types";
 
-export const SIGN_IN_METHODS = ["github", "google", "x", "email"] as const;
+export const SIGN_IN_METHODS = ["github", "google", "x", "linkedin_oidc", "email"] as const;
 export type SignInMethod = (typeof SIGN_IN_METHODS)[number];
 
 export type SignInStep =

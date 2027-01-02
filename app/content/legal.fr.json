@@ -41,6 +41,8 @@
 			{
 				"title": "Parole d’expert",
 				"text": [
+					"Si vous choisissez la vérification LinkedIn, seuls les responsables du chantier voient le nom fourni par LinkedIn. Votre signature publique peut rester un pseudonyme.",
+					"Pour une enquête, nous conservons le lien avec votre compte pour limiter les réponses à une par personne. Les responsables de la demande et du chantier peuvent consulter et télécharger toutes les réponses. Le tableau et le CSV publics excluent les comptes et les réponses privées.",
 					"Les responsables du chantier reçoivent vos réponses et, si vous signez avec votre organisation, votre courriel professionnel vérifié. Les adresses et les identifiants d’invitation restent privés.",
 					"Un avis publié montre votre signature, le lien vers votre profil ou votre organisation, votre photo éventuelle et les réponses publiques. Certaines réponses sont réservées à l’équipe du chantier ou comptabilisées dans les statistiques. Un avis publié donne à votre profil vérifié un badge d’expert visible dans les échanges. Les super administrateurs peuvent afficher vos domaines d’expertise sur votre profil. La suppression de votre compte efface vos avis d’expert."
 				]

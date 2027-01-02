@@ -1,6 +1,5 @@
 import type { Answers, ExpertPage, Question, Settings, Submission } from "../domain/experts";
 import { isWriteIn, otherKey } from "../domain/expert-logic";
-import { criteriaLines, criterion } from "../i18n/expert-criteria";
 import { guessLang } from "../domain/text";
 import type { Lang } from "../domain/types";
 import { demoTranslator } from "./demo";
@@ -61,7 +60,12 @@ const unchanged = (q:Question,p:Question) => q.label===p.label && q.hint===p.hin
 /** On save prepare the other language. On older forms fill only what a reader needs. */
 export async function translateForm(engine:TranslationEngine | undefined, form:Settings, fallback:Lang, previous?:Settings, reader?:Lang):Promise<Settings> {
 	const lines = form.criteria.split(/\r?\n/);
-	const custom = lines.filter(line=>!criterion(line));
+	const proofs=form.proofs?.map(p=>{
+		if (p.kind!=="custom") return p;
+		const old=previous?.proofs?.find(v=>v.kind==="custom" && v.text===p.text);
+		return {...p,translated:p.translated ?? (old?.kind==="custom" ? old.translated : undefined)};
+	});
+	const custom=[...lines,...(proofs ?? []).flatMap(p=>p.kind==="custom" ? [p.text] : [])];
 	const language = form.language ?? guessLang([...custom,...form.questions.flatMap(wording)].join(" ")) ?? fallback;
 	const to = opposite(language);
 	if (reader === language) return form;
@@ -74,11 +78,13 @@ export async function translateForm(engine:TranslationEngine | undefined, form:S
 	if (criteria?.to!==to) criteria=undefined;
 	const missing = questions.filter(q=>!q.translated);
 	const input = missing.flatMap(wording);
-	if (!criteria && form.criteria) input.unshift(...custom);
-	if (!input.some(Boolean)) return { ...form, language, questions, translatedCriteria:criteria };
+	if (!criteria && form.criteria) input.unshift(...lines);
+	for (const p of proofs ?? []) if (p.kind==="custom" && p.translated?.to!==to) input.push(p.text);
+	if (!input.some(Boolean)) return { ...form, language, questions, proofs, translatedCriteria:criteria };
 	const { copy,complete } = await translate(engine,language,input);
-	if (!criteria && form.criteria && complete(custom)) {
-		const translated = criteriaLines(form.criteria,to).map(({key,copy:line})=>key ? line : copy(line).replace(/[\r\n]+/g," "));
+	for (const p of proofs ?? []) if (p.kind==="custom" && complete([p.text])) p.translated={to,text:copy(p.text)};
+	if (!criteria && form.criteria && complete(lines)) {
+		const translated = lines.map(line=>copy(line).replace(/[\r\n]+/g," "));
 		criteria = {to,text:translated.join("\n")};
 	}
 	for (const q of missing) {
@@ -86,7 +92,7 @@ export async function translateForm(engine:TranslationEngine | undefined, form:S
 			q.translated = {to,label:copy(q.label),hint:copy(q.hint ?? ""),rows:q.rows.map(copy),options:q.options.map(copy)};
 		}
 	}
-	return { ...form, language, questions, translatedCriteria:criteria };
+	return { ...form, language, questions, proofs, translatedCriteria:criteria };
 }
 
 export async function translateReplies(engine:TranslationEngine | undefined, questions:Question[], answers:Answers, fallback:Lang, reader?:Lang) {
