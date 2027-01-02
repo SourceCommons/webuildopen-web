@@ -34,7 +34,7 @@
 				"text": [
 					"Le service de connexion choisi nous transmet votre identifiant, votre nom, votre nom d’utilisateur, votre adresse courriel et l’adresse de votre photo.",
 					"Si vous utilisez GitHub, le site conserve aussi la liste de vos dépôts publics pour vous les proposer lors de l’ajout d’un projet. Seul votre compte donne accès à cette liste sur le site.",
-					"Les brouillons envoyés par des agents et leurs notes restent privés. Le compte destinataire peut les modifier ou les supprimer. Seule la fiche validée devient publique. Les brouillons et les notes sont effacés lors de la publication ou de la suppression du compte. Si un brouillon est refusé, son titre, son adresse, son résumé et le motif du refus restent privés et sont conservés jusqu’à la suppression du compte destinataire.",
+					"Les brouillons envoyés par des agents sont privés par défaut. Le compte destinataire peut les modifier ou les supprimer. S’il met un projet en attente, toute personne qui a le lien ou consulte la demande associée peut voir son titre, son résumé, sa description et son adresse web. Les notes et l’identifiant ou le courriel de la personne invitée restent privés. Les brouillons et les notes sont effacés lors de la publication ou de la suppression du compte. Si un brouillon est refusé, son titre, son adresse, son résumé et le motif du refus restent privés et sont conservés jusqu’à la suppression du compte destinataire.",
 					"Le site enregistre la date de connexion pour maintenir votre session d’une page à l’autre. Il peut aussi noter une adresse IP et un navigateur."
 				]
 			},
