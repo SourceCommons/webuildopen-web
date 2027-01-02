@@ -24,7 +24,7 @@ export function atomFeed(
 			const { fields } = localize(lang, item.text);
 			const kind = t(lang, `tag.${toneOf(itemRef(lang, item))}`);
 			return `<entry><title>${escape(`${fields.title} (${kind})`)}</title><id>tag:${new URL(origin).hostname},2026:${escape(item.id)}</id>`
-				+ `<link href="${escape(origin + itemPath(lang, item.slugs[lang]))}"/><updated>${item.createdAt}</updated>`
+				+ `<link href="${escape(origin + itemPath(item.slugs.en))}"/><updated>${item.createdAt}</updated>`
 				+ `<summary>${escape(markdownText(fields.summary))}</summary></entry>`;
 		}),
 		"</feed>",

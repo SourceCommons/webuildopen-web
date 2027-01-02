@@ -4,8 +4,8 @@ import { createDemoAuth } from "./auth/demo";
 import type { Auth } from "./auth/types";
 import type { Config } from "./config";
 import { DEMO_LIMITS, LIMITS, type TextLimits } from "./domain/limits";
-import { isLang, type Lang, type Profile } from "./domain/types";
-import { langFromPath, pagePath } from "./i18n/paths";
+import { type Profile } from "./domain/types";
+import { pagePath } from "./i18n/paths";
 import { createDemoImporter } from "./importer/demo";
 import { createLiveImporter } from "./importer/live";
 import type { Importer } from "./importer/types";
@@ -15,19 +15,14 @@ import type { OwnRepositories } from "./own-repositories/types";
 import type { RateLimiter } from "./rate-limit/types";
 import { createDemoRepository } from "./repository/demo";
 import type { Repository } from "./repository/types";
-import { needsSecureCookies, readCookie, writeCookie } from "./session/cookies";
 import { Session } from "./session/session";
-import { LANG_COOKIE } from "./http/lang";
+import { requestLang } from "./http/lang";
 import { visitKey } from "./http/visit.server";
 import { applySecurityHeaders } from "./http/security";
 import { demoTranslator } from "./translator/demo";
 import { translateWaiting } from "./translator/jobs";
 import type { ImageEditor } from "./photos/resize";
 import type { TextModel } from "./translator/workers-ai";
-
-export function languageCookie(request: Request, lang: Lang): string {
-	return writeCookie(LANG_COOKIE, lang, { secure: needsSecureCookies(new URL(request.url)), maxAge: 31_536_000 });
-}
 
 /** Everything a page needs to answer one request. */
 export interface Services {
@@ -67,7 +62,7 @@ export interface Machine {
 /** The only place that chooses between the demo and the real services. */
 export async function createServices(request: Request, config: Config, { model, images, notify }: Machine = {}): Promise<Services> {
 	const url = new URL(request.url);
-	const lang = langFromPath(url.pathname);
+	const lang = requestLang(request);
 	const session = await Session.open(request, config.sessionSecret);
 	/** Headers asked for by the sign-in library, Set-Cookie included. */
 	const extraHeaders = new Headers();
@@ -82,7 +77,7 @@ export async function createServices(request: Request, config: Config, { model, 
 			extraHeaders.set("Cache-Control", "private, no-store");
 			extraHeaders.set("X-Robots-Tag", "noindex, nofollow");
 		},
-		finish: (response: Response) => finish(response, { request, url, lang, config, session, extraHeaders }),
+		finish: (response: Response) => finish(response, { request, url, config, session, extraHeaders }),
 	};
 
 	if (config.mode === "demo") {
@@ -92,7 +87,7 @@ export async function createServices(request: Request, config: Config, { model, 
 			auth,
 			user: await auth.currentUser(),
 			repository: createDemoRepository(session, demoTranslator),
-			importer: createDemoImporter(lang ?? "en"),
+			importer: createDemoImporter(lang),
 			ownRepositories: demoRepositories,
 			limits: DEMO_LIMITS,
 			images: null,
@@ -150,10 +145,9 @@ async function translate(client: SupabaseClient, model: TextModel, notify?: Mach
 
 async function finish(
 	response: Response,
-	{ request, url, lang, config, session, extraHeaders }: {
+	{ request, url, config, session, extraHeaders }: {
 		request: Request;
 		url: URL;
-		lang: Lang | null;
 		config: Config;
 		session: Session;
 		extraHeaders: Headers;
@@ -169,15 +163,9 @@ async function finish(
 	if (sessionCookie) headers.append("Set-Cookie", sessionCookie);
 	if (session.contributionCookie) headers.append("Set-Cookie", session.contributionCookie);
 	if (session.draftCookie) headers.append("Set-Cookie", session.draftCookie);
-	// Remembers the last language read, for the next visit to "/".
-	const asked = url.searchParams.get("lang");
-	const read = lang ?? (isLang(asked) && headers.get("Content-Type")?.startsWith("text/html") ? asked : null);
-	if (read && response.ok && readCookie(request.headers.get("Cookie"), LANG_COOKIE) !== read) {
-		headers.append("Set-Cookie", languageCookie(request, read));
-	}
 
-	const personal = lang && [pagePath(lang, "signIn"), pagePath(lang, "add")].includes(url.pathname.replace(/\/+$/, ""));
-	if (personal || /\/(gerer|manage)\/?$/.test(url.pathname) || session.hasPrivateDraft || url.searchParams.has("draft") || headers.has("Set-Cookie")) headers.set("Cache-Control", "private, no-store");
+	const personal = [pagePath("signIn"), pagePath("add")].includes(url.pathname.replace(/\/+$/, ""));
+	if (personal || /\/manage\/?$/.test(url.pathname) || session.hasPrivateDraft || url.searchParams.has("draft") || headers.has("Set-Cookie")) headers.set("Cache-Control", "private, no-store");
 	else if (!headers.has("Cache-Control")) headers.set("Cache-Control", "private, no-cache");
 	// Pages go out as written: Cloudflare would otherwise add its analytics script.
 	headers.set("Cache-Control", `${headers.get("Cache-Control")}, no-transform`);
@@ -188,8 +176,8 @@ async function finish(
 		headers.set("Content-Encoding", "gzip");
 		headers.append("Vary", "Accept-Encoding");
 	}
-	// The same address answers with a page or with its text.
-	if (/^text\/(html|markdown)/.test(headers.get("Content-Type") ?? "")) headers.append("Vary", "Accept");
+	// The same address answers with a page or with its text, in the language of each person.
+	if (/^text\/(html|markdown)/.test(headers.get("Content-Type") ?? "")) headers.append("Vary", "Accept, Accept-Language, Cookie");
 	applySecurityHeaders(headers, url, config);
 	if (extraHeaders.has("X-Robots-Tag")) headers.set("Referrer-Policy", "same-origin");
 	return new Response(response.body, {

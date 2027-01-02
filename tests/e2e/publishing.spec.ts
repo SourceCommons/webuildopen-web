@@ -1,26 +1,26 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 test.use({ javaScriptEnabled: false, viewport: { width: 320, height: 740 } });
 
 test("an unsuccessful search can be revised without scripts in either language", async ({ page }) => {
 	for (const [path, label, term] of [
-		["/fr/recherche", "Modifier la recherche", "registres"],
-		["/en/search", "Edit your search", "tree"],
+		["fr:/search", "Modifier la recherche", "registres"],
+		["en:/search", "Edit your search", "tree"],
 	] as const) {
-		await page.goto(path + "?q=zzzzzz");
+		await visit(page, path + "?q=zzzzzz");
 		await page.getByRole("link", { name: label }).click();
 		const search = page.getByRole("searchbox");
 		await expect(search).toBeFocused();
 		await expect(search).toHaveValue("zzzzzz");
 		await search.fill(term);
 		await search.press("Enter");
-		await expect(page).toHaveURL(path + "?q=" + term);
+		await expect(page).toHaveURL("/search?q=" + term);
 	}
 });
 
 test("optional request details work by keyboard and survive validation on a small screen", async ({ page }) => {
-	await signIn(page, "en", "Ruth", "/en/add?kind=missing");
+	await signIn(page, "en", "Ruth", "/add?kind=missing");
 	await page.locator("#title").fill("Local wetland inventory");
 	await page.locator("#summary").fill("Identify the main bird habitats.");
 	await expect(page.locator("#body")).toBeHidden();

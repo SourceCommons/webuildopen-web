@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { EMPTY_STATS, isPeople, type MessageVotes, type Reaction, REACTIONS } from "~/lib/domain/types";
-import { pagePath } from "~/lib/i18n/paths";
+import { inLang, pagePath } from "~/lib/i18n/paths";
 import { isEffort, type ItemRef, toneOf } from "~/lib/views/present";
 import { Share } from "./share";
 import { CsrfField, useShell, useTexts } from "./shell";
@@ -29,7 +29,7 @@ function Choice({ choice, selected, total, name, next, width, height = width, re
 	/** The colour of the request it supports. */
 	request?: string;
 }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const key = choice === "up" ? "like" : choice;
 	const content = <>
 		{request ? <span className="request-up" role="img" aria-label={name} />
@@ -41,7 +41,7 @@ function Choice({ choice, selected, total, name, next, width, height = width, re
 			data-choice={key} aria-pressed={selected} title={choice === "up" ? name : undefined}>{content}</button>
 	) : (
 		<a className={request} data-choice={key} title={t("reaction.sign_in", { name })}
-			href={pagePath(lang, "signIn", { next })}>{content}</a>
+			href={pagePath("signIn", { next })}>{content}</a>
 	);
 }
 
@@ -100,7 +100,7 @@ export function Feedback({ item, detail = false, views = detail, manage = false 
 	);
 	return (
 		<div className={detail ? "actions-row full" : "actions-row"}>
-			<Share path={item.href} request={isEffort(item) ? `tone-${toneOf(item)}` : undefined} text={t(item.type === "build" ? "share.text.build" : item.stage === "request" ? "share.text.missing" : "share.text.item", { title: item.title })}
+			<Share path={inLang(lang, item.href)} request={isEffort(item) ? `tone-${toneOf(item)}` : undefined} text={t(item.type === "build" ? "share.text.build" : item.stage === "request" ? "share.text.missing" : "share.text.item", { title: item.title })}
 				badge={detail && manage && !profile ? { image: `/images/badge/${lang}/${item.id}`, title: item.title } : undefined}
 				open={detail && shell?.flash === "published"} />
 			{!profile && <ReactionForm id={id} next={next} label={label} target="item" value={item.id}>{controls}</ReactionForm>}

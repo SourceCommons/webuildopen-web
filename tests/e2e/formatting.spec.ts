@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 test("format, publish and revise the same Markdown comment", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/racines");
+	await signIn(page, "fr", "Ruth", "/racines");
 	const reply = page.locator("#reply");
 	const text = reply.locator("textarea");
 	const select = async (value: string) => {
@@ -34,7 +34,7 @@ test("format, publish and revise the same Markdown comment", async ({ page }) =>
 	await expect(message.locator("blockquote")).toHaveText("une citation");
 	await expect(message.locator("code")).toHaveText("**code**");
 	await expect(message.getByRole("link", { name: "guide" })).toHaveAttribute("href", "https://example.org/a");
-	await expect(message.getByRole("link", { name: "Vieux papiers" })).toHaveAttribute("href", "/fr/vieux-papiers");
+	await expect(message.getByRole("link", { name: "Vieux papiers" })).toHaveAttribute("href", "/vieux-papiers");
 	await expect(message.locator('a[href^="javascript:"], img[src="x"], img[src*="example.org"]')).toHaveCount(0);
 	await message.getByText("modifier", { exact: true }).click();
 	const edit = message.locator("textarea");
@@ -48,7 +48,7 @@ test("format, publish and revise the same Markdown comment", async ({ page }) =>
 });
 
 test("request questions and Markdown survive language, sign-in, publication and edit", async ({ page }) => {
-	await page.goto("/fr/ajouter?kind=missing");
+	await visit(page, "fr:/add?kind=missing");
 	const fields = {
 		title: "Inventaire botanique", summary: "Comparer les **plantes**.\n> Usage local", goal: "Chaque plante a son nom.",
 		body: "Consulter [le guide](https://example.org/a).", already: "++Données++", todo: "~~Vérifier~~",
@@ -59,11 +59,11 @@ test("request questions and Markdown survive language, sign-in, publication and 
 	await expect(page.locator("#body")).toBeHidden();
 	await page.getByText("Préciser la demande (facultatif)").click();
 	for (const [name, value] of Object.entries(fields)) await page.locator("#" + name).fill(value);
-	await page.goto("/en/add?kind=missing");
+	await visit(page, "en:/add?kind=missing");
 	await expect(page.locator("#body")).toBeVisible();
 	await expect(page.locator("#body")).toHaveValue(fields.body);
 	await expect(page.getByRole("button", { name: "Underline" })).toHaveCount(4);
-	await page.goto("/fr/ajouter?kind=missing");
+	await visit(page, "fr:/add?kind=missing");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Ruth" }).click();
@@ -80,7 +80,7 @@ test("request questions and Markdown survive language, sign-in, publication and 
 	await page.locator("#todo").fill("Lire `README`");
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 	await expect(page.locator(".item-more code")).toHaveText("README");
-	await page.goto("/fr/demandes");
+	await visit(page, "fr:/requests");
 	await expect(page.locator(".entry-summary strong")).toContainText("plantes");
 });
 
@@ -88,7 +88,7 @@ test.describe("an existing discussion without JavaScript", () => {
 	test.use({ javaScriptEnabled: false });
 
 	test("only the author can revise the original from a translated page", async ({ page }) => {
-		await signIn(page, "fr", "Ruth", "/fr/registres-anciens-transcrits");
+		await signIn(page, "fr", "Ruth", "/transcribed-old-registers");
 		const own = page.locator("#message-m1");
 		await expect(page.locator("#message-m2 textarea[name=text]")).toHaveCount(0);
 		await own.getByText("modifier", { exact: true }).click();

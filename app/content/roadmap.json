@@ -24,6 +24,17 @@
 	{
 		"state": "online",
 		"fr": {
+			"title": "Une seule adresse par page",
+			"text": "Chaque page a une adresse en anglais, la même pour tout le monde, et s’affiche dans votre langue. Changez de langue en bas de page : le site s’en souvient."
+		},
+		"en": {
+			"title": "One address per page",
+			"text": "Each page has one address in English, the same for everyone, and shows in your language. Change it at the bottom of any page: the site remembers."
+		}
+	},
+	{
+		"state": "online",
+		"fr": {
 			"title": "Des mesures de base",
 			"text": "Chaque projet, chantier ou demande montre ses vues, ses réactions, les projets qui l’utilisent et ceux qui en ont besoin. Pour un dépôt GitHub, la fiche ajoute les étoiles et le dernier commit."
 		},

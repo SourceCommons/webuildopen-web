@@ -1,19 +1,19 @@
 import { expect, type Page, test } from "@playwright/test";
+import { visit } from "../e2e/helpers";
 
 /** One story, told in order: each step needs the pages of the previous ones. */
 test.describe.configure({ mode: "serial" });
 
 async function signIn(page: Page, name: string, next: string) {
-	const [path, button] = next.startsWith("/fr")
-		? ["/fr/connexion", "Continuer avec GitHub"] : ["/en/sign-in", "Continue with GitHub"];
-	await page.goto(`${path}?next=${encodeURIComponent(next)}`);
-	await page.getByRole("button", { name: button }).click();
+	const [lang = "en", path = "/"] = next.split(":");
+	await visit(page, `${lang}:/sign-in?next=${encodeURIComponent(path)}`);
+	await page.getByRole("button", { name: lang === "fr" ? "Continuer avec GitHub" : "Continue with GitHub" }).click();
 	await page.getByRole("link", { name }).click();
-	await expect(page).toHaveURL(new RegExp(`${next.replace("?", "\\?")}$`));
+	await expect(page).toHaveURL(new RegExp(`${path.replace("?", "\\?")}$`));
 }
 
 test("an empty register can be read, and the demo door is closed", async ({ page, request }) => {
-	await page.goto("/fr");
+	await visit(page, "fr:/");
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(page.getByText("Démo.")).toHaveCount(0);
 	// No invented project, no list of active communities, and no empty list.
@@ -21,17 +21,17 @@ test("an empty register can be read, and the demo door is closed", async ({ page
 	await expect(page.locator(".entries")).toHaveCount(0);
 	await expect(page.getByRole("link", { name: "Communautés", exact: true })).toBeVisible();
 	await expect(page.locator(".names")).toHaveCount(0);
-	await page.goto("/en/projects");
+	await visit(page, "en:/projects");
 	await expect(page.getByRole("navigation", { name: "Filter by type" })).toHaveCount(0);
 	await expect(page.getByRole("link", { name: "View standards" })).toHaveCount(0);
-	await page.goto("/fr/connexion");
+	await visit(page, "fr:/sign-in");
 	await expect(page.getByRole("button", { name: "Continuer avec GitHub" })).toBeVisible();
 	await expect(page.getByRole("button", { name: "Continuer avec X" })).toHaveCount(0);
-	const elsewhere = await request.get("http://127.0.0.1:5198/fr/projets?type=code", { maxRedirects: 0 });
-	expect([elsewhere.status(), elsewhere.headers().location]).toEqual([301, "http://localhost:5198/fr/projets?type=code"]);
+	const elsewhere = await request.get("http://127.0.0.1:5198/projects?type=code", { maxRedirects: 0 });
+	expect([elsewhere.status(), elsewhere.headers().location]).toEqual([301, "http://localhost:5198/projects?type=code"]);
 	const csrf = await page.locator("input[name=csrf]").first().inputValue();
 	const cookies = (await page.context().cookies()).map(({ name, value }) => `${name}=${value}`).join("; ");
-	const answer = await request.post("/fr/connexion", {
+	const answer = await request.post("/sign-in", {
 		headers: { Origin: "http://localhost:5198", Cookie: cookies }, form: { csrf, account: "ruth" }, maxRedirects: 0,
 	});
 	expect(answer.status()).toBe(404);
@@ -43,15 +43,15 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 		events.push(...route.request().postDataJSON().events);
 		await route.fulfill({ status: 204 });
 	});
-	await page.goto("/fr");
+	await visit(page, "fr:/");
 	await page.getByRole("button", { name: "Accepter" }).click();
-	await signIn(page, "Émile", "/fr/ajouter");
+	await signIn(page, "Émile", "fr:/add");
 	await expect.poll(() => events).toEqual(expect.arrayContaining(["sign_in_started", "sign_in_completed", "editor_opened"]));
 	const cookies = await page.context().cookies();
 	const auth = cookies.filter(({ name }) => name.startsWith("sb-"));
 	expect(auth.length).toBeGreaterThan(0);
 	for (const cookie of auth) expect(cookie).toMatchObject({ httpOnly: true, sameSite: "Lax" });
-	const signedIn = await page.request.get("/fr");
+	const signedIn = await page.request.get("/");
 	expect(await signedIn.text()).not.toContain("Private Name");
 
 	await page.getByRole("button", { name: /someone\/racines/ }).click();
@@ -60,7 +60,7 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 	await expect(page.locator("#import-status a")).toHaveText("@someone");
 	await page.getByLabel("Communautés").fill("Généalogie");
 	await page.getByRole("button", { name: "Publier" }).click();
-	await expect(page).toHaveURL(/\/fr\/racines$/);
+	await expect(page).toHaveURL(/\/racines$/);
 	await expect(page.locator(".facts a[href='https://github.com/someone']")).toHaveText("@someone");
 	await expect(page.locator(".facts .address")).toHaveText("racines");
 	await expect(page.locator(".facts .address .network-icon")).toHaveAttribute("src", "/providers/github.svg");
@@ -75,9 +75,9 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 	// A community is listed from its first request.
 	expect(sitemap).not.toContain("/genealogie</loc>");
 	expect(sitemap).not.toMatch(/\/(espaces|spaces)\//);
-	expect(sitemap).toMatch(/<loc>[^<]*\/fr\/racines<\/loc><lastmod>\d{4}-/);
+	expect(sitemap).toMatch(/<loc>[^<]*\/racines\?lang=fr<\/loc><lastmod>\d{4}-/);
 	// Nothing there yet: search engines are not sent to an empty list.
-	expect(sitemap).not.toContain("/fr/standards</loc>");
+	expect(sitemap).not.toContain("/standards</loc>");
 	await page.getByRole("link", { name: "Racines" }).click();
 	await page.getByRole("link", { name: "Publier une demande pour ce projet" }).click();
 	await page.getByLabel("Que recherchez-vous").fill("des registres anciens transcrits");
@@ -85,22 +85,22 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 	await expect(page.getByLabel("Pour quel usage")).toHaveAttribute("maxlength", "320");
 	await page.getByLabel("Pour quel usage").fill(usage);
 	await page.getByRole("button", { name: "Publier" }).click();
-	await expect(page).toHaveURL(/\/fr\/registres-anciens-transcrits$/);
+	await expect(page).toHaveURL(/\/registres-anciens-transcrits-en$/);
 	await expect(page.locator(".item-text .lead")).toHaveText(usage);
 	const listed = await (await page.request.get("/sitemap.xml")).text();
 	expect(listed.match(/<loc>[^<]*\/genealogie<\/loc>/g)).toHaveLength(1);
 	expect(listed).toMatch(/<loc>[^<]*\/genealogie\?lang=fr<\/loc><lastmod>\d{4}-/);
-	await page.goto("/fr/registres-anciens-transcrits/modifier");
+	await visit(page, "fr:/registres-anciens-transcrits-en/edit");
 	await expect(page.locator("#summary")).toHaveValue(usage);
 	await expect(page.locator("#summary")).toHaveAttribute("maxlength", "320");
-	await page.goto("/fr/demandes");
+	await visit(page, "fr:/requests");
 	await expect(page.getByText("1 projet en a besoin")).toBeVisible();
 
 	// Translated after the page was sent. The stand-in marks what it translated.
 	await expect(async () => {
-		await page.goto("/en/requests");
+		await visit(page, "en:/requests");
 		await expect(page.getByRole("link", { name: "Registres anciens transcrits (en)" })).toBeVisible({ timeout: 500 });
-		await page.goto("/en/projects");
+		await visit(page, "en:/projects");
 		await expect(page.getByRole("link", { name: "Racines (en)" })).toBeVisible({ timeout: 500 });
 	}).toPass();
 	await page.getByRole("link", { name: "Racines (en)" }).click();
@@ -109,7 +109,7 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 });
 
 test("Ruth meets the same missing piece, in English", async ({ page }) => {
-	await signIn(page, "Ruth", "/en/registres-anciens-transcrits-en");
+	await signIn(page, "Ruth", "en:/registres-anciens-transcrits-en");
 	await page.locator("#need summary").click();
 	await page.locator("#need a").click();
 	await page.getByLabel("Name").fill("Old papers");
@@ -121,7 +121,7 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	await expect(facts.getByRole("link", { name: "Old papers" })).toBeVisible();
 
 	// Short prefixes and writes use the signed-in person's actual database permissions.
-	await page.goto("/en/old-papers/edit");
+	await visit(page, "en:/old-papers/edit");
 	await page.locator("#body").fill("Work in progress");
 	await page.locator("#link-query").fill("Rac");
 	await page.locator("#related [role=option]").filter({ hasText: "Racines" }).click();
@@ -135,7 +135,7 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	await expect(page.locator("#body")).toHaveValue("Work in progress");
 
 	// Without accents, and without the exact words.
-	await page.goto("/en/search?q=registre+ancien");
+	await visit(page, "en:/search?q=registre+ancien");
 	await page.getByRole("main").getByRole("link", { name: "Registres anciens transcrits (en)" }).click();
 	await expect(facts.getByRole("link", { name: "Racines" })).toBeVisible();
 	await expect(facts.getByRole("link", { name: "Old papers" })).toBeVisible();
@@ -144,7 +144,7 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 	await expect(page.getByText("Your message is published.")).toBeVisible();
 
 	await expect(async () => {
-		await page.goto("/fr/registres-anciens-transcrits");
+		await visit(page, "fr:/registres-anciens-transcrits-en");
 		const original = page.locator(".messages li").filter({ hasText: "I have 80 pages" }).locator(".original summary");
 		await expect(original).toHaveText("Voir l’original", { useInnerText: true, timeout: 500 });
 		await expect(original).toHaveAttribute("title", "Traduction automatique de l’anglais");
@@ -170,13 +170,13 @@ test("Ruth meets the same missing piece, in English", async ({ page }) => {
 });
 
 test("the piece gets translated, renamed, built, then confirmed", async ({ page }) => {
-	await signIn(page, "Camille", "/en/registres-anciens-transcrits-en/edit");
+	await signIn(page, "Camille", "en:/registres-anciens-transcrits-en/edit");
 	await page.locator("#title").fill("Transcribed old registers");
 	await page.locator("#summary").fill("Names, dates and places read from old registers.");
 	await page.getByRole("button", { name: "Save" }).click();
-	await expect(page).toHaveURL(/\/en\/transcribed-old-registers$/);
-	const former = await page.request.get("/en/registres-anciens-transcrits-en", { maxRedirects: 0 });
-	expect([former.status(), former.headers().location]).toEqual([301, "/en/transcribed-old-registers"]);
+	await expect(page).toHaveURL(/\/transcribed-old-registers$/);
+	const former = await page.request.get("/registres-anciens-transcrits-en", { maxRedirects: 0 });
+	expect([former.status(), former.headers().location]).toEqual([301, "/transcribed-old-registers"]);
 
 	await page.locator(".tabs").getByText("History").click();
 	await page.locator("summary", { hasText: "Go live" }).click();
@@ -184,13 +184,13 @@ test("the piece gets translated, renamed, built, then confirmed", async ({ page 
 	await page.getByRole("button", { name: "Go live" }).click();
 	const facts = page.getByRole("table", { name: "At a glance" });
 	await expect(facts.getByRole("row", { name: /Needed by/ })).toContainText("Racines");
-	await page.goto("/en/transcribed-old-registers/history");
+	await visit(page, "en:/transcribed-old-registers/history");
 	await expect(page.getByRole("listitem").first()).toBeVisible();
-	await page.goto("/en/changes");
+	await visit(page, "en:/changes");
 	await expect(page.getByRole("main")).toContainText("Camille");
 
 	await page.context().clearCookies();
-	await signIn(page, "Émile", "/fr/registres-anciens-transcrits");
+	await signIn(page, "Émile", "fr:/registres-anciens-transcrits-en");
 	await page.getByRole("button", { name: "Oui, ce projet l’utilise" }).click();
 	const french = page.getByRole("table", { name: "En bref" });
 	await expect(french.getByRole("row", { name: /Utilisé par/ })).toContainText("Racines");
@@ -198,7 +198,7 @@ test("the piece gets translated, renamed, built, then confirmed", async ({ page 
 });
 
 test("a group build gathers a request, its tasks and a solution", async ({ page }) => {
-	await signIn(page, "Émile", "/fr/ajouter?kind=missing");
+	await signIn(page, "Émile", "fr:/add?kind=missing");
 	await page.fill("#title", "Anciens noms de lieux");
 	await page.fill("#summary", "Pour placer un ancêtre.");
 	await page.getByRole("button", { name: "Publier" }).click();
@@ -228,7 +228,7 @@ test("a group build gathers a request, its tasks and a solution", async ({ page 
 	await section.getByRole("link", { name: "Racines · projet" }).click();
 	await section.getByRole("button", { name: "Proposer cette solution" }).click();
 	await expect(section.locator(".solutions")).toContainText("Racines");
-	await page.goto("/fr/anciens-noms-de-lieux/historique");
+	await visit(page, "fr:/anciens-noms-de-lieux/history");
 	await expect(page.locator(".journey")).toContainText("propose une solution pour");
 
 	// A page published for the group build, and a project that lets others reuse a part.
@@ -238,15 +238,15 @@ test("a group build gathers a request, its tasks and a solution", async ({ page 
 	await page.fill("#summary", "Pour comprendre les actes.");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".build-sections > li")).toHaveCount(2);
-	await page.goto("/fr/racines/modifier");
+	await visit(page, "fr:/racines/edit");
 	await page.getByLabel("API", { exact: true }).check();
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	await page.goto("/fr/projets?type=api");
+	await visit(page, "fr:/projects?type=api");
 	await expect(page.getByRole("main").getByRole("link", { name: "Racines", exact: true })).toBeVisible();
 
 	// Someone else suggests and takes back, and cannot change the sections.
 	await page.context().clearCookies();
-	await signIn(page, "Ruth", "/fr/liste-des-abreviations");
+	await signIn(page, "Ruth", "fr:/liste-des-abreviations");
 	await page.locator("#solve summary").click();
 	await page.locator("#solve .own-pages a").first().click();
 	await page.getByRole("button", { name: "Proposer cette solution" }).click();
@@ -257,7 +257,7 @@ test("a group build gathers a request, its tasks and a solution", async ({ page 
 	await expect(page.locator(".build-sections").getByText("Marquer comme résolu")).toHaveCount(0);
 
 	await page.context().clearCookies();
-	await signIn(page, "Émile", "/fr/chantiers");
+	await signIn(page, "Émile", "fr:/group-builds");
 	await page.getByRole("link", { name: "Carte des ancêtres" }).click();
 	await section.getByRole("button", { name: "Marquer comme résolu" }).click();
 	await expect(section.locator("h3")).toContainText("résolu");
@@ -270,7 +270,7 @@ test("a group build gathers a request, its tasks and a solution", async ({ page 
 });
 
 test("Émile says who he is, and the site translates it", async ({ page }) => {
-	await signIn(page, "Émile", "/fr/emile");
+	await signIn(page, "Émile", "fr:/emile");
 	await page.getByRole("link", { name: "Compléter mon profil" }).click();
 	await page.getByRole("link", { name: "Supprimer mon compte" }).click();
 	await expect(page.locator("#delete-account input[name=sure]")).toHaveAttribute("required", "");
@@ -285,14 +285,14 @@ test("Émile says who he is, and the site translates it", async ({ page }) => {
 	await expect(page.locator("h1 img")).toHaveAttribute("src", chosen ?? "");
 	await expect(page.getByText("Fait de la généalogie.")).toBeVisible();
 	await expect(async () => {
-		await page.goto("/en/emile");
+		await visit(page, "en:/emile");
 		await expect(page.locator(".item-text .original summary")).toHaveText("View original", { useInnerText: true, timeout: 500 });
 		await expect(page.getByRole("heading", { level: 1 })).toContainText("Émile");
 	}).toPass();
 });
 
 test("only participants can see private mail and only the author can change it", async ({ page, browser, request }) => {
-	await signIn(page, "Émile", "/fr/ruth");
+	await signIn(page, "Émile", "fr:/ruth");
 	await expect(page.locator("#reply")).toHaveCount(0);
 	await page.getByRole("link", { name: "Écrire un message privé" }).click();
 	const url = page.url();
@@ -309,7 +309,7 @@ test("only participants can see private mail and only the author can change it",
 	recipient.on("websocket", (socket) => {
 		if (socket.url().endsWith("/actions/live")) socket.on("framereceived", ({ payload }) => signals.push(String(payload)));
 	});
-	await signIn(recipient, "Ruth", "/fr");
+	await signIn(recipient, "Ruth", "fr:/");
 	await expect(recipient.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
 	await page.getByLabel("Votre message privé").fill("Première idée");
 	await page.getByRole("button", { name: "Envoyer", exact: true }).click();
@@ -319,7 +319,7 @@ test("only participants can see private mail and only the author can change it",
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 	await expect(page.locator(".messages p")).toHaveText("Deuxième idée");
 	expect((await request.get(url, { maxRedirects: 0 })).status()).toBe(303);
-	for (const path of ["/fr/ruth", "/fr/ruth.md", "/fr/modifications"]) {
+	for (const path of ["/ruth", "/ruth.md", "/changes"]) {
 		expect(await (await request.get(path)).text()).not.toContain("Deuxième idée");
 	}
 	await expect(page.getByRole("link", { name: "Messages", exact: true })).toBeVisible();
@@ -349,16 +349,16 @@ test("only participants can see private mail and only the author can change it",
 });
 
 test("refusals are explained, not crashes", async ({ page }) => {
-	await signIn(page, "Camille", "/fr/racines");
+	await signIn(page, "Camille", "fr:/racines");
 	await expect(page.getByRole("button", { name: "Devenir propriétaire" })).toHaveCount(0);
-	await page.goto("/fr/ajouter");
+	await visit(page, "fr:/add");
 	await page.getByLabel("Nom", { exact: true }).fill("Racine");
 	await page.getByLabel("Description").fill("essayer");
 	await page.getByRole("button", { name: "Publier" }).click();
 	const warning = page.getByText("Déjà sur le site");
 	await expect(warning.getByRole("link", { name: "Racines" })).toBeVisible();
 
-	await page.goto("/fr/registres-anciens-transcrits");
+	await visit(page, "fr:/registres-anciens-transcrits-en");
 	await page.getByText("signaler", { exact: true }).last().click();
 	await page.getByLabel("Motif du signalement").last().fill("Essai");
 	await page.getByRole("button", { name: "Signaler le message" }).last().click();
@@ -370,32 +370,32 @@ test("refusals are explained, not crashes", async ({ page }) => {
 const PIXEL = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPj/HwADBwIAMCbHYQAAAABJRU5ErkJggg==", "base64");
 
 test("Ruth reads her news, sends her photo, then deletes her project", async ({ page }) => {
-	await signIn(page, "Ruth", "/fr/projets");
+	await signIn(page, "Ruth", "fr:/projects");
 	await page.getByRole("link", { name: /^Nouveautés \(\d+\)$/ }).click();
 	await expect(page.getByRole("main")).toContainText("Camille");
-	await page.goto("/fr");
+	await visit(page, "fr:/");
 	await expect(page.getByRole("link", { name: "Nouveautés", exact: true })).toBeVisible();
 
-	await page.goto("/fr/ruth/modifier");
+	await visit(page, "fr:/ruth/edit");
 	await page.locator(".photo-upload summary").click();
 	await page.getByLabel("Photo à utiliser").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PIXEL });
 	await page.getByRole("button", { name: "Utiliser cette photo" }).click();
 	await expect(page.getByRole("radio", { name: "Ma photo" })).toBeChecked();
-	await page.goto("/fr/ruth");
+	await visit(page, "fr:/ruth");
 	const photo = page.locator("h1 img");
 	await expect(photo).toHaveAttribute("src", /^\/photos\/[0-9a-f-]+\?v=[0-9a-f]{8}$/);
 	expect((await page.request.get(await photo.getAttribute("src") ?? "")).headers()["content-type"]).toBe("image/png");
-	await page.goto("/fr/ruth/modifier");
+	await visit(page, "fr:/ruth/edit");
 	await page.getByRole("button", { name: "Retirer la photo envoyée" }).click();
 	await expect(page.getByRole("radio", { name: "Ma photo" })).toHaveCount(0);
 
-	await page.goto("/fr/old-papers/modifier");
+	await visit(page, "fr:/old-papers/edit");
 	await page.locator(".manage-link a").click();
 	await page.getByText("Supprimer cette page", { exact: true }).click();
 	await page.getByLabel("Oui, je veux supprimer cette page").check();
 	await page.getByRole("button", { name: "Supprimer la page" }).click();
 	await expect(page.getByText("La page est supprimée.")).toBeVisible();
-	expect((await page.request.get("/fr/old-papers")).status()).toBe(404);
+	expect((await page.request.get("/old-papers")).status()).toBe(404);
 });
 
 // The test stand-in for Cloudflare Images forwards bytes unchanged. Use an actual 720 by 360 WebP.
@@ -405,7 +405,7 @@ const landscape = {
 };
 
 test("a project screenshot is shown above the description and can be replaced or removed", async ({ page, request }) => {
-	await page.goto("/fr/ajouter");
+	await visit(page, "fr:/add");
 	await page.locator("#title").fill("Belvédère");
 	await page.locator("#summary").fill("Compare les panoramas.");
 	const paste = page.getByRole("button", { name: "Coller l’image ici" });
@@ -417,18 +417,18 @@ test("a project screenshot is shown above the description and can be replaced or
 	}, [...landscape.buffer]);
 	await expect(page.locator(".image-field canvas")).toBeVisible();
 	await expect(page.locator("#image")).toHaveValue(/screen.webp$/);
-	await page.goto("/en/add?kind=project");
+	await visit(page, "en:/add?kind=project");
 	await expect(page.locator("#title")).toHaveValue("Belvédère");
 	await expect(page.locator(".image-field canvas")).toBeVisible();
-	await page.goto("/fr/ajouter");
+	await visit(page, "fr:/add");
 	await expect(page.locator("#image")).toHaveValue(/screen.webp$/);
-	const guestPost = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/fr/ajouter"));
+	const guestPost = page.waitForRequest(r => r.method() === "POST" && r.url().endsWith("/add"));
 	await page.getByRole("button", { name: "Publier" }).click();
 	expect((await guestPost).headers()["content-type"]).toContain("application/x-www-form-urlencoded");
 	expect((await guestPost).postData()).not.toContain("screen.webp");
 	await expect(page).toHaveURL(/connexion\?next=/);
 	const second = await page.context().newPage();
-	await second.goto("/fr/ajouter?kind=project");
+	await visit(second, "fr:/add?kind=project");
 	await second.locator("#image").setInputFiles(landscape);
 	await second.locator("[data-clear-image]").click();
 	await second.close();
@@ -447,9 +447,9 @@ test("a project screenshot is shown above the description and can be replaced or
 	await expect(page.locator("#title")).toHaveValue("Belvédère");
 	await expect(page.locator("#image")).toHaveValue(/screen.webp$/);
 	await expect(page.locator(".image-field canvas")).toBeVisible();
-	expect((await request.get("/fr/belvedere")).status()).toBe(404);
+	expect((await request.get("/belvedere")).status()).toBe(404);
 	await page.getByRole("button", { name: "Publier" }).click();
-	await expect(page).toHaveURL(/\/fr\/belvedere$/);
+	await expect(page).toHaveURL(/\/belvedere$/);
 	await expect.poll(imageExpiry).toBe(0);
 	const img = page.locator(".item-text > .item-image:has(+ .lead) img");
 	await expect(img).toBeVisible();
@@ -495,12 +495,12 @@ test("a project screenshot is shown above the description and can be replaced or
 	await page.getByRole("link", { name: "Modifier", exact: true }).click();
 	await page.getByLabel("Retirer l’image").check();
 	await page.getByRole("button", { name: "Enregistrer" }).click();
-	await expect(page).toHaveURL(/\/fr\/belvedere$/);
+	await expect(page).toHaveURL(/\/belvedere$/);
 	await expect(img).toHaveCount(0);
 });
 
 test("a project can use the paste button and fall back to the keyboard if reading is denied", async ({ page }) => {
-	await signIn(page, "Émile", "/en/add?kind=project");
+	await signIn(page, "Émile", "en:/add?kind=project");
 	const paste = page.getByRole("button", { name: "Paste image here" });
 	await page.evaluate((bytes) => {
 		const image = new Blob([new Uint8Array(bytes)], { type: "image/webp" });
@@ -527,8 +527,8 @@ test("a project can use the paste button and fall back to the keyboard if readin
 });
 
 test("a file over 5 MB gets a clear explanation before the upload is processed", async ({ page }) => {
-	await signIn(page, "Émile", "/fr/ajouter");
-	const answer = await page.request.post("/fr/ajouter", {
+	await signIn(page, "Émile", "fr:/add");
+	const answer = await page.request.post("/add", {
 		headers: { Origin: "http://localhost:5198" },
 		multipart: { image: { ...landscape, buffer: Buffer.alloc(6 * 1024 * 1024) } },
 	});
@@ -537,24 +537,24 @@ test("a file over 5 MB gets a clear explanation before the upload is processed",
 });
 
 test("a project can be illustrated after publication, even from its other language", async ({ page }) => {
-	await signIn(page, "Émile", "/fr/ajouter?kind=project");
+	await signIn(page, "Émile", "fr:/add?kind=project");
 	await page.locator("#title").fill("Altitudes");
 	await page.locator("#summary").fill("Mesure les reliefs.");
 	await page.locator("#url").fill("https://example.org/altitudes");
 	await page.getByRole("button", { name: "Publier" }).click();
-	await expect(page).toHaveURL(/\/fr\/altitudes$/);
+	await expect(page).toHaveURL(/\/altitudes$/);
 	await page.locator(".language-choice summary").click();
-	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
+	await page.getByRole("contentinfo").getByRole("button", { name: "English", exact: true }).click();
 	await page.getByRole("link", { name: "Edit", exact: true }).click();
 	await page.getByLabel("Add an image").setInputFiles(landscape);
 	await page.getByRole("button", { name: "Save", exact: true }).click();
 	await expect(page.locator(".item-image img")).toBeVisible();
-	await page.goto("/fr/altitudes");
+	await visit(page, "fr:/altitudes");
 	await expect(page.locator(".item-image img")).toBeVisible();
 });
 
 test("email links are sent, or their limit explained", async ({ page }) => {
-	await page.goto("/fr/connexion");
+	await visit(page, "fr:/sign-in");
 	await page.getByLabel("Ou recevoir un lien de connexion par courriel").fill("someone@example.org");
 	await page.getByRole("button", { name: "Envoyer le lien" }).click();
 	await expect(page.getByText("Le lien de connexion est envoyé.")).toBeVisible();
@@ -567,13 +567,13 @@ test("email links are sent, or their limit explained", async ({ page }) => {
 });
 
 test("switching Google accounts replaces the private identity and keeps the search", async ({ page }) => {
-	await page.goto("/fr/recherche?q=ancien");
+	await visit(page, "fr:/search?q=ancien");
 	await page.getByRole("link", { name: "Se connecter", exact: true }).click();
 	for (const name of ["Alice", "Bob"]) {
 		await page.getByRole("button", { name: "Continuer avec Google" }).click();
 		expect(new URL(page.url()).searchParams.get("prompt")).toBe("select_account");
 		await page.getByRole("link", { name }).click();
-		await expect(page).toHaveURL(/\/fr\/recherche\?q=ancien$/);
+		await expect(page).toHaveURL(/\/search\?q=ancien$/);
 		await expect(page.locator("body")).not.toContainText("@example.org");
 		const response = await page.getByRole("link", { name: "Mon compte" }).getAttribute("href");
 		const account = await page.goto(response!);
@@ -592,7 +592,7 @@ test("switching Google accounts replaces the private identity and keeps the sear
 });
 
 test("a cancelled sign-in keeps a request private and a second attempt restores it", async ({ page }) => {
-	await page.goto("/fr/ajouter?kind=missing");
+	await visit(page, "fr:/add?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("des points de recharge");
 	await page.getByLabel("Pour quel usage").fill("Préparer mon trajet");
 	await page.getByRole("button", { name: "Publier" }).click();
@@ -601,20 +601,20 @@ test("a cancelled sign-in keeps a request private and a second attempt restores 
 	await page.goto("/auth/callback?error=access_denied");
 	await expect(page.getByRole("status")).toContainText("Connexion annulée");
 	await page.locator(".language-choice summary").click();
-	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
+	await page.getByRole("contentinfo").getByRole("button", { name: "English", exact: true }).click();
 	await page.getByRole("button", { name: "Continue with Google" }).click();
 	await page.getByRole("link", { name: "Alice" }).click();
-	await expect(page).toHaveURL(/\/en\/add\?kind=missing&draft=/);
+	await expect(page).toHaveURL(/\/add\?kind=missing&draft=/);
 	await expect(page.locator("#title")).toHaveValue("des points de recharge");
 	await expect(page.locator("#summary")).toHaveValue("Préparer mon trajet");
 	await expect(page.locator("#lang")).toHaveValue("auto");
-	expect(await (await page.request.get("/fr/demandes")).text()).not.toContain("recharge");
+	expect(await (await page.request.get("/requests")).text()).not.toContain("recharge");
 	await page.getByRole("button", { name: "Discard this draft" }).click();
 	await expect(page.locator("#title")).toHaveValue("");
 });
 
 test("deleting my account requires confirmation and removes my session, profile and uploaded photo", async ({ page }) => {
-	await signIn(page, "Camille", "/en/camille/edit");
+	await signIn(page, "Camille", "en:/camille/edit");
 	await page.locator(".photo-upload summary").click();
 	await page.getByLabel("Photo to use").setInputFiles({ name: "me.png", mimeType: "image/png", buffer: PIXEL });
 	await page.getByRole("button", { name: "Use this photo" }).click();
@@ -625,26 +625,26 @@ test("deleting my account requires confirmation and removes my session, profile 
 	await deleteButton.click();
 	await expect(page.getByRole("checkbox")).toBeFocused();
 	const csrf = await page.locator("#delete-account input[name=csrf]").inputValue();
-	const refused = await page.request.post("/en/sign-in", {
+	const refused = await page.request.post("/sign-in", {
 		headers: { Origin: new URL(page.url()).origin }, form: { csrf, intent: "delete" },
 	});
 	expect(refused.status()).toBe(400);
-	expect((await page.request.get("/en/camille")).status()).toBe(200);
+	expect((await page.request.get("/camille")).status()).toBe(200);
 	await page.getByRole("checkbox").check();
 	await deleteButton.click();
 	await expect(page.getByText("Your account has been deleted.")).toBeVisible();
 	expect((await page.context().cookies()).filter((one) => one.name.startsWith("sb-"))).toEqual([]);
-	expect((await page.request.get("/en/camille")).status()).toBe(404);
+	expect((await page.request.get("/camille")).status()).toBe(404);
 	expect((await page.request.get(photo!)).status()).toBe(404);
-	expect((await page.request.get("/en/emile")).status()).toBe(200);
+	expect((await page.request.get("/emile")).status()).toBe(200);
 });
 
 test("a Google profile links GitHub privately and retains its own page", async ({ page }) => {
-	await page.goto("/en/sign-in");
+	await visit(page, "en:/sign-in");
 	await page.getByRole("button", { name: "Continue with Google" }).click();
 	await page.getByRole("link", { name: "Bob" }).click();
-	await page.goto("/en/sign-in");
-	const profile = page.locator(".auth-panel a[href^='/en/']").first();
+	await visit(page, "en:/sign-in");
+	const profile = page.locator(".auth-panel a[href^='/']").first();
 	const before = await profile.getAttribute("href");
 	const link = page.getByRole("button", { name: "Link my GitHub account" });
 	await link.click();
@@ -664,32 +664,32 @@ test("a Google profile links GitHub privately and retains its own page", async (
 });
 
 test("one account can write in either language regardless of the page language", async ({ page }) => {
-	await signIn(page, "Émile", "/en/add");
+	await signIn(page, "Émile", "en:/add");
 	await page.getByLabel("Name").fill("Storigin");
 	await page.getByLabel("Description").fill("Transforme l’export de votre arbre généalogique en atlas illustré de vos ancêtres.");
 	await page.getByRole("button", { name: "Publish" }).click();
 	await expect(async () => {
-		await page.goto("/en/projects");
+		await visit(page, "en:/projects");
 		await expect(page.getByRole("link", { name: "Storigin (en)" })).toBeVisible({ timeout: 500 });
 	}).toPass();
 	await page.getByRole("link", { name: "Storigin (en)" }).click();
 	await expect(page.locator(".item-text .original summary")).toHaveAttribute("title", "Automatic translation from French");
-	await page.goto("/fr/storigin");
+	await visit(page, "fr:/storigin");
 	await expect(page.locator(".item-text .original")).toHaveCount(0);
-	await page.goto("/fr/ajouter");
+	await visit(page, "fr:/add");
 	await page.getByLabel("Nom", { exact: true }).fill("Orchard");
 	await page.getByLabel("Description").fill("Find nearby orchards and share them with your friends.");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(async () => {
-		await page.goto("/fr/projets");
+		await visit(page, "fr:/projects");
 		await expect(page.getByRole("link", { name: "Orchard (fr)" })).toBeVisible({ timeout: 500 });
 	}).toPass();
-	await page.goto("/en/orchard");
+	await visit(page, "en:/orchard");
 	await expect(page.locator(".item-text .original")).toHaveCount(0);
 });
 
 test("visits and reactions are public, the account's choice is private", async ({ page, request }) => {
-	const address = "/fr/storigin";
+	const address = "/storigin";
 	// Simulate a different network from the reader in the previous test.
 	const headers = { "CF-Connecting-IP": "192.0.2.31", "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36", "Sec-Fetch-Dest": "document" };
 	const count = async (extra: Record<string, string>) => {
@@ -698,7 +698,7 @@ test("visits and reactions are public, the account's choice is private", async (
 	};
 	const before = await count({ "Sec-Purpose": "prefetch" });
 	expect(await Promise.all([count({}), count({}), count({})])).toEqual(Array(3).fill(before + 1));
-	const english = await request.get("/en/storigin", { headers });
+	const english = await request.get("/storigin", { headers });
 	expect(await english.text()).toContain(`${before + 1} view`);
 	expect(await count({ "User-Agent": "Googlebot", "CF-Connecting-IP": "192.0.2.32" })).toBe(before + 1);
 	expect(await count({ "CF-Connecting-IP": "192.0.2.32" })).toBe(before + 2);
@@ -711,12 +711,12 @@ test("visits and reactions are public, the account's choice is private", async (
 	await expect(row.locator("[aria-pressed=true]")).toHaveAccessibleName(/Merci.*1/);
 	await row.getByRole("button", { name: /J’adore/ }).click();
 	await expect(row.locator("[aria-pressed=true]")).toHaveAccessibleName(/J’adore.*1/);
-	await page.goto("/en/projects");
+	await visit(page, "en:/projects");
 	const list = page.locator(".entries > li").filter({ hasText: "Storigin" });
 	await expect(list.locator(".total-reactions b")).toHaveText("1");
 	await list.locator(".reactions").hover();
 	await expect(list.locator("[aria-pressed=true]")).toHaveAccessibleName(/Love.*1/);
-	const publicView = await request.get("/en/projects");
+	const publicView = await request.get("/projects");
 	expect(await publicView.text()).toMatch(/alt="Love"[^>]*><b>1<\/b>/);
 	await list.locator("[aria-pressed=true]").click();
 	await expect(list.locator("[data-choice=love] b")).toHaveText("");
@@ -724,7 +724,7 @@ test("visits and reactions are public, the account's choice is private", async (
 });
 
 test("discarding a text and a picture together leaves the form blank", async ({ page }) => {
-	await page.goto("/fr/ajouter?kind=project");
+	await visit(page, "fr:/add?kind=project");
 	await page.locator("#title").fill("Document illustré");
 	await page.locator("#image").setInputFiles(landscape);
 	await expect(page.locator(".image-field canvas")).toBeVisible();
@@ -739,7 +739,7 @@ test("discarding a text and a picture together leaves the form blank", async ({ 
 });
 
 test("replacing the picture while checking similar projects survives returning to the form", async ({ page }) => {
-	await signIn(page, "Ruth", "/fr/ajouter");
+	await signIn(page, "Ruth", "fr:/add");
 	await page.locator("#title").fill("Storigin");
 	await page.locator("#summary").fill("Explorer d’autres archives.");
 	await page.locator("#image").setInputFiles(landscape);

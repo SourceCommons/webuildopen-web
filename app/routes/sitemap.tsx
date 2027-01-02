@@ -1,7 +1,5 @@
 import { type ItemCard, isPeople, LANGS } from "~/lib/domain/types";
-import {
-	type Alternates, bothLangs, homePath, itemPath, type PageKey, pagePath,
-} from "~/lib/i18n/paths";
+import { HOME, inLang, itemPath, type PageKey, pagePath } from "~/lib/i18n/paths";
 import { tagPath, TOPICS } from "~/lib/domain/tags";
 import { matches } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
@@ -13,7 +11,7 @@ import type { Route } from "./+types/sitemap";
 const PAGES: PageKey[] = ["about", "roadmap", "privacy", "terms"];
 
 interface Entry {
-	addresses: Alternates;
+	path: string;
 	/** Left out when unknown: search engines stop reading dates that are not exact. */
 	changed?: string;
 }
@@ -22,12 +20,12 @@ function escapeXml(text: string): string {
 	return text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 }
 
-function urls(origin: string, { addresses, changed }: Entry): string {
+function urls(origin: string, { path, changed }: Entry): string {
 	const links = [...LANGS, "x-default" as const].map(
-		(lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(origin + addresses[lang === "x-default" ? "en" : lang])}"/>`,
+		(lang) => `<xhtml:link rel="alternate" hreflang="${lang}" href="${escapeXml(origin + inLang(lang === "x-default" ? "en" : lang, path))}"/>`,
 	).join("");
 	const date = changed ? `<lastmod>${changed}</lastmod>` : "";
-	return LANGS.map((lang) => `<url><loc>${escapeXml(origin + addresses[lang])}</loc>${date}${links}</url>`).join("\n");
+	return LANGS.map((lang) => `<url><loc>${escapeXml(origin + inLang(lang, path))}</loc>${date}${links}</url>`).join("\n");
 }
 
 /** Every page worth finding: empty lists and bare profiles wait until they have something to say. Empty in the demo. */
@@ -41,19 +39,19 @@ export async function loader({ context }: Route.LoaderArgs) {
 		const works = ({ id }: ItemCard) => links.filter(({ verb, to }) => verb === "maintained_by" && to === id).length;
 		const newest = (some: ItemCard[]) => some.flatMap(({ id }) => changes.get(id) ?? []).toSorted().at(-1);
 
-		entries.push({ addresses: bothLangs(homePath), changed: newest(items) });
+		entries.push({ path: HOME, changed: newest(items) });
 		for (const key of Object.keys(LISTS) as ListKey[]) {
 			const listed = items.filter((item) => matches(item, LISTS[key]));
-			if (listed.length > 0) entries.push({ addresses: bothLangs((lang) => pagePath(lang, key)), changed: newest(listed) });
+			if (listed.length > 0) entries.push({ path: pagePath(key), changed: newest(listed) });
 		}
 		for (const topic of TOPICS) {
-			if (items.some(item => item.tags?.includes(topic.id))) entries.push({ addresses: bothLangs(lang => tagPath(lang, topic)) });
+			if (items.some(item => item.tags?.includes(topic.id))) entries.push({ path: tagPath(topic) });
 		}
 		for (const item of items) {
 			if (isBareProfile(item, works(item))) continue;
-			entries.push({ addresses: bothLangs((lang) => itemPath(lang, item.slugs[lang])), changed: changes.get(item.id) });
+			entries.push({ path: itemPath(item.slugs.en), changed: changes.get(item.id) });
 		}
-		entries.push(...PAGES.map((page) => ({ addresses: bothLangs((lang) => pagePath(lang, page)) })));
+		entries.push(...PAGES.map((page) => ({ path: pagePath(page) })));
 	}
 	const body = [
 		'<?xml version="1.0" encoding="UTF-8"?>',

@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 test("choose topics from the short list, find them again in a draft and edit them later", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/ajouter?kind=project");
+	await signIn(page, "fr", "Émile", "/add?kind=project");
 	await page.fill("#title", "Florilège");
 	await page.fill("#summary", "Des arbres généalogiques à feuilleter.");
 	const topic = (name: string) => page.getByRole("checkbox", { name, exact: true });
@@ -19,24 +19,24 @@ test("choose topics from the short list, find them again in a draft and edit the
 	await page.locator(".publish-row .primary").click();
 	await expect(page).toHaveURL(/florilege/);
 	await expect(page.locator(".facts .label")).toHaveText(["généalogie", "villes"]);
-	await page.goto("/fr/florilege/modifier");
+	await visit(page, "fr:/florilege/edit");
 	await topic("généalogie").uncheck();
 	await topic("cartes").check();
 	await page.locator("form:has(.topic-picks) button.primary").click();
 	await expect(page.locator(".facts")).toContainText("cartes");
 	await expect(page.locator(".facts")).not.toContainText("généalogie");
-	await page.goto("/fr/recherche?q=urbanisme");
+	await visit(page, "fr:/search?q=urbanisme");
 	await expect(page.locator("main")).toContainText("Florilège");
-	await page.locator('main a[href="/fr/tags/cities"]').first().click();
+	await page.locator('main a[href="/tags/cities"]').first().click();
 	await page.locator(".language-choice summary").click();
-	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
-	await expect(page).toHaveURL(/en\/tags\/cities$/);
+	await page.getByRole("contentinfo").getByRole("button", { name: "English", exact: true }).click();
+	await expect(page).toHaveURL(/\/tags\/cities$/);
 	await expect(page.locator("h1")).toHaveText("cities");
 	await expect(page.locator("main")).toContainText("Florilège");
 });
 
 test("a project can answer a request in one confirmation", async ({ page }) => {
-	await signIn(page, "en", "Ruth", "/en/join-between-relief-tiles");
+	await signIn(page, "en", "Ruth", "/join-between-relief-tiles");
 	await page.locator("#solve summary").click();
 	await page.locator("#solve input[type=search]").fill("Tree reader");
 	await page.locator("#solve [role=option]").first().click();

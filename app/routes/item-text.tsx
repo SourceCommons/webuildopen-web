@@ -11,7 +11,7 @@ import type { Route } from "./+types/item-text";
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, origin } = getServices(context);
-	const item = await requireItem(repository, lang, params.slug, "text");
+	const item = await requireItem(repository, request, params.slug, "text");
 	const [links, messages, team, uses] = await Promise.all([
 		repository.linksOf([item.id]), repository.messagesOf(item.id),
 		item.managed ? repository.team(item.id) : [], isUsable(item) ? repository.usesOf(item.id).catch(() => []) : [],

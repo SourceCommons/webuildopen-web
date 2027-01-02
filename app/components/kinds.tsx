@@ -12,15 +12,15 @@ export const KINDS = [
 
 /** What the site holds, at a glance: each kind, what it is, and the gesture that adds one. */
 export function Kinds({ level: Heading = "h2" }: { level?: "h2" | "h3" }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	return (
 		<ol className="kinds">
 			{KINDS.map(({ key, add, icon, tone }) => (
 				<li key={key} className={`tone-${tone}`}>
 					<StageIcon name={icon} size={30} />
-					<Heading><a href={pagePath(lang, key)}>{t(`nav.${key}`)}</a></Heading>
+					<Heading><a href={pagePath(key)}>{t(`nav.${key}`)}</a></Heading>
 					<p>{t(`kind.${key}`)}</p>
-					<p><a className="gesture" href={pagePath(lang, "add", { kind: add })}><StageIcon name="add" size={17} /> {t(`add.link.${add}`)}</a></p>
+					<p><a className="gesture" href={pagePath("add", { kind: add })}><StageIcon name="add" size={17} /> {t(`add.link.${add}`)}</a></p>
 				</li>
 			))}
 		</ol>

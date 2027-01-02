@@ -1,4 +1,4 @@
-import { HOME_ALTERNATES, pageInfo } from "~/lib/views/page";
+import { pageInfo } from "~/lib/views/page";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ function sources(directory: string): string {
 
 describe("interface texts", () => {
 	it("preserves complete summaries and bounds long meta descriptions", () => {
-		const describePage = (description: string) => pageInfo("fr", { title: "Atlas", description, alternates: HOME_ALTERNATES });
+		const describePage = (description: string) => pageInfo("fr", { title: "Atlas", description, path: "/" });
 		const home = `${fr["home.look"]} ${fr["home.intro"]}`;
 		expect(describePage(home).description).toBe(home);
 		expect(describePage("[[Atlas]] " + "mot ".repeat(75)).description).toMatch(/^Atlas (mot ){30,48}mot…$/);

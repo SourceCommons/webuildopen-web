@@ -4,7 +4,7 @@ import { SearchForm } from "~/components/search-form";
 import { useTexts } from "~/components/shell";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, feedPath, homePath, pagePath, siteTextPath } from "~/lib/i18n/paths";
+import { feedPath, HOME, pagePath, siteTextPath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { LISTS } from "~/lib/views/lists";
 import { pageInfo } from "~/lib/views/page";
@@ -27,7 +27,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "home.head_title"), description: `${t(lang, "home.look")} ${t(lang, "home.intro")}`,
-			alternates: bothLangs(homePath), crumbs: [], feed: feedPath(lang),
+			path: HOME, crumbs: [], feed: feedPath(lang),
 			text: siteTextPath(lang),
 			jsonLd: {
 				"@context": "https://schema.org", "@type": "WebSite", name,
@@ -61,11 +61,11 @@ export default function Home({ loaderData }: Route.ComponentProps) {
 				<section data-nosnippet="" className={key === "missing" ? "main-section" : undefined} key={key}>
 					<h2>{t(`nav.${key}`)}</h2>
 					<ItemList listed entries={loaderData[key].slice(0, SHOWN)} />
-					{loaderData[key].length > SHOWN && <p><a href={pagePath(lang, key)}>{t(`home.all.${key}`)}</a></p>}
+					{loaderData[key].length > SHOWN && <p><a href={pagePath(key)}>{t(`home.all.${key}`)}</a></p>}
 				</section>
 			))}
 			<ul className="aside">
-				<li><a href={pagePath(lang, "changes")}>{t("nav.changes")}</a></li>
+				<li><a href={pagePath("changes")}>{t("nav.changes")}</a></li>
 				<li><a href={feedPath(lang)}>{t("feed.link")}</a></li>
 			</ul>
 		</>

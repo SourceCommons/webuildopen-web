@@ -4,7 +4,7 @@ import { type Item, type ItemCard, type Lang, type Link, type Profile, type Verb
 import { fold } from "../domain/text";
 import { parsePastedUrl } from "../domain/urls";
 import { type MessageKey, verbBefore } from "../i18n/messages";
-import { itemSlug, langFromPath } from "../i18n/paths";
+import { itemSlug, formerLang } from "../i18n/paths";
 import type { Repository } from "../repository/types";
 import { type ItemRef, itemRef } from "./present";
 
@@ -49,17 +49,18 @@ export function parseChoice(value: unknown): VerbChoice | null {
 /** An item of this site from its pasted address, whatever the page or language. */
 async function findPasted(repository: Repository, origin: string, text: string): Promise<ItemCard | null> {
 	const url = /^https?:\/\//.test(text) && URL.canParse(text) ? new URL(text) : null;
-	const lang = url && url.origin === origin ? langFromPath(url.pathname) : null;
-	const slug = url?.pathname.split("/")[2];
-	if (!lang || !slug) return null;
+	if (!url || url.origin !== origin) return null;
+	const former = formerLang(url.pathname);
+	const slug = url.pathname.split("/")[former ? 2 : 1];
+	if (!slug) return null;
 	let decoded: string;
 	try {
 		decoded = decodeURIComponent(slug);
 	} catch {
 		return null;
 	}
-	let found = await repository.findItem(lang, itemSlug(lang, decoded));
-	if (found && "movedTo" in found) found = await repository.findItem(lang, found.movedTo);
+	let found = await repository.findItem(former ?? "en", itemSlug(decoded));
+	if (found && "movedTo" in found) found = await repository.findItem("en", found.movedTo);
 	return found && "item" in found ? found.item : null;
 }
 

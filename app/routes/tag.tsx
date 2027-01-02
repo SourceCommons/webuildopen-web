@@ -2,9 +2,8 @@ import { redirect } from "react-router";
 import { ItemList } from "~/components/items";
 import { TopicLabel, useTexts } from "~/components/shell";
 import { storedTags, tagPath, tagRefs, topicAt } from "~/lib/domain/tags";
-import { requestLang } from "~/lib/http/lang";
+import { keepLang, requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { collection, pageInfo } from "~/lib/views/page";
 import { listEntry } from "~/lib/views/present";
@@ -14,7 +13,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const topic = topicAt(params.tag);
 	if (!topic) throw new Response(null, { status: 404 });
-	if (new URL(request.url).pathname !== tagPath(lang, topic)) throw redirect(tagPath(lang, topic), 301);
+	if (new URL(request.url).pathname !== tagPath(topic)) throw redirect(keepLang(request, tagPath(topic)), 301);
 	const { repository, origin } = getServices(context);
 	const items = await repository.listItems({ anyTags: storedTags([topic.id]) });
 	const entries = items.map(item => listEntry(lang, item));
@@ -23,7 +22,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: name, description: t(lang, "topic.intro", { name }),
-			alternates: bothLangs(other => tagPath(other, topic)), noindex: !entries.length,
+			path: tagPath(topic), noindex: !entries.length,
 			jsonLd: collection(origin, name, entries.map(entry => entry.ref)),
 		}),
 		tag: { id: topic.id, name }, entries,

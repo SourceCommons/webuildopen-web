@@ -4,7 +4,7 @@ import { useTexts } from "~/components/shell";
 import type { Lang } from "~/lib/domain/types";
 import { requestLang } from "~/lib/http/lang";
 import { formatDate } from "~/lib/i18n/messages";
-import { bothLangs, CONTACT, pagePath, SEGMENTS } from "~/lib/i18n/paths";
+import { CONTACT, pagePath } from "~/lib/i18n/paths";
 import { pageInfo } from "~/lib/views/page";
 import type { Route } from "./+types/legal";
 
@@ -15,11 +15,11 @@ const UPDATED = { privacy: "2027-01-02", terms: "2026-12-30" };
 /** The privacy page and the terms of use: same form, other words. */
 export function loader({ request }: Route.LoaderArgs) {
 	const lang = requestLang(request);
-	const key = new URL(request.url).pathname.startsWith(`/${lang}/${SEGMENTS.terms[lang]}`) ? "terms" : "privacy";
+	const key = new URL(request.url).pathname.startsWith(pagePath("terms")) ? "terms" : "privacy";
 	const { title, summary, sections } = TEXTS[lang][key];
 	return {
 		page: pageInfo(lang, {
-			title, description: summary, alternates: bothLangs((other) => pagePath(other, key)),
+			title, description: summary, path: pagePath(key),
 		}),
 		sections, updated: UPDATED[key],
 	};

@@ -1,26 +1,42 @@
-import { data } from "react-router";
+import { isbot } from "isbot";
 import { isLang, type Lang } from "../domain/types";
-import { langFromPath } from "../i18n/paths";
-import { readCookie } from "../session/cookies";
+import { inLang } from "../i18n/paths";
+import { needsSecureCookies, readCookie, writeCookie } from "../session/cookies";
 
-export const LANG_COOKIE = "wbo_lang";
+/** The language chosen in the footer. Reading a page never sets it. */
+export const LANG_COOKIE = "wbo_language";
 
-/** The home page and communities have no language prefix. A language asked for in the address wins. */
-export function visitorLang(request: Request): Lang {
-	const asked = new URL(request.url).searchParams.get("lang");
-	if (isLang(asked)) return asked;
-	const chosen = readCookie(request.headers.get("Cookie"), LANG_COOKIE);
-	return isLang(chosen) ? chosen : preferredLang(request.headers.get("Accept-Language"));
-}
+/** What programs read: there, the address says everything. */
+const MACHINE_PATH = /\.(md|atom|txt|xml)$/;
 
-/** For pages under /fr or /en. */
+/**
+ * The language of an answer: the one the person chose, else the one of their browser, else English.
+ * "?lang=" is for whoever declares none, such as a search engine, and for what programs read.
+ */
 export function requestLang(request: Request): Lang {
-	const lang = langFromPath(new URL(request.url).pathname);
-	if (!lang) throw data(null, { status: 404 });
-	return lang;
+	const url = new URL(request.url);
+	const asked = url.searchParams.get("lang");
+	if (isLang(asked) && MACHINE_PATH.test(url.pathname)) return asked;
+	const chosen = readCookie(request.headers.get("Cookie"), LANG_COOKIE);
+	if (isLang(chosen)) return chosen;
+	return declaresLang(request) ? preferredLang(request.headers.get("Accept-Language")) : isLang(asked) ? asked : "en";
 }
 
-/** French or English, from the order of preference sent by the browser. */
+/** Browsers say which languages their reader knows. Scripts say nothing, and what a robot says is nobody's choice. */
+export function declaresLang(request: Request): boolean {
+	return !["", "*"].includes(request.headers.get("Accept-Language")?.trim() ?? "") && !isbot(request.headers.get("User-Agent"));
+}
+
+/** An address to redirect to, which keeps its language for whoever declares none. */
+export function keepLang(request: Request, path: string): string {
+	return declaresLang(request) ? path : inLang(requestLang(request), path);
+}
+
+export function languageCookie(request: Request, lang: Lang): string {
+	return writeCookie(LANG_COOKIE, lang, { secure: needsSecureCookies(new URL(request.url)), maxAge: 31_536_000 });
+}
+
+/** French or English, from the order of preference sent by the browser. English for everyone else. */
 export function preferredLang(acceptLanguage: string | null): Lang {
 	const ranked = (acceptLanguage ?? "")
 		.split(",")

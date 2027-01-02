@@ -1,7 +1,7 @@
 import { shorten } from "../domain/text";
 import type { Lang } from "../domain/types";
 import { t } from "../i18n/messages";
-import { type Alternates, bothLangs, homePath } from "../i18n/paths";
+import { HOME } from "../i18n/paths";
 import { withoutBrackets } from "./rich-text";
 
 export interface Crumb {
@@ -19,11 +19,8 @@ export interface PageInfo {
 	titleLang?: string | null;
 	description: string;
 	shareImage?: { path: string; alt: string };
-	alternates: Alternates;
-	/** The address to keep, when the one of the interface language is not it. */
-	canonical?: string;
-	/** The page in each language, when the alternates only switch the interface. */
-	languages?: Alternates;
+	/** Its address, the same in every language. */
+	path: string;
 	/** The same page as Markdown. */
 	text?: string;
 	/** What is new here, for a feed reader. */
@@ -50,7 +47,7 @@ export function pageInfo(
 		...info,
 		headTitle: info.headTitle && oneLine(info.headTitle, HEAD_TITLE).replace(/\.$/, ""),
 		description: oneLine(info.description, DESCRIPTION),
-		crumbs: crumbs.length > 0 ? [{ label: t(lang, "nav.home"), href: homePath(lang) }, ...crumbs] : [],
+		crumbs: crumbs.length > 0 ? [{ label: t(lang, "nav.home"), href: HOME }, ...crumbs] : [],
 	};
 }
 
@@ -65,8 +62,6 @@ export function collection(origin: string, name: string, entries: { title: strin
 		},
 	};
 }
-
-export const HOME_ALTERNATES = bothLangs(homePath);
 
 /** What search engines read: the path to the page, then the page itself. */
 export function structuredData({ crumbs, jsonLd }: PageInfo, address: string): Record<string, unknown>[] {

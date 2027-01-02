@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 test("data published on its own is a project, which can offer something else later", async ({ page }) => {
 	// A link written before the three kinds still prepares the right form.
-	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=resource&type=data");
+	await signIn(page, "fr", "Ruth", "/add?kind=resource&type=data");
 	await expect(page.getByLabel("Données", { exact: true })).toBeChecked();
 	await page.locator("#title").fill("Herbier");
 	await page.locator("#summary").fill("Identifier les espèces avec @racines");
@@ -14,17 +14,17 @@ test("data published on its own is a project, which can offer something else lat
 });
 
 test("code published on its own can later offer something else", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/lecteur-d-arbres/modifier");
+	await signIn(page, "fr", "Émile", "/tree-reader/edit");
 	await expect(page.getByRole("checkbox", { name: "Code", exact: true })).toBeChecked();
 	await page.getByRole("checkbox", { name: "API", exact: true }).check();
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 	await expect(page.getByRole("row", { name: /À réutiliser/ })).toContainText("Code, API");
-	await page.goto("/fr/projets?type=api");
+	await visit(page, "fr:/projects?type=api");
 	await expect(page.getByRole("link", { name: "Lecteur d’arbres", exact: true })).toBeVisible();
 });
 
 test("a project found elsewhere is published without an owner", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=project");
+	await signIn(page, "fr", "Ruth", "/add?kind=project");
 	const mine = page.getByLabel("Je m’occupe de ce projet");
 	await expect(mine).toBeChecked();
 	await mine.uncheck();
@@ -35,7 +35,7 @@ test("a project found elsewhere is published without an owner", async ({ page })
 });
 
 test("the words of a request are saved without asking what the answer will be", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/registres-anciens-transcrits/modifier");
+	await signIn(page, "fr", "Émile", "/transcribed-old-registers/edit");
 	await page.locator("#summary").fill("Lire les registres de sa commune.");
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 	await expect(page.locator(".flash")).toContainText("Vos modifications sont enregistrées.");

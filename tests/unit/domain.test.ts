@@ -29,11 +29,10 @@ it("shortens between two words, or keeps whole sentences", () => {
 });
 
 it("keeps the pages of a project named Communities separate from the directory", () => {
-	expect(itemPath("en", "communities")).toBe("/en/~communities");
-	expect(itemPath("fr", "communautes", "edit")).toBe("/fr/~communautes/modifier");
-	expect(itemSlug("en", "~communities")).toBe("communities");
-	expect(itemSlug("fr", "~communautes")).toBe("communautes");
-	expect(itemPath("en", "maps")).toBe("/en/maps");
+	expect(itemPath("communities")).toBe("/~communities");
+	expect(itemPath("communities", "edit")).toBe("/~communities/edit");
+	expect(itemSlug("~communities")).toBe("communities");
+	expect(itemPath("maps")).toBe("/maps");
 });
 
 describe("the language of a description", () => {

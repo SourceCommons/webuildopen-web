@@ -1,10 +1,10 @@
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 test("saying one uses a project, then reviewing it with a verified domain", async ({ page }) => {
 	await page.setViewportSize({ width: 1280, height: 500 });
-	await page.goto("/fr/lecteur-d-arbres");
+	await visit(page, "fr:/tree-reader");
 	const reviews = page.getByRole("region", { name: "Avis" });
 	// The button stands next to the one that opens the code. The form opens below both.
 	const use = page.locator("#use");
@@ -12,7 +12,7 @@ test("saying one uses a project, then reviewing it with a verified domain", asyn
 	await use.getByText("J’utilise ce projet").click();
 	await use.getByLabel("Votre avis").fill("Mon premier avis");
 	await use.getByRole("button", { name: "Publier" }).click();
-	await expect(page).toHaveURL(/connexion\?next=/);
+	await expect(page).toHaveURL(/sign-in\?next=/);
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Ruth" }).click();
 	await expect(use.getByLabel("Votre avis")).toHaveValue("Mon premier avis");
@@ -42,23 +42,23 @@ test("saying one uses a project, then reviewing it with a verified domain", asyn
 	await expect(reviews.getByRole("listitem")).toContainText("courriel vérifié @example.org");
 	await expect(page.getByRole("region", { name: "Discussion" })).not.toContainText("Il lit nos arbres");
 	// Assistants and search engines read who says it, and from where.
-	expect(await (await page.request.get("/fr/lecteur-d-arbres.md")).text())
+	expect(await (await page.request.get("/tree-reader.md?lang=fr")).text())
 		.toMatch(/## Avis\n\nRuth, courriel vérifié @example\.org, \d{4}-\d\d-\d\d\n\n> Il lit nos arbres sans rien perdre\./);
 	expect(await page.locator('script[type="application/ld+json"]').last().textContent()).toContain('"reviewBody":"Il lit nos arbres sans rien perdre."');
 	expect((await new AxeBuilder({ page }).analyze()).violations.map((violation) => violation.id)).toEqual([]);
 	await page.setViewportSize({ width: 320, height: 640 });
 	expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 
-	await page.goto("/fr/modifications");
+	await visit(page, "fr:/changes");
 	await expect(page.getByText("a donné son avis sur")).toBeVisible();
-	await page.goto("/fr/lecteur-d-arbres");
+	await visit(page, "fr:/tree-reader");
 	await reviews.getByText("supprimer", { exact: true }).click();
 	await reviews.getByRole("button", { name: "Supprimer mon avis" }).click();
 	await expect(reviews).toHaveCount(0);
 });
 
 test("the people who look after a page do not review it", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/racines");
+	await signIn(page, "fr", "Émile", "/racines");
 	await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 	await expect(page.getByRole("region", { name: "Avis" })).toHaveCount(0);
 });

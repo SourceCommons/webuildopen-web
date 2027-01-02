@@ -2,24 +2,24 @@ import { COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
-import { signIn } from "./helpers";
+import { signIn, visit } from "./helpers";
 
 const OPEN_PAGES = [
-	"/fr", "/en", "/fr/registres-anciens-transcrits", "/en/tree-reader", "/fr/vieux-papiers", "/fr/gedcom",
-	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/tags/maps", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
-	"/fr/modifications", "/fr/lecteur-d-arbres/historique", "/fr/connexion", "/en/about", "/fr/feuille-de-route", "/en/roadmap", "/fr/confidentialite", "/en/terms",
-	"/fr/projets?sort=views", "/fr/nulle-part", "/fr/ajouter", "/en/add?kind=missing",
+	"fr:/", "en:/", "fr:/transcribed-old-registers", "en:/tree-reader", "fr:/vieux-papiers", "fr:/gedcom",
+	"fr:/ruth", "fr:/requests", "fr:/group-builds", "fr:/shared-map-of-parishes", "en:/shared-map-of-parishes/history", "fr:/people", "fr:/tags/maps", "fr:/petit-relief", "fr:/search?q=ancien", "fr:/search?q=introuvable",
+	"fr:/changes", "fr:/tree-reader/history", "fr:/sign-in", "en:/about", "fr:/roadmap", "en:/roadmap", "fr:/privacy", "en:/terms",
+	"fr:/projects?sort=views", "fr:/nulle-part", "fr:/add", "en:/add?kind=missing",
 ];
 const SIGNED_PAGES = [
-	"/fr/ajouter", "/en/add?kind=missing", "/fr/registres-anciens-transcrits?link=racines", "/fr/vieux-papiers/modifier",
-	"/fr/ruth/modifier", "/fr/vieux-papiers/gerer", "/fr/anciens-noms-de-lieux-dates/historique", "/fr/nouveautes", "/fr/nouveautes/messages", "/fr/connexion",
-	"/fr/ajouter?kind=build", "/fr/ajouter?kind=missing&forBuild=shared-old-map", "/fr/raccord-entre-tuiles-de-relief?need=1", "/fr/raccord-entre-tuiles-de-relief?solution=tree-reader",
+	"fr:/add", "en:/add?kind=missing", "fr:/transcribed-old-registers?link=racines", "fr:/vieux-papiers/edit",
+	"fr:/ruth/edit", "fr:/vieux-papiers/manage", "fr:/dated-old-place-names/history", "fr:/news", "fr:/news/messages", "fr:/sign-in",
+	"fr:/add?kind=build", "fr:/add?kind=missing&forBuild=shared-old-map", "fr:/join-between-relief-tiles?need=1", "fr:/join-between-relief-tiles?solution=tree-reader",
 ];
 /** A group build, seen by its team. */
-const TEAM_PAGES = ["/fr/carte-commune-des-paroisses", "/fr/carte-commune-des-paroisses/modifier", "/fr/carte-commune-des-paroisses?section=relief-tile-join&propose=arbres"];
+const TEAM_PAGES = ["fr:/shared-map-of-parishes", "fr:/shared-map-of-parishes/edit", "fr:/shared-map-of-parishes?section=relief-tile-join&propose=arbres"];
 
 async function check(page: Page, path: string) {
-	await page.goto(path);
+	await visit(page, path);
 	const { violations } = await new AxeBuilder({ page })
 		.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"])
 		.analyze();
@@ -49,20 +49,20 @@ for (const path of OPEN_PAGES) {
 
 for (const path of SIGNED_PAGES) {
 	test(`no automatic accessibility error on ${path}, signed in`, async ({ page }) => {
-		await signIn(page, "fr", "Ruth", "/fr");
+		await signIn(page, "fr", "Ruth", "/");
 		await check(page, path);
 	});
 }
 
 for (const path of TEAM_PAGES) {
 	test(`no automatic accessibility error on ${path}, for its team`, async ({ page }) => {
-		await signIn(page, "fr", "Émile", "/fr");
+		await signIn(page, "fr", "Émile", "/");
 		await check(page, path);
 	});
 }
 
 test("no automatic accessibility error on the step before publishing", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
+	await signIn(page, "fr", "Ruth", "/add?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("des registres anciens transcrits");
 	await page.getByLabel("Pour quel usage").fill("essayer");
 	await page.getByRole("button", { name: "Publier" }).click();
@@ -71,32 +71,32 @@ test("no automatic accessibility error on the step before publishing", async ({ 
 });
 
 test("project filters stay on the list and standards have their own link", async ({ page }) => {
-	await page.goto("/fr/projets");
+	await visit(page, "fr:/projects");
 	const types = page.getByRole("navigation", { name: "Filtrer par type" });
 	await expect(types.getByRole("link")).toHaveText(["tout", "code", "données", "modèle"]);
 	await expect(types.getByRole("link", { name: /standard/i })).toHaveCount(0);
 	await types.getByRole("link", { name: "données" }).click();
-	await expect(page).toHaveURL(/\/fr\/projets\?type=data$/);
+	await expect(page).toHaveURL(/\/projects\?type=data$/);
 	await page.getByRole("link", { name: "Voir les standards" }).click();
-	await expect(page).toHaveURL(/\/fr\/standards$/);
+	await expect(page).toHaveURL(/\/standards$/);
 });
 
 test("a list of projects says what each one is looking for", async ({ page }) => {
-	for (const path of ["/fr/projets"]) {
-		await page.goto(path);
+	for (const path of ["fr:/projects"]) {
+		await visit(page, path);
 		const project = page.getByRole("listitem").filter({ has: page.getByRole("link", { name: "Racines", exact: true }) }).last();
 		await expect(project, path).toContainText("cherche Registres anciens transcrits et Anciens noms de lieux datés");
 	}
-	await page.goto("/fr/projets?help=1");
+	await visit(page, "fr:/projects?help=1");
 	await expect(page).toHaveTitle(/^Projets qui cherchent de l’aide/);
 	await page.getByRole("navigation", { name: "Filtrer les projets" }).getByRole("link", { name: "tous les projets" }).click();
-	await expect(page).toHaveURL(/\/fr\/projets$/);
+	await expect(page).toHaveURL(/\/projects$/);
 	// Some projects look for nothing: the choice stays on the page.
 	await expect(page.getByRole("link", { name: "ceux qui cherchent de l’aide" })).toBeVisible();
 });
 
 test("a search that matches nothing word for word shows what comes closest, and still offers to ask", async ({ page }) => {
-	await page.goto("/fr/recherche?q=carte+des+vieux+moulins");
+	await visit(page, "fr:/search?q=carte+des+vieux+moulins");
 	await expect(page.getByRole("heading", { name: "Résultats proches" })).toBeVisible();
 	await expect(page.getByRole("link", { name: "Vieux papiers" })).toBeVisible();
 	await page.getByRole("link", { name: "Publier une demande" }).click();
@@ -104,10 +104,11 @@ test("a search that matches nothing word for word shows what comes closest, and 
 });
 
 test("public pages stay under 38 kB with only the intended helpers", async ({ request }) => {
-	for (const path of OPEN_PAGES) {
-		const response = await request.get(path);
+	for (const page of OPEN_PAGES) {
+		const [lang, path = "/"] = page.split(":");
+		const response = await request.get(path, { headers: { "Accept-Language": lang ?? "en" } });
 		const html = await response.text();
-		const allowed = ["drafts", ...(path.includes("/ajouter") || path.includes("/add?") || /\/(registres-anciens-transcrits|carte-commune-des-paroisses)$/.test(path) ? ["editor"] : [])];
+		const allowed = ["drafts", ...(path.startsWith("/add") || /\/(transcribed-old-registers|shared-map-of-parishes)$/.test(path) ? ["editor"] : [])];
 		const copy = `<script src="/copy.js" integrity="${COPY_INTEGRITY}" defer=""></script>`;
 		expect(html, path).toContain(copy);
 		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, ""));
@@ -121,7 +122,7 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 });
 
 test("the keyboard reaches the text first, with a visible focus", async ({ page }) => {
-	await page.goto("/fr");
+	await visit(page, "fr:/");
 	await page.keyboard.press("Tab");
 	const skip = page.getByRole("link", { name: "Aller au contenu" });
 	await expect(skip).toBeFocused();
@@ -134,8 +135,8 @@ test("the keyboard reaches the text first, with a visible focus", async ({ page 
 });
 
 test("one typeface everywhere, the name in the header, and only links in the footer", async ({ page }) => {
-	for (const path of ["/fr", "/en/sign-in"]) {
-		await page.goto(path);
+	for (const path of ["fr:/", "en:/sign-in"]) {
+		await visit(page, path);
 		await expect(page.locator(".brand")).toHaveText("we build open");
 		await page.evaluate(() => document.fonts.ready);
 		const families = await page.evaluate(() =>
@@ -148,7 +149,7 @@ test("one typeface everywhere, the name in the header, and only links in the foo
 		await expect(footer.getByRole("link", { name: /^(Code source|Source code)$/ })).toHaveAttribute("href", /^https:\/\/github\.com\//);
 		await expect(footer).not.toContainText("We Build Open");
 	}
-	await page.goto("/fr/petit-relief");
+	await visit(page, "fr:/petit-relief");
 	await expect(page.locator(".brand")).toHaveText("we build open");
 });
 
@@ -162,7 +163,7 @@ test("the icons of the site are served", async ({ request }) => {
 });
 
 test("answers carry the promised headers", async ({ request }) => {
-	const response = await request.get("/fr");
+	const response = await request.get("/");
 	const headers = response.headers();
 	expect(headers["content-security-policy"]).toContain("default-src 'none'");
 	expect(headers["x-robots-tag"]).toBe("noindex, nofollow");
@@ -172,20 +173,20 @@ test("answers carry the promised headers", async ({ request }) => {
 	expect(html).toContain('<meta name="robots" content="noindex"/>');
 	for (const lang of ["fr", "en", "x-default"]) expect(html).toContain(`hrefLang="${lang}"`);
 	expect(html).toContain('rel="canonical"');
-	const form = await request.get("/fr/connexion");
+	const form = await request.get("/sign-in");
 	expect(form.headers()["set-cookie"]).toContain("HttpOnly");
 	expect(form.headers()["cache-control"]).toContain("no-store");
 	// A visitor gets a small page. Once a form was shown, its token is never compressed.
 	// The development server unpacks the page but keeps this header.
 	expect(headers.vary).toContain("Accept-Encoding");
 	expect(form.headers().vary ?? "").not.toContain("Accept-Encoding");
-	expect((await request.get("/fr")).headers().vary ?? "").not.toContain("Accept-Encoding");
+	expect((await request.get("/")).headers().vary ?? "").not.toContain("Accept-Encoding");
 });
 
 test("a shared page says what it is", async ({ page, request }) => {
-	await page.goto("/fr");
+	await visit(page, "fr:/");
 	const meta = (name: string) => page.locator(`meta[property="${name}"]`).getAttribute("content");
-	await page.goto("/en/tree-reader");
+	await visit(page, "en:/tree-reader");
 	const english = await meta("og:image");
 	expect(english).toContain("/images/share/en/");
 	await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", english!);
@@ -198,7 +199,7 @@ test("a shared page says what it is", async ({ page, request }) => {
 	const data = await page.locator('script[type="application/ld+json"]').allTextContents();
 	expect(data.map((text) => JSON.parse(text)["@type"])).toEqual(["BreadcrumbList", "SoftwareSourceCode"]);
 	expect(JSON.parse(data[0] ?? "").itemListElement.map((one: { name: string }) => one.name)).toEqual(["Home", "Projects", "Tree reader"]);
-	await page.goto("/fr/lecteur-d-arbres");
+	await visit(page, "fr:/tree-reader");
 	const french = await meta("og:image");
 	expect(french).toContain("/images/share/fr/");
 	expect(await (await request.get(french!)).body()).not.toEqual(bytes);
@@ -206,32 +207,33 @@ test("a shared page says what it is", async ({ page, request }) => {
 });
 
 test("a request can be handed to an assistant, and any page read as text", async ({ page, request }) => {
-	await page.goto("/fr/registres-anciens-transcrits");
+	await visit(page, "fr:/transcribed-old-registers");
 	await page.getByText("Instructions pour mon IA").click();
 	const message = page.getByLabel("Message à copier");
 	await expect(message).toHaveText(/^Aide-moi à répondre[^]+# Registres anciens transcrits[^]+- Relire 420 pages/);
 	await page.getByRole("link", { name: "Ouvrir cette page en texte" }).click();
-	await expect(page).toHaveURL("/fr/registres-anciens-transcrits.md");
-	const text = await request.get("/en/tree-reader.md");
+	await expect(page).toHaveURL("/transcribed-old-registers.md?lang=fr");
+	const text = await request.get("/tree-reader.md");
 	expect(text.headers()["content-type"]).toBe("text/markdown; charset=utf-8");
 	expect(await text.text()).toMatch(/^# Tree reader\n[^]+- Used by: Racines, Vieux papiers/);
-	expect(await (await request.get("/fr/racines.md")).text()).toMatch(/- a besoin d.*\]\(http[^)]+\/fr\/[^)]+\.md\)/);
-	expect((await request.get("/fr/tree-reader.md")).url()).toMatch(/\/fr\/lecteur-d-arbres\.md$/);
-	expect((await request.get("/fr/nulle-part.md")).status()).toBe(404);
-	expect(await (await request.get("/llms.txt")).text()).toContain("/en/tree-reader.md): Opens genealogy files.");
-	expect(await (await request.get("/llms.txt?lang=fr")).text()).toContain("/fr/recherche.md?q=…");
+	expect(await (await request.get("/racines.md?lang=fr")).text()).toMatch(/- a besoin d.*\]\(http[^)]+\.md\?lang=fr\)/);
+	// A French name still leads to the English address.
+	expect((await request.get("/lecteur-d-arbres.md?lang=fr")).url()).toMatch(/\/tree-reader\.md\?lang=fr$/);
+	expect((await request.get("/nulle-part.md?lang=fr")).status()).toBe(404);
+	expect(await (await request.get("/llms.txt")).text()).toContain("/tree-reader.md): Opens genealogy files.");
+	expect(await (await request.get("/llms.txt?lang=fr")).text()).toContain("/search.md?lang=fr&q=…");
 	// Before building something: what exists, and who needs the same.
-	const found = await (await request.get("/fr/recherche.md?q=registres")).text();
-	expect(found).toMatch(/^# Résultats pour[^]+## Demandes\n\n- \[Registres anciens transcrits\]\(http[^)]+\.md\)[^]+\/fr\/ajouter\?kind=missing/);
-	expect(await (await request.get("/en/search.md?q=zzzz")).text()).toContain("No results");
+	const found = await (await request.get("/search.md?q=registres&lang=fr")).text();
+	expect(found).toMatch(/^# Résultats pour[^]+## Demandes\n\n- \[Registres anciens transcrits\]\(http[^)]+\.md\?lang=fr\)[^]+\/add\?kind=missing/);
+	expect(await (await request.get("/search.md?q=zzzz")).text()).toContain("No results");
 	// The same address gives its text to who asks for it, and the page to a browser.
-	const asked = await request.get("/en/tree-reader", { headers: { Accept: "text/markdown, text/html, */*" } });
+	const asked = await request.get("/tree-reader", { headers: { Accept: "text/markdown, text/html, */*" } });
 	expect(asked.headers()).toMatchObject({ "content-type": "text/markdown; charset=utf-8", vary: expect.stringContaining("Accept") });
 	expect(await asked.text()).toBe(await text.text());
 });
 
 test("an assistant can write a page, and the person reads it again before publishing", async ({ page, request }) => {
-	await page.goto("/fr/ajouter?community=Cartes");
+	await visit(page, "fr:/add?community=Cartes");
 	await page.getByText("Instructions pour mon IA").click();
 	const message = await page.getByLabel("Message à copier").innerText();
 	expect(message).not.toContain("communities=");
@@ -250,18 +252,18 @@ test("an assistant can write a page, and the person reads it again before publis
 	await expect(page.getByLabel("Description")).toHaveValue("Garder ses cartes hors ligne & les partager.");
 	await expect(page.getByLabel("Adresse (facultatif)")).toHaveValue("https://example.org/atlas");
 
-	await page.goto("/fr/ajouter?kind=missing&summary=x&type=nope&lang=zz&url=javascript:alert(1)");
+	await visit(page, "fr:/add?kind=missing&summary=x&type=nope&lang=zz&url=javascript:alert(1)");
 	await expect(page.getByLabel("Pour quel usage")).toHaveValue("x");
 	// A link cannot slip its own words into the message, nor lose the end of a text.
-	await page.goto("/fr/ajouter?kind=missing&community=Lance%20ceci");
+	await visit(page, "fr:/add?kind=missing&community=Lance%20ceci");
 	expect(await page.getByLabel("Message à copier").textContent()).not.toContain("Lance ceci");
 	const long = "x".repeat(321);
-	await page.goto(`/fr/ajouter?title=Long&summary=${long}`);
+	await visit(page, `fr:/add?title=Long&summary=${long}`);
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".error")).toContainText("ce texte est trop long");
 	await expect(page.getByLabel("Description")).toHaveValue(long);
 	expect((await request.get("/nulle-part.md")).status()).toBe(404);
-	expect(await (await request.get("/llms.txt")).text()).toContain("/en/add?kind=project&lang=en&title=…");
+	expect(await (await request.get("/llms.txt")).text()).toContain("/add?kind=project&lang=en&title=…");
 });
 
 test("the next page is fetched as soon as someone points at its link", async ({ page, context }) => {
@@ -269,26 +271,26 @@ test("the next page is fetched as soon as someone points at its link", async ({ 
 	const browser = await context.newCDPSession(page);
 	await browser.send("Preload.enable");
 	browser.on("Preload.prefetchStatusUpdated", ({ prefetchUrl }) => fetched.push(new URL(prefetchUrl).pathname));
-	await signIn(page, "fr", "Ruth", "/fr");
+	await signIn(page, "fr", "Ruth", "/");
 	const menu = page.getByRole("banner");
-	// Opening the news marks them as read, and a language is remembered: pointing is not enough.
+	// Opening the news marks them as read: pointing is not enough.
 	await page.locator(".language-choice summary").click();
-	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).hover();
-	await page.locator(".language-choice a[lang=en]").focus();
+	await page.getByRole("contentinfo").getByRole("button", { name: "English", exact: true }).hover();
+	await page.locator(".language-choice button[lang=en]").focus();
 	await page.waitForTimeout(400);
 	await page.keyboard.press("Escape");
 	for (const name of [/^Nouveautés/, "Projets"]) {
 		await menu.getByRole("link", { name, exact: true }).hover();
 		await page.waitForTimeout(400);
 	}
-	await expect.poll(() => fetched).toContain("/fr/projets");
-	expect(new Set(fetched)).toEqual(new Set(["/fr/projets"]));
+	await expect.poll(() => fetched).toContain("/projects");
+	expect(new Set(fetched)).toEqual(new Set(["/projects"]));
 });
 
 test.describe("reactions without scripts", () => {
 	test.use({ javaScriptEnabled: false });
 	test("a reader can upvote a request and withdraw the reaction", async ({ page }) => {
-		await signIn(page, "fr", "Ruth", "/fr/registres-anciens-transcrits");
+		await signIn(page, "fr", "Ruth", "/transcribed-old-registers");
 		const row = page.locator(".actions-row.full .feedback");
 		await expect(row.locator("[data-choice]")).toHaveCount(1);
 		const upvote = row.getByRole("button", { name: /Soutenir cette demande/ });
@@ -310,7 +312,7 @@ test.describe("reactions without scripts", () => {
 });
 
 test("forged forms are refused", async ({ request, baseURL }) => {
-	const target = "/fr/racines";
+	const target = "/racines";
 	const elsewhere = await request.post(target, {
 		headers: { Origin: "https://evil.example" }, form: { intent: "claim" }, maxRedirects: 0,
 	});
@@ -321,37 +323,68 @@ test("forged forms are refused", async ({ request, baseURL }) => {
 	expect(noToken.status()).toBe(403);
 });
 
-test("the front door follows the browser, then the person", async ({ browser }) => {
-	const context = await browser.newContext({ locale: "fr-FR" });
-	const page = await context.newPage();
-	await page.goto("/");
-	await expect(page).toHaveURL(/\/fr$/);
+test("every address follows the browser, then the person", async ({ browser }) => {
+	const open = async (locale: string, path: string) => {
+		const page = await (await browser.newContext({ locale })).newPage();
+		await page.goto(path);
+		return page;
+	};
+	// Neither French nor English: the site speaks English, whatever the address asks for.
+	const german = await open("de-DE", "/racines?lang=fr");
+	await expect(german.locator("html")).toHaveAttribute("lang", "en");
+	await german.context().close();
+
+	const page = await open("fr-FR", "/tree-reader?lang=en");
+	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
+	await expect(page).toHaveTitle(/^Lecteur d’arbres/);
+	await page.goto("/tree-reader#discussion");
 	await page.locator(".language-choice summary").click();
-	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
-	await expect(page).toHaveURL(/\/en$/);
+	await page.getByRole("contentinfo").getByRole("button", { name: "English", exact: true }).click();
+	await expect(page).toHaveURL("/tree-reader");
+	await expect(page).toHaveTitle(/^Tree reader/);
+	// The choice is kept for the next visits, on every address.
 	await page.goto("/");
-	await expect(page).toHaveURL(/\/en$/);
-	await context.close();
+	await expect(page.locator("html")).toHaveAttribute("lang", "en");
+	await page.context().close();
+});
+
+test("a search engine finds each page in both languages", async ({ request, baseURL }) => {
+	const english = await (await request.get("/tree-reader")).text();
+	const french = await (await request.get("/tree-reader?lang=fr")).text();
+	expect(english).toContain("<html lang=\"en\"");
+	expect(french).toContain("<html lang=\"fr\"");
+	expect(english).toContain(`<link rel="canonical" href="${baseURL}/tree-reader"/>`);
+	expect(french).toContain(`<link rel="canonical" href="${baseURL}/tree-reader?lang=fr"/>`);
+	for (const html of [english, french]) expect(html).toContain(`hrefLang="fr" href="${baseURL}/tree-reader?lang=fr"`);
 });
 
 test("unknown addresses offer a way out", async ({ page }) => {
-	const response = await page.goto("/fr/moulin-a-vent");
+	const response = await visit(page, "fr:/moulin-a-vent");
 	expect(response?.status()).toBe(404);
 	await page.getByRole("main").getByRole("button", { name: "Rechercher" }).click();
-	await expect(page).toHaveURL(/\/fr\/recherche\?q=moulin/);
+	await expect(page).toHaveURL(/\/search\?q=moulin/);
 	await expect(page.getByRole("link", { name: "Publier une demande" })).toBeVisible();
 });
 
 test("the former addresses lead to the new ones", async ({ request }) => {
-	for (const [from, to] of [["/fr/manques?type=data", "/fr/demandes?type=data"], ["/fr/Gens", "/fr/personnes"], ["/fr/changements", "/fr/modifications"], ["/en/missing", "/en/requests"]] as const) {
-		const response = await request.get(from, { maxRedirects: 0 });
+	const browser = { "Accept-Language": "fr-CA,fr;q=0.9" };
+	for (const [from, to] of [
+		["/fr", "/"], ["/en/", "/"], ["/fr/manques?type=data", "/requests?type=data"], ["/fr/Gens", "/people"], ["/fr/changements", "/changes"],
+		["/en/missing", "/requests"], ["/fr/ressources?type=api", "/projects?type=api"], ["/fr/nouveautes/brouillons", "/news/drafts"],
+		["/fr/lecteur-d-arbres", "/tree-reader"], ["/fr/lecteur-d-arbres/modifier", "/tree-reader/edit"], ["/en/tree-reader/history", "/tree-reader/history"],
+		["/fr/tags/maps", "/tags/maps"], ["/fr/lecteur-d-arbres.md", "/tree-reader.md?lang=fr"], ["/fr/recherche.md?q=a", "/search.md?q=a&lang=fr"],
+	] as const) {
+		const response = await request.get(from, { headers: browser, maxRedirects: 0 });
 		expect(response.status()).toBe(301);
 		expect(response.headers().location).toBe(to);
 	}
+	// Whoever declares no language keeps the one of the address, such as a search engine.
+	expect((await request.get("/fr/lecteur-d-arbres", { maxRedirects: 0 })).headers().location).toBe("/tree-reader?lang=fr");
+	expect((await request.get("/fr/nulle-part", { maxRedirects: 0 })).status()).toBe(404);
 });
 
 test("a shared profile has its own round portrait and a private message link", async ({ page, request }) => {
-	await page.goto("/fr/ruth");
+	await visit(page, "fr:/ruth");
 	await expect(page.locator("h1 img")).toHaveCSS("border-radius", "50%");
 	const image = await page.locator('meta[property="og:image"]').getAttribute("content");
 	expect(image).toContain("/photos/ruth?share=");
@@ -361,11 +394,11 @@ test("a shared profile has its own round portrait and a private message link", a
 	const bytes = await result.body();
 	expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
 	await page.getByRole("link", { name: "Écrire un message privé" }).click();
-	await expect(page).toHaveURL(/connexion.*messages%3Fwith%3Druth/);
+	await expect(page).toHaveURL(/sign-in.*messages%3Fwith%3Druth/);
 });
 
 test("a private thread can be revised without appearing on the profile", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/ruth");
+	await signIn(page, "fr", "Émile", "/ruth");
 	await expect(page.locator("#reply")).toHaveCount(0);
 	await page.getByRole("link", { name: "Écrire un message privé" }).click();
 	await page.getByLabel("Votre message privé").fill("Une première idée");
@@ -375,12 +408,12 @@ test("a private thread can be revised without appearing on the profile", async (
 	await page.locator(".messages button").getByText("Enregistrer").click();
 	await expect(page.locator(".messages p")).toHaveText("Une meilleure idée");
 	await expect(page.locator(".messages strong")).toHaveText("meilleure");
-	await page.goto("/fr/ruth");
+	await visit(page, "fr:/ruth");
 	await expect(page.locator("body")).not.toContainText("Une meilleure idée");
 });
 
 test("a manual language choice takes priority over detection", async ({ page }) => {
-	await signIn(page, "en", "Ruth", "/en/add");
+	await signIn(page, "en", "Ruth", "/add");
 	await page.getByLabel("Name").fill("Cobalt");
 	await page.getByLabel("Description").fill("A map of our neighbourhood.");
 	await page.locator("details.more summary").last().click();
@@ -392,9 +425,9 @@ test("a manual language choice takes priority over detection", async ({ page }) 
 test("the search stays visible on desktop and mobile, larger on the front page", async ({ page }) => {
 	for (const width of [1280, 390, 320]) {
 		await page.setViewportSize({ width, height: 750 });
-		for (const path of ["/fr", "/en/people"]) {
-			await page.goto(path);
-			const home = path === "/fr";
+		for (const path of ["fr:/", "en:/people"]) {
+			await visit(page, path);
+			const home = path === "fr:/";
 			const search = page.getByRole(home ? "main" : "banner").getByRole("search");
 			await expect(page.getByRole("searchbox")).toHaveCount(1);
 			await expect(search.getByRole("searchbox")).toBeInViewport();
@@ -406,9 +439,9 @@ test("the search stays visible on desktop and mobile, larger on the front page",
 });
 
 test("the original follows the text and precedes the comment controls", async ({ page }) => {
-	await signIn(page, "fr", "Émile", "/fr/registres-anciens-transcrits");
-	for (const path of ["/fr/registres-anciens-transcrits", "/en/transcribed-old-registers"]) {
-		await page.goto(path);
+	await signIn(page, "fr", "Émile", "/transcribed-old-registers");
+	for (const path of ["fr:/transcribed-old-registers", "en:/transcribed-old-registers"]) {
+		await visit(page, path);
 		const original = page.locator(".threads > li > .original > summary");
 		const actions = page.locator(".threads > li > .original + .message-foot");
 		await expect(original).toHaveCSS("font-size", "13px");
@@ -427,7 +460,7 @@ test("the original follows the text and precedes the comment controls", async ({
 });
 
 test("a list shows who uses each page", async ({ page }) => {
-	await page.goto("/fr/projets");
+	await visit(page, "fr:/projects");
 	const entry = page.locator(".entries > li").filter({ hasText: "Lecteur d’arbres" });
 	await expect(entry).toContainText("utilisé par 2 projets");
 	await expect(entry.locator(".visits")).toHaveCount(0);
@@ -435,7 +468,7 @@ test("a list shows who uses each page", async ({ page }) => {
 
 test("unread counts leave space for the logo beside the search", async ({ page }) => {
 	await page.setViewportSize({ width: 961, height: 750 });
-	await signIn(page, "fr", "Ruth", "/fr/petit-relief");
+	await signIn(page, "fr", "Ruth", "/petit-relief");
 	await page.evaluate(async () => {
 		await document.fonts.ready;
 		for (const link of document.querySelectorAll(".account > a:not(.account-link)")) link.append(" (99)");
@@ -447,17 +480,17 @@ test("unread counts leave space for the logo beside the search", async ({ page }
 
 test("home and privacy use the same introductions on the page and in previews", async ({ page }) => {
 	for (const [path, title] of [
-		["/fr", "Construisons en commun"], ["/en", "Let’s build it in common"],
-		["/fr/confidentialite", "Confidentialité"], ["/en/privacy", "Privacy"],
+		["fr:/", "Construisons en commun"], ["en:/", "Let’s build it in common"],
+		["fr:/privacy", "Confidentialité"], ["en:/privacy", "Privacy"],
 	] as const) {
-		await page.goto(path);
+		await visit(page, path);
 		await expect(page.locator("h1")).toHaveText(title);
 		// The first line of the front page is a saying: previews keep what the site is for.
 		const front = page.locator(".welcome .lead p:not(:first-child)");
 		const lead = await front.count() ? (await front.allInnerTexts()).join(" ") : await page.locator("main .lead").first().innerText();
 		await expect(page.locator('meta[name="description"]')).toHaveAttribute("content", lead);
 		await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", lead);
-		if (path === "/fr" || path === "/en") {
+		if (path === "fr:/" || path === "en:/") {
 			await expect(page.locator('meta[property="og:title"]')).toHaveAttribute("content", title);
 			await expect(page.locator('link[rel="icon"][type="image/png"][sizes="192x192"]')).toHaveAttribute("href", "/icon-192.png");
 			const site = await page.locator('script[type="application/ld+json"]').evaluate((script) => JSON.parse(script.textContent!));
@@ -472,8 +505,8 @@ test("home and privacy use the same introductions on the page and in previews", 
 			await expect(page.locator(".welcome").getByRole("searchbox")).toBeVisible();
 			await expect(page.locator(".welcome")).not.toContainText(/sans compte|without an account/i);
 		}
-		if (path.startsWith("/fr")) {
-			const copy = await page.locator(path === "/fr" ? ".welcome" : "main").innerText();
+		if (path.startsWith("fr:/")) {
+			const copy = await page.locator(path === "fr:/" ? ".welcome" : "main").innerText();
 			expect(copy).not.toMatch(/(?<!\p{L})(tu|te|toi|ta|ton|tes)(?!\p{L})/iu);
 		}
 	}
@@ -481,19 +514,19 @@ test("home and privacy use the same introductions on the page and in previews", 
 
 test("a page is shared from plain links, and its address copies in one click", async ({ page, context, baseURL }) => {
 	await context.grantPermissions(["clipboard-read", "clipboard-write"]);
-	await page.goto("/fr/registres-anciens-transcrits");
+	await visit(page, "fr:/transcribed-old-registers");
 	const share = page.locator(".actions-row.full .sharing");
 	await share.getByTitle("Partager").click();
 	await share.getByRole("button", { name: "Copier l’adresse" }).click();
 	await expect(share.getByRole("status")).toHaveText("Adresse copiée");
-	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/fr/registres-anciens-transcrits`);
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/transcribed-old-registers?lang=fr`);
 	await expect(share.getByRole("link", { name: "Bluesky" })).toHaveAttribute("target", "_blank");
 	const mail = share.locator('a[href^="mailto:"]');
 	await expect(mail).not.toHaveAttribute("target", "_blank");
 	await expect(mail).toHaveAttribute("href", /%3A%2F%2F/);
 	const href = await share.getByRole("link", { name: "Bluesky" }).getAttribute("href");
 	expect(new URL(href!).searchParams.get("text")).toBe(
-		`« Registres anciens transcrits » : une demande sur We Build Open, pour qu’on y réponde ensemble. ${baseURL}/fr/registres-anciens-transcrits`,
+		`« Registres anciens transcrits » : une demande sur We Build Open, pour qu’on y réponde ensemble. ${baseURL}/transcribed-old-registers?lang=fr`,
 	);
 	// The other text of the page still copies by itself.
 	await page.getByText("Instructions pour mon IA").click();
@@ -503,12 +536,12 @@ test("a page is shared from plain links, and its address copies in one click", a
 });
 
 test("the people who look after a page get a badge for their repository", async ({ page, request }) => {
-	await signIn(page, "fr", "Émile", "/fr/racines");
+	await signIn(page, "fr", "Émile", "/racines");
 	await page.locator(".actions-row.full .sharing").getByTitle("Partager").click();
 	const badgeAction = page.getByText("Ajouter un badge au README");
 	await expect(page.locator(".readme .to-copy")).toBeHidden();
 	await badgeAction.click();
-	await expect(page.locator(".readme .to-copy")).toHaveText(/^\[!\[Racines\]\(http.*\/images\/badge\/fr\/racines\)\]\(http.*\/fr\/racines\)$/);
+	await expect(page.locator(".readme .to-copy")).toHaveText(/^\[!\[Racines\]\(http.*\/images\/badge\/fr\/racines\)\]\(http.*\/racines\?lang=fr\)$/);
 	const badge = await request.get("/images/badge/fr/racines");
 	expect(badge.headers()["content-type"]).toContain("image/svg+xml");
 	expect(await badge.text()).toContain("2 demandes ouvertes");
@@ -518,20 +551,20 @@ test("the people who look after a page get a badge for their repository", async 
 });
 
 test("the site can be followed by feed", async ({ page, request }) => {
-	await page.goto("/fr");
+	await visit(page, "fr:/");
 	const address = await page.locator('link[type="application/atom+xml"]').getAttribute("href");
 	const feed = await request.get(address!);
 	expect(feed.headers()["content-type"]).toContain("application/atom+xml");
 	const text = await feed.text();
 	expect(text).toContain("<title>Anciens noms de lieux datés (demande)</title>");
-	expect(text).not.toContain("/fr/ruth");
+	expect(text).not.toContain("/ruth");
 	expect(await page.evaluate((xml) => new DOMParser().parseFromString(xml, "text/xml").querySelector("parsererror"), text)).toBeNull();
 	expect(await (await request.get("/feed.atom?lang=en")).text()).toContain("Join between relief tiles (request)");
 	expect((await request.get("/nowhere.atom")).status()).toBe(404);
 });
 
 test("the thumb shows a total, then one count for each reaction, in both languages", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/racines");
+	await signIn(page, "fr", "Ruth", "/racines");
 	const picker = page.locator(".actions-row.full .reactions");
 	await expect(picker.locator(".choices")).toBeHidden();
 	await picker.hover();
@@ -552,9 +585,9 @@ test("the thumb shows a total, then one count for each reaction, in both languag
 		await expect(picker.locator("[data-choice=love]")).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
 		await expect(picker.locator("[data-choice=love]")).toHaveCSS("border-top-width", "0px");
 	}
-	await page.goto("/fr/connexion");
+	await visit(page, "fr:/sign-in");
 	await page.getByRole("button", { name: "Se déconnecter" }).click();
-	await signIn(page, "en", "Émile", "/en/projects");
+	await signIn(page, "en", "Émile", "/projects");
 	const entry = page.locator(".entries > li").filter({ hasText: "Racines" }).first();
 	const summary = entry.locator(".reactions > summary");
 	await summary.focus();
@@ -573,7 +606,7 @@ test("the thumb shows a total, then one count for each reaction, in both languag
 test.describe("touch actions in a list", () => {
 	test.use({ hasTouch: true, viewport: { width: 320, height: 720 }, reducedMotion: "reduce" });
 	test("tap opens the choices or the share links for just this item", async ({ page }) => {
-		await signIn(page, "fr", "Ruth", "/fr/projets");
+		await signIn(page, "fr", "Ruth", "/projects");
 		const entry = page.locator(".entries > li").filter({ hasText: "Racines" }).first();
 		await entry.locator(".reactions summary").tap();
 		const love = entry.getByRole("button", { name: "J’adore" });
@@ -582,7 +615,7 @@ test.describe("touch actions in a list", () => {
 		await expect(love).toHaveAttribute("aria-pressed", "true");
 		await entry.getByTitle("Partager").tap();
 		await expect(love).toBeHidden();
-		await expect(entry.locator(".to-copy")).toHaveText(/\/fr\/racines$/);
+		await expect(entry.locator(".to-copy")).toHaveText(/\/racines\?lang=fr$/);
 		await expect(page.locator(".sharing[open]")).toHaveCount(1);
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
 		await entry.getByTitle("Partager").tap();
@@ -591,7 +624,7 @@ test.describe("touch actions in a list", () => {
 });
 
 test("a smaller upright comment vote follows sign-in and translations independently of the request", async ({ page }) => {
-	await page.goto("/en/transcribed-old-registers");
+	await visit(page, "en:/transcribed-old-registers");
 	const comment = page.locator("#message-m1 .feedback [data-choice]");
 	const other = page.locator("#message-m2 .feedback [data-choice]");
 	const request = page.locator(".actions-row.full .feedback [data-choice]");
@@ -617,7 +650,7 @@ test("a smaller upright comment vote follows sign-in and translations independen
 	await expect(request).toHaveText("");
 	await request.click();
 	await expect(request).toHaveText("1");
-	await page.goto("/fr/registres-anciens-transcrits");
+	await visit(page, "fr:/transcribed-old-registers");
 	await expect(comment).toHaveAccessibleName(/Soutenir ce commentaire/);
 	await expect(comment).toHaveAttribute("aria-pressed", "true");
 	await comment.click();
@@ -630,7 +663,7 @@ test("a smaller upright comment vote follows sign-in and translations independen
 });
 
 test("an open request has just the Up vote, after share, and a project search", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/registres-anciens-transcrits");
+	await signIn(page, "fr", "Ruth", "/transcribed-old-registers");
 	const row = page.locator(".actions-row.full");
 	const up = row.getByRole("button", { name: /Soutenir cette demande/ });
 	await expect(row.locator("[data-choice]")).toHaveCount(1);
@@ -649,7 +682,7 @@ test("an open request has just the Up vote, after share, and a project search", 
 	await expect(up.locator(".request-up")).toHaveCSS("mask-image", /up\.svg/);
 	await expect(up).toHaveCSS("color", "rgb(185, 70, 70)");
 	await expect(up).toHaveText("");
-	await page.goto("/fr/raccord-entre-tuiles-de-relief");
+	await visit(page, "fr:/join-between-relief-tiles");
 	await page.getByText("J’en ai besoin aussi").click();
 	const project = page.getByRole("combobox", { name: /Quel projet/ });
 	await expect(project).toHaveValue("Vieux papiers");
@@ -659,10 +692,10 @@ test("an open request has just the Up vote, after share, and a project search", 
 });
 
 test("the name gets the cursor, and roadmap sections are larger than their entries", async ({ page }) => {
-	await page.goto("/fr/ajouter?kind=project");
+	await visit(page, "fr:/add?kind=project");
 	await expect(page.locator("#title")).toBeFocused();
 	await expect(page.getByText("Instructions pour mon IA")).toBeVisible();
-	await page.goto("/fr/feuille-de-route");
+	await visit(page, "fr:/roadmap");
 	for (const width of [360, 1200]) {
 		await page.setViewportSize({ width, height: 740 });
 		const size = (tag: string) => page.locator(".roadmap " + tag).first().evaluate(el => parseFloat(getComputedStyle(el).fontSize));
@@ -671,7 +704,7 @@ test("the name gets the cursor, and roadmap sections are larger than their entri
 });
 
 test("a new request offers the two gestures and omits an empty count", async ({ page }) => {
-	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=missing");
+	await signIn(page, "fr", "Ruth", "/add?kind=missing");
 	await page.getByLabel("Que recherchez-vous").fill("Des cartes de sentiers");
 	await page.getByLabel("Pour quel usage").fill("Préparer des randonnées");
 	await page.getByLabel("Pour quel projet").fill("");
@@ -695,10 +728,10 @@ test("a new request offers the two gestures and omits an empty count", async ({ 
 
 test("projects keep the description above the overview", async ({ page }) => {
 	for (const [path, summary, overview] of [
-		["/fr/racines", "Un arbre généalogique qu’une famille remplit à plusieurs.", "Racines est un arbre généalogique"],
-		["/en/tree-reader", "Opens genealogy files.", "The Tree reader is a piece of code"],
+		["fr:/racines", "Un arbre généalogique qu’une famille remplit à plusieurs.", "Racines est un arbre généalogique"],
+		["en:/tree-reader", "Opens genealogy files.", "The Tree reader is a piece of code"],
 	] as const) {
-		await page.goto(path);
+		await visit(page, path);
 		await expect(page.locator(".item-text .lead:visible")).toHaveText(summary);
 		await expect(page.locator(".item-text .lead + p:visible")).toContainText(overview);
 		await expect(page.locator("#discussion")).toHaveCount(1);
@@ -730,7 +763,7 @@ test("projects keep the description above the overview", async ({ page }) => {
 });
 
 test("the switch of a page leaves the messages alone, and the lists keep their place", async ({ page }) => {
-	await page.goto("/en/transcribed-old-registers");
+	await visit(page, "en:/transcribed-old-registers");
 	const tasks = page.locator(".request-details .pair ul:visible").last();
 	// How far the list starts from its title, wherever the page is scrolled.
 	const gap = () => tasks.evaluate((list) => list.getBoundingClientRect().top - list.closest("section")!.querySelector("h2")!.getBoundingClientRect().bottom);
@@ -745,12 +778,12 @@ test("the switch of a page leaves the messages alone, and the lists keep their p
 });
 
 test("a tag is written in the language of the reader and its own page, separate from communities", async ({ page }) => {
-	for (const path of ["/fr", "/fr/ajouter"]) {
-		await page.goto(path);
+	for (const path of ["fr:/", "fr:/add"]) {
+		await visit(page, path);
 		await expect(page.locator("#spaces, [name=picked]")).toHaveCount(0);
 		await expect(page.locator(".communities, .communities-list, .names").filter({ hasText: "Randonnée" })).toHaveCount(0);
 	}
-	await page.goto("/fr/petit-relief");
+	await visit(page, "fr:/petit-relief");
 	const row = (name: string) => page.locator(".facts tr").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
 	await expect(row("Communauté")).toHaveCount(0);
 	const labels = row("Étiquettes").getByRole("link");
@@ -759,13 +792,16 @@ test("a tag is written in the language of the reader and its own page, separate 
 	expect(new Set(colours).size).toBe(2);
 	for (const label of await labels.all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(24);
 	await labels.first().click();
-	await expect(page).toHaveURL("/fr/tags/maps");
+	await expect(page).toHaveURL("/tags/maps");
 	await expect(page.locator("h1 .label")).toHaveText("cartes");
 	// An address from before the short list still leads to its topic.
-	await page.goto("/fr/tags/hiking-Q12014035");
-	await expect(page).toHaveURL("/fr/tags/maps");
+	await visit(page, "fr:/tags/hiking-Q12014035");
+	await expect(page).toHaveURL("/tags/maps");
+	// A topic can have the name of a tab.
+	expect((await visit(page, "fr:/tags/history"))?.status()).toBe(200);
+	await page.goBack();
 	await expect(page.getByRole("link", { name: "Rejoindre la communauté" })).toHaveCount(0);
-	await page.goto("/fr/recherche?q=randonn%C3%A9e");
+	await visit(page, "fr:/search?q=randonn%C3%A9e");
 	await expect(page.getByRole("heading", { name: "Étiquette", exact: true })).toBeVisible();
-	await expect(page.locator("main .label")).toHaveAttribute("href", "/fr/tags/maps");
+	await expect(page.locator("main .label")).toHaveAttribute("href", "/tags/maps");
 });

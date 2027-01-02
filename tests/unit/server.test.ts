@@ -1,3 +1,4 @@
+import { LANG_COOKIE, requestLang } from "~/lib/http/lang";
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { describe, expect, it, vi } from "vitest";
@@ -146,14 +147,36 @@ describe("session cookie", () => {
 	});
 });
 
+describe("the language of an answer", () => {
+	const of = (path: string, headers: Record<string, string> = {}) => requestLang(new Request("https://site.example" + path, { headers }));
+	const french = { "Accept-Language": "fr-CA,fr;q=0.9,en;q=0.8" };
+
+	it("is the one the person chose, else the one of their browser, else English", () => {
+		expect(of("/atlas", french)).toBe("fr");
+		expect(of("/atlas", { "Accept-Language": "de-DE,de;q=0.9" })).toBe("en");
+		expect(of("/atlas", { "Accept-Language": "es,fr;q=0.5,en;q=0.4" })).toBe("fr");
+		expect(of("/atlas", { ...french, Cookie: `${LANG_COOKIE}=en` })).toBe("en");
+		expect(of("/atlas")).toBe("en");
+	});
+
+	it("follows the address for whoever declares none, and for what programs read", () => {
+		expect(of("/atlas?lang=fr")).toBe("fr");
+		expect(of("/atlas?lang=fr", { "Accept-Language": "*" })).toBe("fr");
+		expect(of("/atlas?lang=fr", { "Accept-Language": "en-US" })).toBe("en");
+		expect(of("/atlas?lang=fr", { "Accept-Language": "en-US", "User-Agent": "Mozilla/5.0 (compatible; bingbot/2.0)" })).toBe("fr");
+		expect(of("/atlas.md?lang=fr", { "Accept-Language": "en-US" })).toBe("fr");
+		expect(of("/feed.atom?lang=en", french)).toBe("en");
+	});
+});
+
 describe("requests", () => {
 	it("only come back to addresses of this site", () => {
-		expect(safeInternalPath("/fr/racines?x=1#reply", "/fr")).toBe("/fr/racines?x=1#reply");
+		expect(safeInternalPath("/racines?x=1#reply", "/")).toBe("/racines?x=1#reply");
 		for (const bad of [
-			"https://evil.example", "//evil.example", "/\\evil.example", "/fr\\..\\x", "/actions/sign-out",
-			"/fr//../../x\n", "javascript:alert(1)", "/france", "/fr/..//elsewhere.example", "/fr/../actions", null, 3,
+			"https://evil.example", "//evil.example", "/\\evil.example", "/racines\\..\\x", "/actions/sign-out", "/auth/callback", "/.//elsewhere.example",
+			"/racines//../../x\n", "javascript:alert(1)", "france", "/racines/..//elsewhere.example", "/racines/../actions", null, 3,
 		]) {
-			expect(safeInternalPath(bad, "/fr"), String(bad)).toBe("/fr");
+			expect(safeInternalPath(bad, "/"), String(bad)).toBe("/");
 		}
 	});
 

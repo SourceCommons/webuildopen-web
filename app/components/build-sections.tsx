@@ -109,7 +109,7 @@ export function BuildSections({ build, sections, toGather, canArrange, ...props 
 	toGather: ItemRef[];
 	canArrange: boolean;
 }) {
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const done = sections.filter(({ ref }) => ref.stage !== "request").length;
 	const error = props.failed?.intent === "add_section" ? props.failed.errors.form : undefined;
 	return (
@@ -135,7 +135,7 @@ export function BuildSections({ build, sections, toGather, canArrange, ...props 
 								<button>{t("build.add_button")}</button>
 							</form>
 						)}
-						<a className="gesture" href={pagePath(lang, "add", { kind: "missing", forBuild: build })}><StageIcon name="add" size={17} /> {t("add.link.missing")}</a>
+						<a className="gesture" href={pagePath("add", { kind: "missing", forBuild: build })}><StageIcon name="add" size={17} /> {t("add.link.missing")}</a>
 					</div>
 					<ErrorText error={error} />
 				</div>

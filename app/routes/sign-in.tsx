@@ -8,7 +8,7 @@ import { DomainError } from "~/lib/domain/errors";
 import { attempt, checkRate, type FormError, readForm } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, CONTACT, homePath, pagePath, safeInternalPath, translatedPath } from "~/lib/i18n/paths";
+import { CONTACT, HOME, pagePath, safeInternalPath } from "~/lib/i18n/paths";
 import { parseKind } from "~/lib/views/addition";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
@@ -17,21 +17,21 @@ import type { Route } from "./+types/sign-in";
 export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { user, auth, session } = getServices(context);
-	const next = safeInternalPath(new URL(request.url).searchParams.get("next"), homePath(lang));
+	const next = safeInternalPath(new URL(request.url).searchParams.get("next"), HOME);
 	const destination = new URL(next, request.url);
-	const adding = destination.pathname === pagePath(lang, "add");
-	const privatePage = [pagePath(lang, "signIn"), pagePath(lang, "news")].includes(destination.pathname);
+	const adding = destination.pathname === pagePath("add");
+	const privatePage = [pagePath("signIn"), pagePath("news")].includes(destination.pathname);
 	const [methods, accounts] = await Promise.all([
 		auth.methods(), user && auth.linkedAccounts ? auth.linkedAccounts(user.id).catch(() => null) : null,
 	]);
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, user ? "auth.account" : "sign_in.title"), description: t(lang, "sign_in.intro"),
-			alternates: bothLangs((other) => pagePath(other, "signIn", { next: translatedPath(next, other) })),
+			path: pagePath("signIn", { next }),
 			noindex: true, crumbs: [],
 		}),
 		next,
-		returnTo: privatePage ? homePath(lang) : next.replace(/\/(modifier|edit|gerer|manage)\/?(?=[?#]|$)/, ""),
+		returnTo: privatePage ? HOME : next.replace(/\/(edit|manage)\/?(?=[?#]|$)/, ""),
 		email: user ? auth.accountEmail?.() : null,
 		kind: adding ? parseKind(destination.searchParams.get("kind")) ?? "project" : null,
 		hasDraft: Boolean(session.draft(destination.searchParams.get("draft"))) || session.hasContribution(destination.searchParams.get("draft")),
@@ -46,10 +46,9 @@ type Result = {
 };
 
 export async function action({ request, context }: Route.ActionArgs) {
-	const lang = requestLang(request);
 	const services = getServices(context);
 	const form = await readForm(request, services);
-	const next = safeInternalPath(form.get("next"), homePath(lang));
+	const next = safeInternalPath(form.get("next"), HOME);
 	const refuse = (error: FormError) =>
 		data<Result>({ error, accounts: null, next }, { status: 400 });
 
@@ -80,9 +79,9 @@ export async function action({ request, context }: Route.ActionArgs) {
 		await attempt(() => services.auth.signOut());
 		services.session.clear();
 		services.session.setFlash("account_deleted");
-		throw redirect(homePath(lang), 303);
+		throw redirect(HOME, 303);
 	}
-	if (services.user) throw redirect(pagePath(lang, "signIn", { next }), 303);
+	if (services.user) throw redirect(pagePath("signIn", { next }), 303);
 
 	// Second step of the demo. In real mode this shortcut does not exist.
 	const account = form.get("account");
@@ -111,7 +110,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 	if (step.kind === "redirect") throw redirect(step.url, 303);
 	if (step.kind === "email_sent") {
 		services.session.setFlash("email_sent");
-		throw redirect(pagePath(lang, "signIn", { next }), 303);
+		throw redirect(pagePath("signIn", { next }), 303);
 	}
 	if (step.kind !== "choose") throw new DomainError("error.choice");
 	return data<Result>({
@@ -183,7 +182,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 				)}
 				<form method="post" action="/actions/sign-out" className="sign-in">
 					<CsrfField />
-					<input type="hidden" name="next" value={ownProfile || hasDraft ? homePath(lang) : next} />
+					<input type="hidden" name="next" value={ownProfile || hasDraft ? HOME : next} />
 					<button name="intent" value="switch">{t("auth.switch")}</button>
 					<button name="intent" value="logout">{t("auth.sign_out")}</button>
 				</form>
@@ -192,7 +191,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 					<section id="delete-account">
 						<h2>{t("auth.delete")}</h2>
 						<p>{t("auth.delete_text")}</p>
-						<form method="post" action={pagePath(lang, "signIn")} className="stack">
+						<form method="post" action={pagePath("signIn")} className="stack">
 							{hidden}
 							<label className="choice">
 								<input type="checkbox" name="sure" value="yes" required />
@@ -231,7 +230,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 			{message}
 			{actionData?.error && actionData.error.key !== "error.email" && <ErrorText error={actionData.error} />}
 			{methods.length === 0 ? (
-				<p>{t("sign_in.none")} <a href={pagePath(lang, "signIn", { next })}>{t("sign_in.retry")}</a></p>
+				<p>{t("sign_in.none")} <a href={pagePath("signIn", { next })}>{t("sign_in.retry")}</a></p>
 			) : (
 				<p>{t(hasDraft ? "sign_in.draft" : "sign_in.intro")}</p>
 			)}
@@ -264,8 +263,8 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 				<p className="hint">
 					<Rich
 						k="sign_in.legal"
-						terms={<a href={pagePath(lang, "terms")}>{t("nav.terms").toLocaleLowerCase(lang)}</a>}
-						privacy={<a href={pagePath(lang, "privacy")}>{t("nav.privacy")}</a>}
+						terms={<a href={pagePath("terms")}>{t("nav.terms").toLocaleLowerCase(lang)}</a>}
+						privacy={<a href={pagePath("privacy")}>{t("nav.privacy")}</a>}
 					/>
 				</p>
 			)}

@@ -12,7 +12,7 @@ import {
 } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { bothLangs, itemPath, pagePath, translatedPath } from "~/lib/i18n/paths";
+import { itemPath, pagePath } from "~/lib/i18n/paths";
 import { prefill } from "~/lib/importer/prefill.server";
 import type { ImportedPage } from "~/lib/importer/types";
 import { resizeImage, selectedImage } from "~/lib/photos/resize";
@@ -67,7 +67,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	// A plain return to the form also finds a draft left at sign-in.
 	const previous = session.pageDraftId(asked ?? "project");
 	if (previous && request.method === "GET" && [...url.searchParams.keys()].every(key => key === "kind")) {
-		throw redirect(pagePath(lang, "add", { kind: asked ?? "project", draft: previous }));
+		throw redirect(pagePath("add", { kind: asked ?? "project", draft: previous }));
 	}
 	const saved = session.draft(url.searchParams.get("draft"));
 	const draft = saved && saved.kind === asked ? saved : null;
@@ -90,7 +90,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, `add.link.${kind}`), description: t(lang, `add.intro.${kind}`),
-			alternates: bothLangs((other) => translatedPath(url.pathname + url.search, other)), noindex: true,
+			path: url.pathname + url.search, noindex: true,
 		}),
 		kind,
 		hasDraft: Boolean(draft),
@@ -168,7 +168,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 	if (intent === "discard") {
 		if (draft) session.clearDraft();
 		session.finishWriting(kind);
-		return redirect(pagePath(lang, "add", { kind }), 303);
+		return redirect(pagePath("add", { kind }), 303);
 	}
 	if (intent === "prefill" && kind === "project") {
 		const own = user ? await services.ownRepositories.list(false) : [];
@@ -226,8 +226,8 @@ export async function action({ request, context }: Route.ActionArgs) {
 			...(imageKey && kind === "project" ? { imageKey } : {}),
 		});
 		if (!savedId) return answer("form", { form: { key: "error.draft" } });
-		const next = pagePath(lang, "add", { kind, draft: savedId });
-		return redirect(pagePath(lang, "signIn", { next }), 303);
+		const next = pagePath("add", { kind, draft: savedId });
+		return redirect(pagePath("signIn", { next }), 303);
 	}
 
 	const alikes = await findLookAlikes(repository, lang, { kind, title, url: value.url });
@@ -289,10 +289,10 @@ export async function action({ request, context }: Route.ActionArgs) {
 		const { kind: reason } = purpose;
 		session.setFlash(reason === "need" ? "needed" : reason === "solution" ? "solution_added" : "section_added");
 		const place = reason === "need" ? "" : reason === "solution" ? "#solutions" : `#section-${result.value.id}`;
-		return redirect(itemPath(lang, target.slugs[lang]) + place, 303);
+		return redirect(itemPath(target.slugs.en) + place, 303);
 	}
 	session.setFlash(kind === "build" ? "build_opened" : "published");
-	return redirect(itemPath(lang, result.value.slugs[lang]), 303);
+	return redirect(itemPath(result.value.slugs.en), 303);
 }
 
 export default function Add({ loaderData, actionData }: Route.ComponentProps) {

@@ -16,10 +16,10 @@ const item = (values: Partial<ItemCard>, fields = {}): ItemCard => ({
 describe("what search engines read of a page", () => {
 	it("a request is a post, with who wrote it and what people answered", () => {
 		expect(itemJsonLd("fr", item({ isMissing: true, type: "data" }, { todo: "Relire" }), {
-			origin, author: { name: "Ruth", href: "/fr/ruth" }, messages: [{ name: "Émile", href: null, at: "2026-12-02T10:00:00Z", text: "J’ai [[Atlas]]." }],
+			origin, author: { name: "Ruth", href: "/ruth" }, messages: [{ name: "Émile", href: null, at: "2026-12-02T10:00:00Z", text: "J’ai [[Atlas]]." }],
 		})).toMatchObject({
-			"@type": "DiscussionForumPosting", headline: "Atlas", text: "Lit les Cartes.\n\nRelire", url: `${origin}/fr/atlas`,
-			author: { "@type": "Person", name: "Ruth", url: `${origin}/fr/ruth` }, datePublished: "2026-12-01T10:00:00Z",
+			"@type": "DiscussionForumPosting", headline: "Atlas", text: "Lit les Cartes.\n\nRelire", url: `${origin}/pocket-atlas?lang=fr`,
+			author: { "@type": "Person", name: "Ruth", url: `${origin}/ruth` }, datePublished: "2026-12-01T10:00:00Z",
 			interactionStatistic: { userInteractionCount: 1 }, comment: [{ "@type": "Comment", text: "J’ai Atlas.", author: { name: "Émile" } }],
 		});
 		// The page names nobody: neither does what search engines read.
@@ -27,7 +27,7 @@ describe("what search engines read of a page", () => {
 	});
 
 	it("a project is code only when its address is a repository", () => {
-		const of = (url: string) => itemJsonLd("fr", item({ url }), { origin, maintainers: [{ name: "Ruth", href: "/fr/ruth" }] });
+		const of = (url: string) => itemJsonLd("fr", item({ url }), { origin, maintainers: [{ name: "Ruth", href: "/ruth" }] });
 		expect(of("https://github.com/ruth/atlas")).toMatchObject({
 			"@type": "SoftwareSourceCode", codeRepository: "https://github.com/ruth/atlas", maintainer: [{ name: "Ruth" }],
 		});
@@ -54,14 +54,14 @@ describe("what search engines read of a page", () => {
 it("an assistant that prefers Markdown gets the text of the same page", () => {
 	const of = (path: string, accept = "text/markdown, text/html, */*") => textVersion(new Request(origin + path, { headers: { Accept: accept } }));
 	for (const [path, text] of [
-		["/", "/llms.txt"], ["/en", "/llms.txt"], ["/fr/", "/llms.txt?lang=fr"], ["/fr/atlas", "/fr/atlas.md"],
-		["/fr/recherche?q=carte", "/fr/recherche.md?q=carte"], ["/cartes?lang=fr", "/cartes.md?lang=fr"],
+		["/", "/llms.txt"], ["/?lang=fr", "/llms.txt?lang=fr"], ["/atlas", "/atlas.md"],
+		["/search?q=carte", "/search.md?q=carte"], ["/cartes?lang=fr", "/cartes.md?lang=fr"],
 	] as const) expect(of(path), path).toBe(origin + text);
-	for (const path of ["/fr/projets", "/fr/connexion", "/en/missing", "/fr/atlas/modifier", "/fr/atlas.md", "/sitemap.xml", "/admin"]) {
+	for (const path of ["/projects", "/sign-in", "/missing", "/atlas/edit", "/atlas.md", "/sitemap.xml", "/admin", "/fr/atlas"]) {
 		expect(of(path), path).toBeNull();
 	}
-	expect(of("/fr/atlas", "text/html,application/xhtml+xml,*/*;q=0.8")).toBeNull();
-	expect(of("/fr/atlas", "text/html, text/markdown;q=0.5")).toBeNull();
+	expect(of("/atlas", "text/html,application/xhtml+xml,*/*;q=0.8")).toBeNull();
+	expect(of("/atlas", "text/html, text/markdown;q=0.5")).toBeNull();
 });
 
 describe("telling search engines that a page changed", () => {
@@ -75,20 +75,20 @@ describe("telling search engines that a page changed", () => {
 	};
 
 	it("gives the page in both languages, and proves where it comes from", async () => {
-		expect(await said("project", "/fr/ajouter", "/fr/atlas#reviews")).toBe(1);
+		expect(await said("project", "/add", "/atlas#reviews")).toBe(1);
 		const [address, options] = send.mock.calls[0] ?? [];
 		expect(address).toBe("https://api.indexnow.org/indexnow");
-		expect(JSON.parse(String(options?.body))).toEqual({ host: "site.example", key: INDEX_NOW_KEY, urlList: [`${origin}/fr/atlas`, `${origin}/en/pocket-atlas`] });
+		expect(JSON.parse(String(options?.body))).toEqual({ host: "site.example", key: INDEX_NOW_KEY, urlList: [`${origin}/pocket-atlas?lang=fr`, `${origin}/pocket-atlas`] });
 		expect(readFileSync(`public/${INDEX_NOW_KEY}.txt`, "utf8")).toBe(INDEX_NOW_KEY);
 	});
 
 	it("says nothing of a profile, a private page, a refused form or a reaction", async () => {
-		expect(await said("person", "/fr/atlas/modifier", "/fr/atlas")).toBe(0);
-		expect(await said("project", "/fr/nouveautes/messages", "/fr/nouveautes/messages?with=ruth")).toBe(0);
-		expect(await said("project", "/fr/ajouter", "/fr/connexion?next=%2Ffr%2Fatlas")).toBe(0);
-		expect(await said("project", "/fr/atlas", "/fr/atlas", 400)).toBe(0);
-		expect(await said("project", "/actions/react", "/fr/atlas")).toBe(0);
-		expect(await said("project", "/fr/atlas/modifier", "/fr")).toBe(0);
-		expect(await said("project", "/fr/ajouter", "/fr/inconnu")).toBe(0);
+		expect(await said("person", "/atlas/edit", "/atlas")).toBe(0);
+		expect(await said("project", "/news/messages", "/news/messages?with=ruth")).toBe(0);
+		expect(await said("project", "/add", "/sign-in?next=%2Fatlas")).toBe(0);
+		expect(await said("project", "/atlas", "/atlas", 400)).toBe(0);
+		expect(await said("project", "/actions/react", "/atlas")).toBe(0);
+		expect(await said("project", "/atlas/edit", "/")).toBe(0);
+		expect(await said("project", "/add", "/inconnu")).toBe(0);
 	});
 });

@@ -5,150 +5,131 @@ export const CONTACT = "contact@sourcecommons.com";
 /** Where the code of the site is published. The licence asks to offer it to everyone who uses the site. */
 export const SOURCE_CODE = "https://github.com/SourceCommons/webuildopen-web";
 
-/** The first part of every address, in both languages. */
+/**
+ * The first part of every address. Addresses are in English and say nothing about the language:
+ * each person reads the page in their own (see app/lib/http/lang.ts).
+ */
 export const SEGMENTS = {
-	missing: { fr: "demandes", en: "requests" },
-	builds: { fr: "chantiers", en: "group-builds" },
-	projects: { fr: "projets", en: "projects" },
-	standards: { fr: "standards", en: "standards" },
-	people: { fr: "personnes", en: "people" },
-	communities: { fr: "communautes", en: "communities" },
-	add: { fr: "ajouter", en: "add" },
-	search: { fr: "recherche", en: "search" },
-	changes: { fr: "modifications", en: "changes" },
-	news: { fr: "nouveautes", en: "news" },
-	signIn: { fr: "connexion", en: "sign-in" },
-	about: { fr: "a-propos", en: "about" },
-	roadmap: { fr: "feuille-de-route", en: "roadmap" },
-	privacy: { fr: "confidentialite", en: "privacy" },
-	terms: { fr: "conditions", en: "terms" },
-} as const satisfies Record<string, Record<Lang, string>>;
-
-export function draftsPath(lang: Lang, id?: string, edit = false): string {
-	const inbox = pagePath(lang, "news") + (lang === "fr" ? "/brouillons" : "/drafts");
-	return id ? inbox + "?id=" + encodeURIComponent(id) + (edit ? "&edit=1" : "") : inbox;
-}
-
-export function messagesPath(lang: Lang, partner?: string, offset = 0): string {
-	const inbox = `${pagePath(lang, "news")}/messages`;
-	return partner ? `${inbox}?with=${encodeURIComponent(partner)}${offset ? `&offset=${offset}` : ""}` : inbox;
-}
-
-/** Former addresses, which still lead to the page. */
-export const MOVED: Record<Lang, Record<string, PageKey>> = {
-	fr: { espaces: "communities", manques: "missing", gens: "people", changements: "changes", ressources: "projects" },
-	en: { spaces: "communities", missing: "missing", resources: "projects" },
-};
-
-/** What follows an item's address. */
-export const ITEM_SEGMENTS = {
-	history: { fr: "historique", en: "history" },
-	edit: { fr: "modifier", en: "edit" },
-	manage: { fr: "gerer", en: "manage" },
-} as const satisfies Record<string, Record<Lang, string>>;
+	missing: "requests",
+	builds: "group-builds",
+	projects: "projects",
+	standards: "standards",
+	people: "people",
+	communities: "communities",
+	add: "add",
+	search: "search",
+	changes: "changes",
+	news: "news",
+	signIn: "sign-in",
+	about: "about",
+	roadmap: "roadmap",
+	privacy: "privacy",
+	terms: "terms",
+} as const;
 
 export type PageKey = keyof typeof SEGMENTS;
+
+/** What follows an item's address. */
+export const ITEM_SEGMENTS = { history: "history", edit: "edit", manage: "manage" } as const;
+export type ItemTab = keyof typeof ITEM_SEGMENTS;
+
+/** Words of the former addresses, which all started with /fr or /en. They still lead to the page. */
+export const FORMER_PAGES: Record<string, PageKey> = {
+	demandes: "missing", manques: "missing", missing: "missing", chantiers: "builds", projets: "projects", ressources: "projects",
+	resources: "projects", personnes: "people", gens: "people", communautes: "communities", espaces: "communities", spaces: "communities",
+	ajouter: "add", recherche: "search", modifications: "changes", changements: "changes", nouveautes: "news", connexion: "signIn",
+	"a-propos": "about", "feuille-de-route": "roadmap", confidentialite: "privacy", conditions: "terms",
+	...Object.fromEntries(Object.entries(SEGMENTS).map(([page, segment]) => [segment, page as PageKey])),
+};
+export const FORMER_TABS: Record<string, ItemTab> = {
+	historique: "history", modifier: "edit", gerer: "manage", history: "history", edit: "edit", manage: "manage",
+};
 
 /** Words no item may take as its address, whatever the language. */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
 	// Only legacy tab names are reserved at the root. Management is always under an item.
-	...[...Object.values(SEGMENTS), ITEM_SEGMENTS.edit, ITEM_SEGMENTS.history].flatMap((names) =>
-		LANGS.map((lang) => names[lang]),
-	),
-	...LANGS.flatMap((lang) => Object.keys(MOVED[lang])),
+	...Object.keys(FORMER_PAGES), ...Object.keys(FORMER_TABS).filter((tab) => FORMER_TABS[tab] !== "manage"),
 	...LANGS,
 	"actions", "admin", "api", "assets", "auth", "demo", "drawings", "favicon.ico", "index", "new", "nouveau",
 	"photos", "robots.txt", "sitemap.xml",
 ]);
 
-export function homePath(lang: Lang): string {
-	return `/${lang}`;
-}
+export const HOME = "/";
 
-export function pagePath(lang: Lang, page: PageKey, query?: Record<string, string>): string {
+export function pagePath(page: PageKey, query?: Record<string, string>): string {
 	const search = query ? `?${new URLSearchParams(query)}` : "";
-	return `/${lang}/${SEGMENTS[page][lang]}${search}`;
+	return `/${SEGMENTS[page]}${search}`;
 }
 
-/** A community has its own public address at the root, in either language. */
-export function communityPath(slug: string): string {
-	return `/${encodeURIComponent(slug)}`;
+export function draftsPath(id?: string, edit = false): string {
+	const inbox = pagePath("news") + "/drafts";
+	return id ? inbox + "?id=" + encodeURIComponent(id) + (edit ? "&edit=1" : "") : inbox;
 }
 
-/** Where a search engine reads a community in each language. People share the short address. */
-export function communityAddresses(slug: string): Alternates {
-	return { en: communityPath(slug), fr: `${communityPath(slug)}?lang=fr` };
+export function messagesPath(partner?: string, offset = 0): string {
+	const inbox = `${pagePath("news")}/messages`;
+	return partner ? `${inbox}?with=${encodeURIComponent(partner)}${offset ? `&offset=${offset}` : ""}` : inbox;
 }
 
-export function itemPath(lang: Lang, slug: string, tab?: keyof typeof ITEM_SEGMENTS): string {
+/**
+ * The same address for someone who declares no language: a search engine, a social network or a script.
+ * English goes without saying. Whoever declares a language keeps their own.
+ */
+export function inLang(lang: Lang, path: string): string {
+	if (lang === "en") return path;
+	const [, before = "", hash = ""] = /^([^#]*)(#.*)?$/.exec(path) ?? [];
+	return `${before}${before.includes("?") ? "&" : "?"}lang=${lang}${hash}`;
+}
+
+export function itemPath(slug: string, tab?: ItemTab): string {
 	// Older databases could assign the new directory name to an item.
 	// A tilde is never part of a generated slug, so the two stay distinct.
-	const prefix = slug === SEGMENTS.communities[lang] ? "~" : "";
-	const base = `/${lang}/${prefix}${encodeURIComponent(slug)}`;
-	return tab ? `${base}/${ITEM_SEGMENTS[tab][lang]}` : base;
+	const base = `/${slug === SEGMENTS.communities ? "~" : ""}${encodeURIComponent(slug)}`;
+	return tab ? `${base}/${ITEM_SEGMENTS[tab]}` : base;
 }
 
-/** What was added lately, for a feed reader: to a community, or to the whole site. */
-export function feedPath(lang: Lang, community?: string): string {
-	return `${community === undefined ? "/feed" : communityPath(community)}.atom?lang=${lang}`;
+/** What was added lately, for a feed reader. */
+export function feedPath(lang: Lang): string {
+	return `/feed.atom?lang=${lang}`;
 }
 
 /** The same page as text, for an assistant or a script. */
 export function itemTextPath(lang: Lang, slug: string): string {
-	return `${itemPath(lang, slug)}.md`;
+	return inLang(lang, `${itemPath(slug)}.md`);
 }
 
 /** The whole site as text, at the address that assistants look for (llmstxt.org). */
 export function siteTextPath(lang: Lang): string {
-	return `/llms.txt${lang === "en" ? "" : `?lang=${lang}`}`;
+	return inLang(lang, "/llms.txt");
 }
 
 /** The search as text, for an assistant that checks what exists before building. */
 export function searchTextPath(lang: Lang, query: string): string {
-	return `${pagePath(lang, "search")}.md?q=${encodeURIComponent(query)}`;
+	// The words come last, so that an assistant can complete the address.
+	return `${inLang(lang, `${pagePath("search")}.md`)}${lang === "en" ? "?" : "&"}q=${encodeURIComponent(query)}`;
 }
 
-export function itemSlug(lang: Lang, segment: string): string {
-	return segment === "~" + SEGMENTS.communities[lang] ? segment.slice(1) : segment;
+export function itemSlug(segment: string): string {
+	return segment === "~" + SEGMENTS.communities ? segment.slice(1) : segment;
 }
 
-/** The same page in both languages, for the language switch and hreflang. */
-export type Alternates = Record<Lang, string>;
-
-export function bothLangs(path: (lang: Lang) => string): Alternates {
-	return { fr: path("fr"), en: path("en") };
-}
-
-/** Language of an address, from its first part. */
-export function langFromPath(pathname: string): Lang | null {
+/** Language of a former address, from its first part. */
+export function formerLang(pathname: string): Lang | null {
 	const first = pathname.split("/")[1];
 	return first === "fr" || first === "en" ? first : null;
 }
 
 /**
- * Only lets through an address inside this site. Anything a browser could read
- * as another host ("//evil", "/\evil", "https:…") falls back.
+ * Only lets through an address of a page of this site. Anything a browser could read
+ * as another host ("//evil", "/\\evil", "https:…") falls back.
  */
 export function safeInternalPath(value: unknown, fallback: string): string {
-	if (typeof value !== "string" || !/^\/(fr|en)(?=[/?#]|$)/.test(value)) return fallback;
+	if (typeof value !== "string" || !/^\/(?![/\\])/.test(value)) return fallback;
 	const hasControl = [...value].some((char) => char.charCodeAt(0) < 0x20 || char === "\\");
 	if (hasControl) return fallback;
 	const base = "https://internal.invalid";
 	const url = new URL(value, base);
-	if (url.origin !== base || !langFromPath(url.pathname)) return fallback;
+	// Resolving "/.//evil" would also leave two slashes in front.
+	if (url.origin !== base || url.pathname.startsWith("//") || /^\/(actions|auth|api)(\/|$)/.test(url.pathname)) return fallback;
 	return url.pathname + url.search + url.hash;
-}
-
-/** Keep the search, filters, draft and discussion anchor across a language change. */
-export function translatedPath(path: string, to: Lang): string {
-	const url = new URL(path, "https://internal.invalid");
-	const from = langFromPath(url.pathname);
-	if (!from || from === to) return path;
-	const parts = url.pathname.split("/");
-	parts[1] = to;
-	const page = Object.values(SEGMENTS).find((names) => names[from] === parts[2]);
-	if (page) parts[2] = page[to];
-	const tab = Object.values(ITEM_SEGMENTS).find((names) => names[from] === parts[3]);
-	if (tab) parts[3] = tab[to];
-	return parts.join("/") + url.search + url.hash;
 }
