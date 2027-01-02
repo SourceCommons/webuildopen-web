@@ -18,7 +18,7 @@ describe("what search engines read of a page", () => {
 		expect(itemJsonLd("fr", item({ isMissing: true, type: "data" }, { todo: "Relire" }), {
 			origin, author: { name: "Ruth", href: "/ruth" }, messages: [{ name: "Émile", href: null, at: "2026-12-02T10:00:00Z", text: "J’ai [[Atlas]]." }],
 		})).toMatchObject({
-			"@type": "DiscussionForumPosting", headline: "Atlas", text: "Lit les Cartes.\n\nRelire", url: `${origin}/pocket-atlas`,
+			"@type": "DiscussionForumPosting", headline: "Atlas", text: "Lit les Cartes.\n\nRelire", url: `${origin}/pocket-atlas?lang=fr`,
 			author: { "@type": "Person", name: "Ruth", url: `${origin}/ruth` }, datePublished: "2026-12-01T10:00:00Z",
 			interactionStatistic: { userInteractionCount: 1 }, comment: [{ "@type": "Comment", text: "J’ai Atlas.", author: { name: "Émile" } }],
 		});

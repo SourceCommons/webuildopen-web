@@ -8,7 +8,8 @@ import { allFields } from "../domain/search";
 import { stageOf } from "../domain/stages";
 import { isPeople, isUsable, reusable, type Item, type ItemCard, type Lang, type Link, type Profile } from "../domain/types";
 import { type MessageKey, t } from "../i18n/messages";
-import { itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
+import { keepLang, requestLang } from "../http/lang";
+import { inLang, itemPath, itemSlug, itemTextPath, type PageKey, pagePath } from "../i18n/paths";
 import type { Repository } from "../repository/types";
 import type { Crumb } from "./page";
 import { itemRef, localize } from "./present";
@@ -21,13 +22,13 @@ type ItemTab = "history" | "edit" | "manage";
  * With 307, a form sent to a former address is sent again, with everything typed.
  */
 export async function requireItem(
-	repository: Repository, lang: Lang, slug: string, tab?: ItemTab | "text", moved: 301 | 307 = 301,
+	repository: Repository, request: Request, slug: string, tab?: ItemTab | "text", moved: 301 | 307 = 301,
 ): Promise<ItemCard> {
 	// The address is in English. A French name still leads to the page.
 	const known = await repository.findItem("en", itemSlug(slug));
 	const found = known ?? await repository.findItem("fr", itemSlug(slug)).then((other) => other && "item" in other ? { movedTo: other.item.slugs.en } : other);
 	if (!found) throw data(null, { status: 404 });
-	if ("movedTo" in found) throw redirect(tab === "text" ? itemTextPath(lang, found.movedTo) : itemPath(found.movedTo, tab), moved);
+	if ("movedTo" in found) throw redirect(tab === "text" ? itemTextPath(requestLang(request), found.movedTo) : keepLang(request, itemPath(found.movedTo, tab)), moved);
 	return found.item;
 }
 
@@ -138,7 +139,7 @@ const QUOTED = 10;
 /** Only what the page itself shows: public names, chosen image and agreed domains, never account details. */
 export function itemJsonLd(lang: Lang, item: ItemCard, { origin, image, author, maintainers = [], reviews = [], messages = [] }: ItemData) {
 	const { fields, lang: textLang } = localize(lang, item.text);
-	const url = origin + itemPath(item.slugs.en);
+	const url = origin + inLang(lang, itemPath(item.slugs.en));
 	const signature = ({ name, href, organization, domain }: Signature) => ({
 		"@type": organization ? "Organization" : "Person", name, url: href ? origin + href : undefined,
 		...(domain && { affiliation: { "@type": "Organization", name: domain, url: `https://${domain}` } }),

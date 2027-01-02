@@ -61,7 +61,7 @@ const LISTED_VERBS: ReadonlySet<string> = new Set(["verb.needs.out", "verb.maint
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user, origin, limits, session } = getServices(context);
-	const item = await requireItem(repository, lang, params.slug);
+	const item = await requireItem(repository, request, params.slug);
 	if (new URL(request.url).searchParams.has("team")) throw redirect(itemPath(item.slugs.en, "manage") + "#team");
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
 	const taskIds = item.isMissing || taskId || item.text.original.todo
@@ -341,7 +341,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const services = getServices(context);
 	const { repository, limits, session, user } = services;
 	const form = await readIllustratedForm(request, services);
-	const item = await requireItem(repository, lang, params.slug, undefined, 307);
+	const item = await requireItem(repository, request, params.slug, undefined, 307);
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
 	if (taskId && !(await repository.taskIds([item.id]))[item.id]?.includes(taskId)) throw data(null, { status: 404 });
 	const here = itemPath(item.slugs.en) + (taskId ? "?task=" + taskId : "");

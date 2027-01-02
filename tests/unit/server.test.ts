@@ -163,6 +163,7 @@ describe("the language of an answer", () => {
 		expect(of("/atlas?lang=fr")).toBe("fr");
 		expect(of("/atlas?lang=fr", { "Accept-Language": "*" })).toBe("fr");
 		expect(of("/atlas?lang=fr", { "Accept-Language": "en-US" })).toBe("en");
+		expect(of("/atlas?lang=fr", { "Accept-Language": "en-US", "User-Agent": "Mozilla/5.0 (compatible; bingbot/2.0)" })).toBe("fr");
 		expect(of("/atlas.md?lang=fr", { "Accept-Language": "en-US" })).toBe("fr");
 		expect(of("/feed.atom?lang=en", french)).toBe("en");
 	});

@@ -2,7 +2,7 @@ import { redirect } from "react-router";
 import { ItemList } from "~/components/items";
 import { TopicLabel, useTexts } from "~/components/shell";
 import { storedTags, tagPath, tagRefs, topicAt } from "~/lib/domain/tags";
-import { requestLang } from "~/lib/http/lang";
+import { keepLang, requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
 import { getServices } from "~/lib/services.server";
 import { collection, pageInfo } from "~/lib/views/page";
@@ -13,7 +13,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const topic = topicAt(params.tag);
 	if (!topic) throw new Response(null, { status: 404 });
-	if (new URL(request.url).pathname !== tagPath(topic)) throw redirect(tagPath(topic), 301);
+	if (new URL(request.url).pathname !== tagPath(topic)) throw redirect(keepLang(request, tagPath(topic)), 301);
 	const { repository, origin } = getServices(context);
 	const items = await repository.listItems({ anyTags: storedTags([topic.id]) });
 	const entries = items.map(item => listEntry(lang, item));

@@ -18,14 +18,14 @@ const confirmations: Partial<Record<Flash, string>> = {
 /** Select from the resolved route, never from the address, the title or the text of a link. */
 export function Audience() {
 	const shell = useShell();
-	const { lang, t } = useTexts();
+	const { t } = useTexts();
 	const route = useMatches().at(-1);
-	const item = useRouteLoaderData<typeof import("../routes/item").loader>(lang + "/item")?.item;
-	const add = useRouteLoaderData<typeof import("../routes/add").loader>(lang + "/add");
-	const search = useRouteLoaderData<typeof import("../routes/search").loader>(lang + "/search");
+	const item = useRouteLoaderData<typeof import("../routes/item").loader>("item")?.item;
+	const add = useRouteLoaderData<typeof import("../routes/add").loader>("add");
+	const search = useRouteLoaderData<typeof import("../routes/search").loader>("search");
 	if (!shell?.audience) return null;
 
-	const section = sections.safeParse(route?.id.replace(/^(fr|en|routes)\//, ""));
+	const section = sections.safeParse(route?.id);
 	const page = section.success && route?.loaderData && !(section.data === "sign-in" && shell.user)
 		? section.data : undefined;
 	const kind = item ? item.missing ? "missing" : isPeople(item.type) ? "profile"

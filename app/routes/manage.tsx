@@ -18,7 +18,7 @@ import type { Route } from "./+types/manage";
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user } = getServices(context);
-	const item = await requireItem(repository, lang, params.slug, "manage");
+	const item = await requireItem(repository, request, params.slug, "manage");
 	const here = itemPath(item.slugs.en, "manage");
 	if (!user) throw redirect(pagePath("signIn", { next: here }));
 	const links = await repository.linksOf([item.id]);
@@ -44,12 +44,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
-	const lang = requestLang(request);
 	const services = getServices(context);
 	const { repository, user, session } = services;
 	if (!user) throw data(null, { status: 403 });
 	const form = await readForm(request, services);
-	const item = await requireItem(repository, lang, params.slug, "manage", 307);
+	const item = await requireItem(repository, request, params.slug, "manage", 307);
 	const rights = management(item, await repository.linksOf([item.id]), user);
 	const intent = String(form.get("intent"));
 	const refuse = (errors: FormErrors) => data({ intent, errors }, { status: 400 });

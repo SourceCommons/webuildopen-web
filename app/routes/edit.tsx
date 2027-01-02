@@ -33,7 +33,7 @@ import type { Route } from "./+types/edit";
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { auth, repository, session, user, limits, images, config } = getServices(context);
-	const item = await requireItem(repository, lang, params.slug, "edit");
+	const item = await requireItem(repository, request, params.slug, "edit");
 	const here = itemPath(item.slugs.en, "edit");
 	if (!user) throw redirect(pagePath("signIn", { next: here }));
 	const isMe = item.id === user.itemId;
@@ -100,7 +100,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const services = getServices(context);
 	const { repository, limits, session, user, images } = services;
 	const form = await readIllustratedForm(request, services);
-	const item = await requireItem(repository, lang, params.slug, "edit", 307);
+	const item = await requireItem(repository, request, params.slug, "edit", 307);
 	const here = itemPath(item.slugs.en, "edit");
 	if (!user) throw redirect(pagePath("signIn", { next: here }), 303);
 	const image = selectedImage(form);

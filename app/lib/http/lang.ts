@@ -1,4 +1,6 @@
+import { isbot } from "isbot";
 import { isLang, type Lang } from "../domain/types";
+import { inLang } from "../i18n/paths";
 import { needsSecureCookies, readCookie, writeCookie } from "../session/cookies";
 
 /** The language chosen in the footer. Reading a page never sets it. */
@@ -20,9 +22,14 @@ export function requestLang(request: Request): Lang {
 	return declaresLang(request) ? preferredLang(request.headers.get("Accept-Language")) : isLang(asked) ? asked : "en";
 }
 
-/** Browsers say which languages their reader knows. Search engines and scripts say nothing. */
+/** Browsers say which languages their reader knows. Scripts say nothing, and what a robot says is nobody's choice. */
 export function declaresLang(request: Request): boolean {
-	return !["", "*"].includes(request.headers.get("Accept-Language")?.trim() ?? "");
+	return !["", "*"].includes(request.headers.get("Accept-Language")?.trim() ?? "") && !isbot(request.headers.get("User-Agent"));
+}
+
+/** An address to redirect to, which keeps its language for whoever declares none. */
+export function keepLang(request: Request, path: string): string {
+	return declaresLang(request) ? path : inLang(requestLang(request), path);
 }
 
 export function languageCookie(request: Request, lang: Lang): string {

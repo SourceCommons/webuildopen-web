@@ -5,7 +5,7 @@ import { useShell, useTexts } from "./shell";
 export function NotFoundView() {
 	const { t } = useTexts();
 	const path = useShell()?.path ?? "";
-	let last = path.split("/").filter(Boolean).slice(1).at(-1) ?? "";
+	let last = path.split("/").filter(Boolean).at(-1) ?? "";
 	try {
 		last = decodeURIComponent(last);
 	} catch {

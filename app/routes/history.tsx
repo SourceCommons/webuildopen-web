@@ -23,7 +23,7 @@ import type { Route } from "./+types/history";
 export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user, limits } = getServices(context);
-	const item = await requireItem(repository, lang, params.slug, "history");
+	const item = await requireItem(repository, request, params.slug, "history");
 	const [history, messageCount, links] = await Promise.all([
 		repository.historyOf(item.id),
 		discussionCount(repository, item),
@@ -46,11 +46,10 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 }
 
 export async function action({ request, params, context }: Route.ActionArgs) {
-	const lang = requestLang(request);
 	const services = getServices(context);
 	const { repository, session, user, limits } = services;
 	const form = await readForm(request, services);
-	const item = await requireItem(repository, lang, params.slug, "history", 307);
+	const item = await requireItem(repository, request, params.slug, "history", 307);
 	const here = itemPath(item.slugs.en, "history");
 	if (!user) throw redirect(pagePath("signIn", { next: here }), 303);
 	const intent = String(form.get("intent"));
