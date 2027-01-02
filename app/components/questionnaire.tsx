@@ -1,3 +1,4 @@
+import { defaultCriteria } from "~/lib/i18n/expert-criteria";
 import { QuestionEditor } from "./expert-editor";
 import { AnswerFields } from "./expert-fields";
 import { NETWORKS } from "~/lib/domain/team";
@@ -7,15 +8,22 @@ import { CsrfField, TextToCopy, useShell, useTexts } from "./shell";
 export function QuestionnaireEditor({ config, message }: { config: Settings; message: string }) {
 	const people = invitees(config);
 	if (!people.length) people.push({ network:"site", identifier:"" });
-	const { t } = useTexts();
+	const { t,lang } = useTexts();
+	const defaults = defaultCriteria(lang);
 	return <form method="post" className="questionnaire editor" id="form-editor"
 		data-add={t("expert.add_option")} data-option={t("expert.option",{number:"#"} )} data-remove={t("expert.remove")} data-list={t("expert.bulk")}>
 		<CsrfField />
 		<input type="hidden" name="version" value={config.version} />
 		{config.publish && <input type="hidden" name="publish" value="yes" />}
-		<label className="field">{t("expert.criteria")}
-			<textarea name="criteria" rows={3} maxLength={1500} defaultValue={config.criteria} placeholder={t("expert.placeholder")} />
-		</label>
+		<div className="field criteria-editor" id="criteria">
+			<div className="row">
+				<label htmlFor="criteria-text">{t("expert.criteria")}</label>
+				<button name="action" type="submit" value="defaults" formNoValidate formAction="#criteria"
+					className="as-link" hidden={!config.criteria || !config.open}>{t("expert.reset_criteria")}</button>
+			</div>
+			<textarea id="criteria-text" name="criteria" rows={config.open && !config.criteria ? 6 : 3} maxLength={1500}
+				data-default={defaults} defaultValue={config.criteria || (config.open ? defaults : "")} placeholder={t("expert.placeholder")} />
+		</div>
 		<fieldset className="expert-access">
 			<legend>{t("expert.access")}</legend>
 			<div className="row">

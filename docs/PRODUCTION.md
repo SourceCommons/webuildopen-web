@@ -166,6 +166,10 @@ count published opinions. The team can preview them before publication. The ques
 Keep question wording consistent when collecting results. Removing a question hides its answers. Changing choices or rows
 starts a new breakdown for that question.
 
+Open calls show bilingual eligibility criteria by default. Managers can edit or restore the text.
+Only unchanged lines keep their email, GitHub or X icon. Signing in can verify the address, but
+managers still check the person's affiliation.
+
 A condition can only refer to an earlier question. All or any of up to six conditions can make a question
 visible. Individual choices can also depend on an earlier answer. Leave enough unconditional choices
 to meet the minimum. The browser hides inactive questions and choices, the server discards stale values and the database checks each

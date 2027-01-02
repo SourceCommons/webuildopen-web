@@ -2,6 +2,7 @@ import { choices, rowNames, type Answers, type Question, type Settings } from "~
 import { hiddenChoices, isShown, isWriteIn, otherKey } from "~/lib/domain/expert-logic";
 import type { Lang } from "~/lib/domain/types";
 import { t as translate, type MessageKey, type Params } from "~/lib/i18n/messages";
+import { criteriaLines, defaultCriteria } from "~/lib/i18n/expert-criteria";
 import { OriginalSwitch } from "./original";
 
 export function wording(q:Question, lang:Lang) {
@@ -81,9 +82,18 @@ function AnswerField({q,values,active,lang,hidden}: {hidden:Set<string>; q:Quest
 }
 
 export function Criteria({settings,lang}:{settings:Settings;lang:Lang}) {
-	if (!settings.criteria) return null;
-	return <section className="expert-criteria"><h2>{translate(lang,"expert.who")}</h2>
-		<p className="expert-lines">{settings.translatedCriteria?.to===lang ? settings.translatedCriteria.text : settings.criteria}</p>
+	if (!settings.open && !settings.criteria) return null;
+	const text = settings.criteria || defaultCriteria(lang);
+	const translated = settings.translatedCriteria?.to===lang ? settings.translatedCriteria.text : undefined;
+	const lines = criteriaLines(text,lang,translated);
+	return <section className="expert-criteria">
+		<h2>{translate(lang,"expert.who")}</h2>
+		{lines.some(line=>line.key) ? <ul>
+			{lines.map(({key,copy},i)=>copy && <li key={i} className={key==="review" ? "criterion-review" : undefined}>
+				{key && key!=="review" && <img src={"/providers/"+key+".svg"} width="16" height="16" alt="" />}
+				<span>{copy}</span>
+			</li>)}
+		</ul> : <p className="expert-lines">{translated ?? text}</p>}
 	</section>;
 }
 

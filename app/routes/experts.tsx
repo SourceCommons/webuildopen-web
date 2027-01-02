@@ -132,7 +132,8 @@ export async function action(args: Route.ActionArgs) {
 					const [change, position, detail] = command.split(":");
 					const i = Number(position);
 					const people = editor.targets.people ?? [];
-					if (change === "invite" && people.length < 50) people.push({ network:"site", identifier:"" });
+					if (change === "defaults") editor.criteria = "";
+					else if (change === "invite" && people.length < 50) people.push({ network:"site", identifier:"" });
 					else if (change === "forget" && people[i]) people.splice(i,1);
 					else if (change === "append" && list.length < 24) list.push({ ...initialQuestion, id: crypto.randomUUID(), card: false, stats: true });
 					else if (change === "preview" && (position==="fr" || position==="en")) {

@@ -202,8 +202,8 @@ describe("requests", () => {
 		expect(policy).toContain("default-src 'none'");
 		expect(policy).not.toMatch(/unsafe/);
 		expect(policy.split("; ").find(part => part.startsWith("script-src"))).toBe(
-			"script-src " + ["copy", "live", "audience", "editor", "paste", "relations", "drafts", "format", "mentions", "tag-picker"].map((name) =>
-				`'sha256-${createHash("sha256").update(readFileSync(["copy", "format", "mentions", "tag-picker"].includes(name) ? `public/${name}.js` : `app/components/${name}.js`)).digest("base64")}'`,
+			"script-src " + ["copy", "live", "audience", "editor", "paste", "relations", "drafts", "format", "mentions", "tag-picker", "expert-form"].map((name) =>
+				`'sha256-${createHash("sha256").update(readFileSync(["copy", "format", "mentions", "tag-picker", "expert-form"].includes(name) ? `public/${name}.js` : `app/components/${name}.js`)).digest("base64")}'`,
 			).join(" "),
 		);
 	});

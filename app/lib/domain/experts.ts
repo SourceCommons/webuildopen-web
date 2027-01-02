@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { criteriaValue } from "../i18n/expert-criteria";
 import { formats, hiddenChoices, isShown, isWriteIn, otherKey, readRules, ruleSchema, validateLogic, validText } from "./expert-logic";
 import { LANGS } from "./types";
 import { NETWORKS, teamChange } from "./team";
@@ -117,7 +118,7 @@ export function parseSettings(form: FormData, draft = false): Settings {
 	if (!draft && !open && !people.length) throw new DomainError("expert.invite_error");
 	const result = settings.safeParse({
 		language: z.enum(LANGS).safeParse(text("language")).data,
-		version: text("version"), open, targets: { ...nobody, people }, criteria: text("criteria"), publish: form.has("publish"),
+		version: text("version"), open, targets: { ...nobody, people }, criteria: criteriaValue(text("criteria")), publish: form.has("publish"),
 		questions: form.getAll("question").map((value, i) => {
 			const type = text("kind" + i);
 			const label = text("label" + i);

@@ -1,5 +1,6 @@
 import type { Answers, ExpertPage, Question, Settings, Submission } from "../domain/experts";
 import { isWriteIn, otherKey } from "../domain/expert-logic";
+import { criteriaLines, criterion } from "../i18n/expert-criteria";
 import { guessLang } from "../domain/text";
 import type { Lang } from "../domain/types";
 import { demoTranslator } from "./demo";
@@ -59,7 +60,9 @@ const unchanged = (q:Question,p:Question) => q.label===p.label && q.hint===p.hin
 
 /** On save prepare the other language. On older forms fill only what a reader needs. */
 export async function translateForm(engine:TranslationEngine | undefined, form:Settings, fallback:Lang, previous?:Settings, reader?:Lang):Promise<Settings> {
-	const language = form.language ?? guessLang([form.criteria,...form.questions.flatMap(wording)].join(" ")) ?? fallback;
+	const lines = form.criteria.split(/\r?\n/);
+	const custom = lines.filter(line=>!criterion(line));
+	const language = form.language ?? guessLang([...custom,...form.questions.flatMap(wording)].join(" ")) ?? fallback;
 	const to = opposite(language);
 	if (reader === language) return form;
 	const questions = form.questions.map(q => {
@@ -71,10 +74,13 @@ export async function translateForm(engine:TranslationEngine | undefined, form:S
 	if (criteria?.to!==to) criteria=undefined;
 	const missing = questions.filter(q=>!q.translated);
 	const input = missing.flatMap(wording);
-	if (!criteria && form.criteria) input.unshift(form.criteria);
+	if (!criteria && form.criteria) input.unshift(...custom);
 	if (!input.some(Boolean)) return { ...form, language, questions, translatedCriteria:criteria };
 	const { copy,complete } = await translate(engine,language,input);
-	if (!criteria && form.criteria && complete([form.criteria])) criteria = {to,text:copy(form.criteria)};
+	if (!criteria && form.criteria && complete(custom)) {
+		const translated = criteriaLines(form.criteria,to).map(({key,copy:line})=>key ? line : copy(line).replace(/[\r\n]+/g," "));
+		criteria = {to,text:translated.join("\n")};
+	}
 	for (const q of missing) {
 		if (complete(wording(q)) && wording(q).some(text=>/\p{L}/u.test(text))) {
 			q.translated = {to,label:copy(q.label),hint:copy(q.hint ?? ""),rows:q.rows.map(copy),options:q.options.map(copy)};
