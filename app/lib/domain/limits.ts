@@ -9,6 +9,7 @@ export const LIMITS = {
 	/** The sentence under the name of a community. */
 	sentence: 200,
 	message: 2000,
+	prompt: 8000,
 	url: 300,
 	license: 60,
 	query: 200,
@@ -25,6 +26,7 @@ export const DEMO_LIMITS = {
 	body: 400,
 	listField: 200,
 	message: 280,
+	prompt: 400,
 	url: 160,
 	/** Submissions of the add page. */
 	additions: 3,
@@ -37,7 +39,7 @@ export const DEMO_LIMITS = {
 } as const;
 
 export type TextLimits = {
-	[K in "title" | "summary" | "body" | "listField" | "goal" | "message" | "url" | "license" | "query"]: number;
+	[K in "title" | "summary" | "body" | "listField" | "goal" | "message" | "prompt" | "url" | "license" | "query"]: number;
 };
 
 /** A translation can take more room than the form used to write the original. */

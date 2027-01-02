@@ -73,6 +73,14 @@ export function paragraphs(max: number, missing?: MessageKey) {
 	return missing ? text.pipe(z.string().min(1, required(missing))) : text;
 }
 
+/** Text to copy, such as a prompt: tabs and blank lines stay where they are. */
+export function verbatim(max: number, missing: MessageKey) {
+	return z.string()
+		.transform((value) => value.split("\t").map((part) => [...part.replace(/\r\n?/g, "\n")].filter(isAllowedChar).join("")).join("\t").replace(/^\s*\n/, "").trimEnd())
+		.pipe(z.string().max(max, { error: "error.too_long" }))
+		.pipe(z.string().min(1, required(missing)));
+}
+
 /** An https address, or null when the field is empty. */
 export function address(limits: TextLimits, missing?: MessageKey) {
 	return z.string().transform((value, context): string | null => {

@@ -18,6 +18,7 @@ import { ItemImage } from "~/components/item-image";
 import { ItemHeading, ItemTabs } from "~/components/item-tabs";
 import { ExternalLink, ItemLink, ItemList, ItemSeries, NetworkIcon } from "~/components/items";
 import { Markdown, PageDescription } from "~/components/markdown";
+import { BlockedRating, RatingForm, RatingList, RatingSummary } from "~/components/ratings";
 import { ReviewForm, Reviews } from "~/components/reviews";
 import { LinkForm } from "~/components/link-form";
 import { OriginalSwitch, Translated } from "~/components/original";
@@ -44,6 +45,8 @@ import type { Flash } from "~/lib/session/session";
 import {
 	isBareProfile, itemCrumbs, itemJsonLd, itemTabs, lookupNames, requireItem,
 } from "~/lib/views/item-page";
+import { changeRatings, isRatingIntent } from "~/lib/http/ratings.server";
+import { ratingViews } from "~/lib/views/ratings";
 import { changeRelation } from "~/lib/http/relations.server";
 import { linkProposals, removableLinks } from "~/lib/views/links-view";
 import { pageInfo } from "~/lib/views/page";
@@ -75,7 +78,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const visit = !isPeople(item.type) && request.method === "GET" && headers.get("Sec-Fetch-Dest") === "document"
 		&& !/prefetch|prerender/i.test([headers.get("Sec-Purpose"), headers.get("Purpose")].join(" "))
 		&& !isbot(headers.get("User-Agent") ?? "");
-	const [links, messages, maintained, reported, imageVersion, team, visits, uses, myDomain, mentions, votes, backdrop] = await Promise.all([
+	const [links, messages, maintained, reported, imageVersion, team, visits, uses, myDomain, mentions, votes, backdrop, rated] = await Promise.all([
 		repository.linksOf([item.id]),
 		repository.messagesOf(item.id, taskId),
 
@@ -90,6 +93,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		repository.mentionsOf(item.id),
 		isPeople(item.type) ? null : repository.messageVotes(item.id).catch(() => null),
 		item.type === "build" ? repository.backdrops.version(item.id).catch(() => null) : null,
+		item.type === "project" && !item.isMissing ? repository.ratings.of(item.id) : null,
 	]);
 	if (item.stats && visits != null) item.stats.visits = visits;
 	const mentionTasks = await repository.messageTasks(mentions.flatMap(m => m.messageId ?? []));
@@ -333,6 +337,11 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				? { declared: !!myUse, reviewed: !!myUse?.messageId, domain: myDomain, isShown: !!myUse?.domain }
 				: null,
 		} : null,
+		rated: rated && {
+			open: rated.open, asksExpert: rated.asksExpert, ratings: await ratingViews(repository, lang, rated.ratings, !!user?.superadmin),
+			/** The people who look after the project ask for reviews, and never write one. */
+			isOnTeam, owns: isMine, manages: isMine || !!item.canManage, canRate: rated.open && !isOnTeam,
+		},
 		limits,
 	};
 }
@@ -398,6 +407,10 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			return redirect(pagePath("signIn", { next }), 303);
 		}
 	}
+	if (isRatingIntent(intent)) {
+		const result = await changeRatings(services, form, lang, { work: item.id }, here);
+		return result.response ?? refuse(result.errors);
+	}
 	if (!user) throw redirect(pagePath("signIn", { next: here }), 303);
 
 	const ownUse = async () => (await repository.usesOf(item.id)).find((use) => use.by === user.id);
@@ -460,6 +473,14 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 				session.finishWriting(intent + ":" + item.id);
 			}
 			return result.error ? refuse({ form: result.error }) : done("used", "#reviews");
+		}
+		case "call_reviews": {
+			const wanted = text("wanted") === "yes";
+			const result = await attempt(async () => {
+				await checkRate(services, "edit");
+				await repository.ratings.call(item.id, wanted);
+			});
+			return result.error ? refuse({ form: result.error }) : done(wanted ? "reviews_called" : "edited", "#reviews");
 		}
 		case "domain": {
 			const result = await attempt(async () => {
@@ -741,6 +762,9 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 	const asksHelp = !viewer?.manage && !item.missing && !isPeople(item.type) && item.type !== "standard" && !isBuild;
 	const canSpecialise = viewer?.manage && isProject && !(text.already.lines.length && text.todo.lines.length);
 	const canOpen = !item.missing && !isBuild && !isPeople(item.type) && facts.url;
+	const { rated } = loaderData;
+	const ownRating = rated?.ratings.find((one) => one.mine);
+	const showsRatings = rated && (rated.open || rated.ratings.length > 0 || rated.owns);
 	const canUse = !loaderData.reviews?.mine?.declared && loaderData.reviews?.mine;
 	const translation = (text.summary || text.body || text.already.lines || text.todo.lines || item.titleLang) &&
 		text.state !== "original" && <div className="page-tools"><TranslationNote text={text} /></div>;
@@ -927,7 +951,23 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 							<DiscardDraft id={loaderData.draft.draft} />
 						</form>
 					)}
-					{loaderData.reviews && <Reviews
+					{loaderData.draft?.intent === "rate" && rated && !rated.canRate && <BlockedRating here={tabs.page} draft={loaderData.draft}
+						reason={rated.isOnTeam ? "error.rating.own" : "error.rating.closed"} />}
+					{showsRatings && <section className="reviews">
+						<h2 id="reviews">{t("review.title")}</h2>
+						<ErrorText error={failed("unrate")?.errors.rating ?? failed("share_rating")?.errors.rating ?? failed("call_reviews")?.errors.form} />
+						<RatingSummary ratings={rated.ratings} />
+						{!rated.ratings.length && rated.open && <p className="empty">{t("rate.none")}</p>}
+						<RatingList ratings={rated.ratings} here={tabs.page} owner={rated.owns} />
+						{(rated.open ? rated.manages : rated.owns) && <form method="post" className="call-reviews">
+							<CsrfField />
+							<input type="hidden" name="wanted" value={rated.open ? "no" : "yes"} />
+							<button name="intent" value="call_reviews" className={rated.open ? "as-link" : undefined}>{t(rated.open ? "rate.stop" : "rate.ask")}</button>
+						</form>}
+						{rated.canRate && <RatingForm here={tabs.page} limit={limits.message} failed={failed("rate")} mine={ownRating}
+							expert={rated.asksExpert ? t("rate.expert.project") : null} />}
+					</section>}
+					{loaderData.reviews && <Reviews titled={!showsRatings}
 						data={loaderData.reviews} here={tabs.page} limit={limits.message} signedIn={signedIn}
 						failed={failed("use")} revision={failed("revise")} error={(failed("domain") ?? failed("withdraw") ?? (loaderData.reviews.mine?.reviewed === false ? undefined : failed("use")))?.errors.form}
 					/>}

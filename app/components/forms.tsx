@@ -51,7 +51,7 @@ export function Field({ mentions, id, label, hint, error, rows, type = "text", .
 		// A goal is one plain sentence.
 		"data-markdown": input.name !== "goal" && (rows && rows > 1) || input.name === "summary" ? "" : undefined,
 		...input,
-		"data-mentions": mentions || ["title", "summary", "body", "already", "todo", "goal"].includes(input.name) ? "" : undefined,
+		"data-mentions": mentions ?? ["title", "summary", "body", "already", "todo", "goal"].includes(input.name) ? "" : undefined,
 		// The page comes back on the first field to correct.
 		autoFocus: error !== undefined || input.autoFocus,
 		"aria-describedby": described || undefined,

@@ -63,7 +63,7 @@ export function TopicLabel({ id, name, href, colour = labelColours([id])[0] }: P
 	return href ? <a className={look} href={href}><span>{name}</span></a> : <span className={look}><span>{name}</span></span>;
 }
 
-export function TopicLabels({ topics }: { topics: Pick<TopicRef, "id" | "name" | "href">[] }) {
+export function TopicLabels({ topics }: { topics: (Pick<TopicRef, "id" | "name"> & { href?: string })[] }) {
 	const colours = labelColours(topics.map(({ id }) => id));
 	return (
 		<ul className="labels">

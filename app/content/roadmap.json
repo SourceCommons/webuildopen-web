@@ -2,6 +2,17 @@
 	{
 		"state": "online",
 		"fr": {
+			"title": "On évalue vos prompts et vos projets",
+			"text": "Publiez un prompt ou demandez des avis sur votre projet. Tout le monde peut donner une note et un commentaire. Les prompts publics apparaissent aussi sur les pages des étiquettes."
+		},
+		"en": {
+			"title": "We rate your prompts and your projects",
+			"text": "Publish a prompt, or ask for reviews of your project. Everyone can give a rating and a comment. Public prompts also appear on the pages of the tags."
+		}
+	},
+	{
+		"state": "online",
+		"fr": {
 			"title": "Des chantiers pour construire ensemble",
 			"text": "Un chantier réunit plusieurs demandes autour d’un même objectif. Chacune en devient une section, avec ses tâches et les solutions proposées. Invitez une personne avec son pseudo, ici, sur GitHub ou sur X. Toute l’équipe peut modifier les sections et choisir le dessin de fond."
 		},

@@ -2931,3 +2931,93 @@ h1 .expert-seal { width: .52em; height: .52em; vertical-align: baseline; }
 .survey-table table { width: 100%; border-collapse: collapse; font: var(--small); }
 .survey-table :is(th,td) { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); min-width: 150px; max-width: 26rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .survey-table th { background: var(--wash); }
+
+/* Ratings of prompts and projects ------------------------------------------- */
+
+:root { --star: #c27300; }
+.stars { display: inline-block; flex: none; vertical-align: -.15em; max-width: 100%; }
+.stars-empty { fill: var(--field-deep); }
+.stars-full { fill: var(--star); }
+.rating-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 32px; margin: 18px 0 6px; }
+.rating-summary > div { display: grid; justify-items: start; gap: 4px; }
+.rating-average { font-size: 54px; font-weight: 750; line-height: .95; letter-spacing: -.04em; }
+.rating-bins { flex: 1 1 200px; max-width: 340px; padding: 0; list-style: none; font: 400 14px/1.35 var(--font); color: var(--second); font-variant-numeric: tabular-nums; }
+.rating-bins li { display: grid; grid-template-columns: 1ch minmax(0, 1fr) 3ch; align-items: center; gap: 10px; }
+.rating-bins svg { width: 100%; height: 9px; border-radius: 5px; }
+.rating-bins span:last-child { text-align: right; }
+.rating-line { display: inline-flex; align-items: center; gap: 8px; }
+.entries p:has(> .rating-line) { margin-top: 6px; }
+.messages > li > .stars { display: block; margin: 8px 0 6px; }
+.rating-summary + .messages { margin-top: 26px; }
+.rate-form .rating { margin: 0; padding: 0; border: 0; }
+.rate-form .rating legend { padding: 0; }
+.rate-form .rating label:first-of-type span { padding-left: 0; }
+.reviews h3 { margin-top: 30px; }
+.reviews h3 + .rate-form { margin-top: 14px; }
+.call-reviews { margin-top: 16px; }
+
+/* One prompt */
+.prompt-text, .prompt-body, .excerpt { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.prompt-title { font-size: clamp(32px, 4.6vw, 50px); overflow-wrap: anywhere; }
+.prompt-text .copy-panel { margin-top: 24px; }
+.prompt-text .to-copy { max-height: none; }
+.prompt-body { font-size: 16px; }
+.prompt-facts { align-items: center; gap: 4px 16px; margin-top: 14px; }
+.prompt-facts > img { border-radius: 50%; margin-right: -8px; }
+.prompt-facts + .labels { margin-top: 12px; }
+.excerpt { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; color: var(--soft); font-size: 15px; white-space: pre-line; }
+.prompt-list .labels { margin-top: 8px; }
+
+/* The files of a prompt */
+.file-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; list-style: none; font: var(--small); }
+.file-list:empty { display: none; }
+.file-list li { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; min-height: 34px; padding: 3px 10px; border: 1px solid var(--rule); border-radius: 6px; overflow-wrap: anywhere; }
+.file-list a { display: inline-flex; align-items: center; gap: 8px; }
+.file-list img { width: 56px; height: 42px; object-fit: cover; border-radius: 3px; }
+.file-list .as-link { min-width: 28px; min-height: 28px; color: var(--second); font-size: 19px; text-decoration: none; }
+.prompt-files { min-width: 0; margin: 0; padding: 0; border: 0; }
+.prompt-files > * + * { margin-top: 10px; }
+.prompt-files label.button { position: relative; cursor: pointer; width: fit-content; }
+.prompt-files label.button:focus-within { outline: 3px solid var(--ink); outline-offset: 2px; }
+.file-status { font: var(--small); color: var(--second); }
+.file-status.error { color: var(--error); font-weight: 700; }
+.file-status:empty { display: none; }
+.audience { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 8px 28px; margin: 0; padding: 0; border: 0; }
+.audience legend { grid-column: 1 / -1; margin-bottom: 6px; padding: 0; }
+.audience .choice { align-items: start; }
+.prompt-form .for-experts, .prompt-form:has([value="experts"]:checked) .for-everyone { display: none; }
+.prompt-form:has([value="experts"]:checked) .for-experts { display: revert; }
+
+/* Invented examples: they fade before the end, and say what they are in small. */
+.examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; margin-top: 36px; }
+.example { position: relative; max-height: 1060px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 76%, transparent); mask-image: linear-gradient(#000 76%, transparent); }
+.example-mark { margin: 0 0 4px; color: #6e747a; font: 400 12px/1.4 var(--font); }
+.example > img { display: block; background: none; width: 100%; height: auto; }
+.example .example-title { margin-top: 16px; font-size: 24px; font-weight: 750; line-height: 1.15; letter-spacing: -.02em; }
+.example-title + p { margin-top: 6px; }
+.example .labels { margin-top: 10px; }
+.example .to-copy { max-height: none; margin-top: 16px; padding: 12px 14px; background: var(--wash); font-size: 14px; line-height: 1.5; }
+.example .file-list { margin-top: 12px; }
+.example .rating-summary { margin-top: 20px; }
+
+/* Pro */
+.pro-mark { display: inline-block; width: fit-content; margin: 0; padding: 1px 8px; border-radius: 4px; background: var(--ink); color: var(--paper); font: 650 13px/1.5 var(--font); letter-spacing: 0; vertical-align: .18em; }
+.pro-offer { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; gap: 20px 40px; margin-top: 52px; padding: 26px 0; border-block: 2px solid var(--ink); }
+.pro-offer h2 { margin: 10px 0 0; padding: 0; border: 0; font-size: clamp(26px, 3.4vw, 36px); line-height: 1.05; }
+.pro-offer > div > p:first-child { margin-top: 0; }
+.pro-offer .pro-price { margin: 0; line-height: 1; }
+.pro-price b { font-size: 34px; font-weight: 750; letter-spacing: -.03em; white-space: nowrap; }
+.pro-offer .meta { margin-top: 6px; }
+.pro-offer button { margin-top: 16px; }
+
+/* At the end of the group builds: where a prompt or a project gets reviewed. */
+.rate-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 40px; margin-top: 64px; padding-top: 18px; border-top: 1px solid var(--line); }
+.rate-links h2 { margin: 0; padding: 0; border: 0; font-size: 18px; letter-spacing: -.01em; }
+.rate-links p { margin-top: 2px; }
+.my-projects { padding: 0; list-style: none; }
+.my-projects li { justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); }
+
+@media (max-width: 760px) {
+	.examples, .pro-offer { grid-template-columns: minmax(0, 1fr); }
+	.example { max-height: 900px; }
+}

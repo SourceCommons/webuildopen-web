@@ -10,6 +10,6 @@ export function loader({ context }: Route.LoaderArgs) {
 	const body =
 		config.mode === "demo"
 			? "# Demo: every page is marked noindex.\n"
-			: `User-agent: *\nDisallow: /actions/\nDisallow: /auth/\n\nSitemap: ${origin}/sitemap.xml\n`;
+			: `User-agent: *\nDisallow: /actions/\nDisallow: /auth/\nDisallow: /examples/\n\nSitemap: ${origin}/sitemap.xml\n`;
 	return new Response(body, { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 }

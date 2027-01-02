@@ -131,6 +131,7 @@ export function AddForm(props: AddFormProps) {
 				{takesRepository && <AddressField {...props} />}
 				<input type="hidden" name="kind" value={kind} />
 				{takesRepository && <input type="hidden" name="forRequest" value={values.forRequest ?? ""} />}
+				{values.review && <input type="hidden" name="review" value="1" />}
 				{isRequest && <input type="hidden" name="forBuild" value={values.forBuild ?? ""} />}
 				{isRequest ? (
 					<RequestFields isSection={purpose?.kind === "section"} values={values} errors={errors} limits={limits} focusTitle={focusTitle} folded />

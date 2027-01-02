@@ -1,4 +1,4 @@
-import { TAG_PICKER_INTEGRITY, COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
+import { TAG_PICKER_INTEGRITY, COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY, PROMPT_FILES_INTEGRITY } from "../../app/lib/http/security";
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -8,9 +8,11 @@ const OPEN_PAGES = [
 	"fr:/", "en:/", "fr:/transcribed-old-registers", "en:/tree-reader", "fr:/vieux-papiers", "fr:/gedcom",
 	"fr:/ruth", "fr:/requests", "fr:/group-builds", "fr:/shared-map-of-parishes", "en:/shared-map-of-parishes/history", "fr:/people", "fr:/tags/maps", "fr:/petit-relief", "fr:/search?q=ancien", "fr:/search?q=introuvable",
 	"fr:/changes", "fr:/tree-reader/history", "fr:/sign-in", "en:/about", "fr:/roadmap", "en:/roadmap", "fr:/privacy", "en:/terms",
+	"fr:/we-rate-your-prompts", "en:/we-rate-your-projects", "fr:/we-rate-your-prompts/new", "fr:/we-rate-your-prompts/00000000-0000-4000-8000-0000000000a1", "fr:/pro",
 	"fr:/projects?sort=views", "fr:/nulle-part", "fr:/add", "en:/add?kind=missing",
 ];
 const SIGNED_PAGES = [
+	"fr:/we-rate-your-projects", "fr:/we-rate-your-prompts/00000000-0000-4000-8000-0000000000a1/edit",
 	"fr:/add", "en:/add?kind=missing", "fr:/transcribed-old-registers?link=racines", "fr:/vieux-papiers/edit",
 	"fr:/ruth/edit", "fr:/vieux-papiers/manage", "fr:/dated-old-place-names/history", "fr:/news", "fr:/news/messages", "fr:/sign-in",
 	"fr:/add?kind=build", "fr:/add?kind=missing&forBuild=shared-old-map", "fr:/join-between-relief-tiles?need=1", "fr:/join-between-relief-tiles?solution=tree-reader",
@@ -111,7 +113,7 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 		const allowed = ["drafts", ...(path.startsWith("/add") || /\/(transcribed-old-registers|shared-map-of-parishes)$/.test(path) ? ["editor"] : [])];
 		const copy = `<script src="/copy.js" integrity="${COPY_INTEGRITY}" defer=""></script>`;
 		expect(html, path).toContain(copy);
-		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, "").replace(`<script src="/tag-picker.js" integrity="${TAG_PICKER_INTEGRITY}" defer=""></script>`, ""));
+		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, "").replace(`<script src="/tag-picker.js" integrity="${TAG_PICKER_INTEGRITY}" defer=""></script>`, "").replace(`<script src="/prompt-files.js" integrity="${PROMPT_FILES_INTEGRITY}" defer=""></script>`, ""));
 		const withoutFormatting = remaining.replace(/<script src="\/(format|mentions)\.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/g, (_, name, integrity) => {
 			expect(integrity).toBe(name === "format" ? FORMAT_INTEGRITY : MENTIONS_INTEGRITY);
 			return "";

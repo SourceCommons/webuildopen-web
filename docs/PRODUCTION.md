@@ -97,7 +97,7 @@ or may not do, then undoes everything. **Every line must say `ok`.**
 
 - **Read the reports**: **Table Editor > reports**. To hide a message or a page, change its `status` to `hidden`.
 - **Delete an account on request**: people can do it in **My account**. For a request by email, remove their photos in
-  **Storage > avatars** before their account in **Authentication > Users**.
+  **Storage > avatars** and the files of their prompts in **Storage > prompt-files** before their account in **Authentication > Users**.
 - **Change the terms or the privacy page**, as soon as the site stores something else or changes a service:
   `app/content/legal.fr.json` and `legal.en.json`. The date is in `app/routes/legal.tsx` and the contact address in
   `app/lib/i18n/paths.ts`.
@@ -116,6 +116,10 @@ or may not do, then undoes everything. **Every line must say `ok`.**
 - **GitHub repositories.** The `refresh-github` task of Supabase (**Integrations > Cron**) runs every hour and asks GitHub once a
   day for each repository, without a key. "Last commit" is the date of the last push, on any branch. A failed answer keeps the
   previous figures. When the GitHub API is down, the form reads the public "About" section of the repository instead.
+- **Prompts, files and ratings.** Their tables are in the `private` schema, which the API cannot read: functions check each reader.
+  The Worker streams each file to the private bucket `prompt-files`, after the database accepted its size. All files together stay
+  under 800 MB. The `retire-prompts` task of Supabase deletes prompts after a year without activity. Their files can no longer be
+  read, and are erased when a superadmin opens "News" or the waiting list. `private.pro_accounts` is empty: nobody has Pro.
 - **Audience.** The Worker filters events at `/actions/audience` before it calls PostHog. No screen recording, no PostHog profile,
   no typed text and no private address. Messages, news and the account are left out. The choice lasts 180 days, and refusing
   removes the identifiers. Both `POSTHOG_HOST` and `POSTHOG_TOKEN` are needed, or nothing is measured. The demo is never measured. A visit ends after 30 minutes without activity, or after 24 hours. After a deployment that touches

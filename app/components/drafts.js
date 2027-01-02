@@ -3,7 +3,7 @@
 (() => {
 	const { writer, finished } = document.body.dataset;
 	const lifetime = 30 * 60 * 1000;
-	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "keyword", "tags", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest", "forBuild", "goal", "offers", "section"]);
+	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "keyword", "tags", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest", "forBuild", "goal", "offers", "section", "stars", "audience", "shareFiles"]);
 	const source = new URLSearchParams([...new URLSearchParams(location.search)].filter(([name]) =>
 		(fields.has(name) && name !== "lang") || name === "address"));
 	source.sort();
@@ -26,10 +26,12 @@
 					if (el.type === "checkbox") {
 						const selected = values[el.name] ??= [];
 						if (el.checked) selected.push(el.value);
+					} else if (el.type === "radio") {
+						if (el.checked) values[el.name] = el.value;
 					} else values[el.name] = el.value;
 				}
 				if (search) values.query = search.value;
-				if (!server && !values.query && !controls().some(el => el.type === "checkbox" ? el.checked !== el.defaultChecked :
+				if (!server && !values.query && !controls().some(el => ["checkbox", "radio"].includes(el.type) ? el.checked !== el.defaultChecked :
 					el.tagName === "SELECT" ? el.selectedIndex > 0 : el.value)) {
 					localStorage.removeItem(key);
 					if (erase) erase.hidden = true;
@@ -67,6 +69,7 @@
 		for (const el of controls()) {
 			const value = record.values[el.name];
 			if (el.type === "checkbox") el.checked = Array.isArray(value) ? value.includes(el.value) : el.defaultChecked;
+			else if (el.type === "radio") el.checked = value === undefined ? el.defaultChecked : value === el.value;
 			else if (typeof value === "string" && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === value))) el.value = value;
 			if (el.value) {
 				const section = el.closest("details.more");
