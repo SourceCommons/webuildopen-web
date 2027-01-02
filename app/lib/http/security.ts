@@ -2,7 +2,7 @@ import type { Config } from "../config";
 
 export const TAG_PICKER_INTEGRITY = "sha256-6rFQutVAm2IrCFr3VmOLDkMEsdcny0K1fEFznBLt2AU=";
 export const COPY_INTEGRITY = "sha256-NGx4ejbKI542DAbUMC+W+tnc6YvFH/hZNLcvcWYKFPg=";
-export const MENTIONS_INTEGRITY = "sha256-J5Hhp74yENIBkRUCpj429WxIrr5ePPweP3w+O9nppas=";
+export const MENTIONS_INTEGRITY = "sha256-Fca7+Cf5dYwxvG5GYLsoUTUt/AREEWQb0gmdBkFnwRo=";
 export const FORMAT_INTEGRITY = "sha256-POz5OlnV18wtRHMcGcwrgbFb820+nvZvWJzwECu/kWU=";
 
 /**

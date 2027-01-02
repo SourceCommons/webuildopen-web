@@ -808,6 +808,7 @@
 	"kind.closed.moved": "moved",
 	"kind.closed.stopped": "stopped",
 	"team.invite": "Invite",
+	"team.handle": "@name",
 	"team.placeholder": "@name or email",
 	"error.team.unknown": "no account has this name here. For a GitHub or X account, choose its logo.",
 	"error.team.member": "this person is already on the team.",

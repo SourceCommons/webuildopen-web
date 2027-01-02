@@ -42,9 +42,11 @@ test("invite by either provider and choose where answers and counts appear", asy
 	await page.locator("textarea[name=criteria]").fill("Cartographes");
 	await page.locator("input[value=target]").check();
 	await page.locator(".invitee select").selectOption("email");
+	await expect(page.locator(".invitee input")).toHaveAttribute("placeholder", "Courriel");
 	await page.locator(".invitee input").fill("other@example.org");
 	await page.locator("button[value=invite]").click();
 	await page.locator(".invitee select").last().selectOption("github");
+	await expect(page.locator(".invitee input").last()).toHaveAttribute("placeholder", "@pseudo");
 	await page.locator(".invitee input").last().fill("@ruth");
 	await page.locator("input[name=label0]").fill("Quel territoire ?");
 	await page.locator("button[value=append]").click();

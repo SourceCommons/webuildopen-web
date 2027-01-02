@@ -808,6 +808,7 @@
 	"kind.closed.moved": "transférée",
 	"kind.closed.stopped": "non aboutie",
 	"team.invite": "Inviter",
+	"team.handle": "@pseudo",
 	"team.placeholder": "@pseudo ou courriel",
 	"error.team.unknown": "aucun compte ne porte ce nom ici. Pour un compte GitHub ou X, choisissez son logo.",
 	"error.team.member": "cette personne est déjà dans l’équipe.",
