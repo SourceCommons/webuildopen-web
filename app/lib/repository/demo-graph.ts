@@ -1,6 +1,7 @@
 import { SPACES, ITEMS, LINKS, MESSAGES, PROFILES } from "~/content/demo/data";
 import { freeSlug } from "../domain/slugs";
 import { stageOf } from "../domain/stages";
+import { shownTags } from "../domain/tags";
 import { tick } from "../domain/tasks";
 import {
 	type Item, type ItemFields, type Lang, LANGS, type Link, type Message, type Profile, type Revision, type Space,
@@ -249,7 +250,7 @@ export async function buildGraph(state: DemoState, translator: Translator): Prom
 	messages.sort((a, b) => a.at.localeCompare(b.at));
 	for (const [id, tags] of Object.entries(state.tags ?? {})) {
 		const item = items.get(id);
-		if (item) items.set(id, { ...item, tags: tags.ids, tagDetails: tags.details });
+		if (item) items.set(id, { ...item, tags: shownTags(tags.ids) });
 	}
 	for (const [id, spaces] of Object.entries(state.tagged ?? {})) {
 		const item = items.get(id);

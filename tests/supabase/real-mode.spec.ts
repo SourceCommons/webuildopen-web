@@ -56,7 +56,7 @@ test("Émile adds his project and what it lacks, in French", async ({ page }) =>
 	expect(await signedIn.text()).not.toContain("Private Name");
 
 	await page.getByRole("button", { name: /someone\/racines/ }).click();
-	await expect(page.getByLabel("Nom")).toHaveValue("Racines");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Racines");
 	await expect(page.getByLabel("Licence")).toHaveValue("MIT");
 	await expect(page.locator("#import-status a")).toHaveText("@someone");
 	await page.getByLabel("Communautés").fill("Généalogie");
@@ -357,7 +357,7 @@ test("refusals are explained, not crashes", async ({ page }) => {
 	await signIn(page, "Camille", "/fr/racines");
 	await expect(page.getByRole("button", { name: "Devenir propriétaire" })).toHaveCount(0);
 	await page.goto("/fr/ajouter");
-	await page.getByLabel("Nom").fill("Racine");
+	await page.getByLabel("Nom", { exact: true }).fill("Racine");
 	await page.getByLabel("Description").fill("essayer");
 	await page.getByRole("button", { name: "Publier" }).click();
 	const warning = page.getByText("Déjà sur le site");
@@ -685,7 +685,7 @@ test("one account can write in either language regardless of the page language",
 	await page.goto("/fr/storigin");
 	await expect(page.locator(".item-text .original")).toHaveCount(0);
 	await page.goto("/fr/ajouter");
-	await page.getByLabel("Nom").fill("Orchard");
+	await page.getByLabel("Nom", { exact: true }).fill("Orchard");
 	await page.getByLabel("Description").fill("Find nearby orchards and share them with your friends.");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(async () => {

@@ -14,6 +14,8 @@ export interface ImportedPage {
 	homepage?: string | null;
 	language?: string | null;
 	topics?: string[];
+	/** The topics of our own list that this page seems to be about. */
+	tags?: string[];
 }
 
 export interface Importer {

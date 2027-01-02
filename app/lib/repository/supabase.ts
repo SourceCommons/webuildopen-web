@@ -1,6 +1,7 @@
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
 import { draftContent } from "../http/agent-drafts";
 import { changedFields, withCurrent } from "../domain/edits";
+import { tagDetails } from "../domain/tags";
 import { invitationRows, teamRows } from "../domain/team";
 import { DomainError } from "../domain/errors";
 import { byInterest, duplicateIds, similarItems } from "../domain/search";
@@ -154,7 +155,7 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		async approveDraft(id, revision, selection) {
 			const args = { target: id, expected: revision };
 			const response = selection
-				? await client.rpc("approve_tagged_draft", { ...args, ids: selection.tags, details: selection.tagDetails })
+				? await client.rpc("approve_tagged_draft", { ...args, ids: selection, details: tagDetails(selection) })
 				: await client.rpc("approve_agent_draft", { ...args, maintain: true });
 			return requireCard(String(check(response)));
 		},
@@ -227,10 +228,6 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			if (space) query = query.contains("communities", [space]);
 			query = query.order("created_at", { ascending: false }).order("id");
 			return byInterest(cardRows.parse(check(await (newest ? query.limit(newest) : query))));
-		},
-
-		async matchingTagIds(query) {
-			return check(await client.rpc("matching_tags", { query })) as string[];
 		},
 
 		async searchItems(query, autocomplete) {
@@ -502,7 +499,8 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			return new Set((check(answer) as { message_id: string }[]).map((row) => row.message_id));
 		},
 
-		async publish(submission, image) {
+		async publish({ item, ...rest }, image) {
+			const submission = { ...rest, item: { ...item, tagDetails: tagDetails(item.tags ?? []) } };
 			requireUser();
 			const result = image
 				? await client.rpc("publish_with_image", { submission, picture: base64(image) })
@@ -573,9 +571,9 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 			check(await client.rpc("delete_item", { item: itemId }));
 		},
 
-		async setTags(item, ids, details) {
+		async setTags(item, ids) {
 			requireUser();
-			check(await client.rpc("set_tags", { item, ids, details }));
+			check(await client.rpc("set_tags", { item, ids, details: tagDetails(ids) }));
 		},
 
 		async setSpaces(itemId, names, lang) {

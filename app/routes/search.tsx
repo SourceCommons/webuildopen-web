@@ -20,7 +20,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const bare = fromHome && lang === "fr" ? typed.replace(/^des\s+/i, "") : typed;
 	const { repository } = getServices(context);
 	const query = bare.slice(0, LIMITS.query);
-	const { items, address, close, tagIds, tagDetails } = await findItems(repository, query);
+	const { items, address, close, tagIds } = await findItems(repository, query);
 	return {
 		page: pageInfo(lang, {
 			title: query ? t(lang, "search.title", { query }) : t(lang, "search.button"),
@@ -29,7 +29,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			noindex: true,
 		}),
 		query,
-		address, close, tags: tagRefs(lang, tagIds, tagDetails),
+		address, close, tags: tagRefs(lang, tagIds),
 		entries: items.map((item) => listEntry(lang, item)),
 		pictures: await peoplePictures(repository, items),
 	};

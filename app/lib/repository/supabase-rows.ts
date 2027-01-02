@@ -1,4 +1,4 @@
-import { tagDetails } from "../http/tags";
+import { shownTags } from "../domain/tags";
 import { githubLicense, publicHomepage } from "../importer/github";
 import { z } from "zod";
 import { slugify, wholeSentences } from "../domain/text";
@@ -64,13 +64,13 @@ const itemText = z.object({
 }));
 
 export const CARD_COLUMNS =
-	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url, tags, tag_details, solutions, offers, build_id, can_arrange, sections, sections_done";
+	"id, type, is_missing, url, license, created_by, created_at, texts, communities, needed_by, used_by, visits, likes, thanks, loves, wows, my_reaction, managed, can_manage, verified, stars, pushed_at, github_info, users, stage, outcome, moved_url, tags, solutions, offers, build_id, can_arrange, sections, sections_done";
 
 export const cardRows = z.array(
 	z.object({
 		id: z.string(), type: z.enum(ITEM_TYPES), is_missing: z.boolean(), url: z.string().nullable(),
 		license: z.string().nullable(), created_by: author, created_at: date, texts: z.array(itemText),
-		tag_details: tagDetails.optional(), solutions: z.array(z.string()).optional(),
+		solutions: z.array(z.string()).optional(),
 		offers: z.array(z.enum(RESOURCE_TYPES)), build_id: z.string().nullable(), can_arrange: z.boolean().nullable(),
 		sections: z.number(), sections_done: z.number(),
 		tags: z.array(z.string()).optional(), communities: z.array(z.string()), needed_by: z.number(), used_by: z.number(), users: z.number(),
@@ -87,7 +87,7 @@ export const cardRows = z.array(
 		const item: Item = {
 			id: row.id, type: row.type, isMissing: row.is_missing, url: row.url, license: row.license,
 			...(row.stage && { stage: row.stage }), ...(row.offers.length > 0 && { offers: row.offers }), ...(row.outcome && { outcome: row.outcome }), ...(row.moved_url && { movedUrl: row.moved_url }),
-			tagDetails: row.tag_details, tags: row.tags, spaces: row.communities, createdBy: row.created_by, createdAt: row.created_at,
+			tags: shownTags(row.tags), spaces: row.communities, createdBy: row.created_by, createdAt: row.created_at,
 			text: localized(row.texts), slugs: { fr: slug("fr"), en: slug("en") },
 		};
 		return { ...item, solutions: row.solutions, ...(row.build_id && { buildId: row.build_id }), canArrange: !!row.can_arrange,

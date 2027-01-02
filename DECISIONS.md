@@ -38,7 +38,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A very minimal wiki**: clear hierarchy, a few colours, nothing decorative.
 - **White background, no card and no shadow.** Icons go with languages, sign-in services, views, reactions, sharing and the
   stages of a request.
-- **A topic looks like a label to tie on**, with two cut corners and a small hole. It keeps one of ten pastel
+- **A topic looks like a small label to tie on**, with two cut corners and a small hole. It keeps one of ten pastel
   colours, with its name in a darker shade. Two labels side by side never share a colour.
 - **The black logo** is the favicon and stands next to "we build open" in the header. A small blue W marks
   verified accounts that can be reached.
@@ -209,10 +209,10 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Tags
 
-- **Tags describe a subject.** Projects and resources can have up to five.
-  Offer removable suggestions from the title, summary and repository topics. Once a person chooses, keep their choices.
-  Use one Wikidata item per subject. Match English and French names and aliases, keep the English name on the label
-  and the same slug in both languages. Link to the source at the bottom of the tag page.
+- **Tags come from one short list**, in `app/content/tags.json`: about twenty broad topics, in small letters, in the language
+  of the reader. The form shows them all, and a project or a resource takes up to three. A narrower subject belongs to the
+  topic that covers it, so the list grows only when a real group of pages has nowhere to go.
+  The site ticks the topics that an imported repository mentions. Once a person chooses, keep their choices.
 - **The language menu sits at the right end of the footer.** Write “English” and “Français” in full.
 ## Translation and AI
 
@@ -252,9 +252,9 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Writing
 
-- **Everything is translated** into the language of the reader, including what others write. Community names
-  stay as given and tags keep their English names. A sentence that contains it must work with every name, in both languages. Otherwise, the name
-  stands alone.
+- **Everything is translated** into the language of the reader, including what others write. The name
+  that a person gave stays as given. A sentence that contains it must work with every name, in both languages. Otherwise, the
+  name stands alone.
 - **Write in French first.** Read the answer aloud before adapting it into idiomatic English. Keep the same facts in
   both versions. Leave out anything cut from the French.
 - **Keep a good question and answer it directly.** Stop when the reader has the answer. “Search for your idea” needs

@@ -1,4 +1,3 @@
-import { matchingTags } from "../domain/tags";
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
 import { RELIEF } from "~/content/demo/relief";
 import { stageOf } from "../domain/stages";
@@ -355,7 +354,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			try {
 				await session.setDemo({ ...initial, agentDraft: null });
 				const { ownerNetwork, ownerHandle, ...fields } = draft.content;
-				const item = await this.publish({ item: { ...fields, ...selection }, maintain: true });
+				const item = await this.publish({ item: { ...fields, ...(selection && { tags: selection }) }, maintain: true });
 				await this.changeTeam(item.id, { member: null, operation: "owner", network: ownerNetwork, identifier: ownerHandle });
 				return item;
 			} catch (error) {
@@ -471,11 +470,6 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async listItems(filter) {
 			const found = cards(await load(), filter);
 			return byInterest(filter.newest ? found.toSorted((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, filter.newest) : found);
-		},
-
-		async matchingTagIds(query) {
-			const tags = [...(await load()).items.values()].flatMap(item => item.tagDetails ?? []);
-			return matchingTags(query, tags).map(tag => tag.id);
 		},
 
 		async searchItems(query, autocomplete) {
@@ -795,7 +789,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			state = {
 				...state, additions: state.additions + 1, items: [...state.items, stored(item, id)],
 				...(item.todo && { taskIds: { ...state.taskIds, [id]: (tasksOf(item.todo) ?? []).map(() => crypto.randomUUID()) } }),
-				...(item.tags?.length && { tags: { ...state.tags, [id]: { ids: item.tags, details: item.tagDetails ?? [] } } }),
+				...(item.tags?.length && { tags: { ...state.tags, [id]: { ids: item.tags } } }),
 			};
 			if (item.type === "build" && !item.goal) throw new DomainError("error.goal");
 			// A group build always has someone to look after it.
@@ -921,7 +915,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			await save({ ...session.demo, removed: [...(session.demo.removed ?? []), itemId] });
 		},
 
-		async setTags(itemId, ids, details) {
+		async setTags(itemId, ids) {
 			const graph = await load();
 			const { user } = requireUser(graph);
 			const item = requireItem(graph, itemId);
@@ -929,7 +923,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				throw new DomainError("error.edit.not_yours");
 			}
 			checkEditCount(session.demo);
-			await save({ ...session.demo, tags: { ...session.demo.tags, [itemId]: { ids, details } } });
+			await save({ ...session.demo, tags: { ...session.demo.tags, [itemId]: { ids } } });
 		},
 
 		async setSpaces(itemId, names) {

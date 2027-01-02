@@ -1,4 +1,3 @@
-import type { TagInfo } from "../domain/tags";
 import type { Move, Outcome } from "./stages";
 
 /** Languages the interface is written in. People may write in any language. */
@@ -72,9 +71,8 @@ export interface Item {
 	/** Null means unknown, never "open". */
 	license: string | null;
 	spaces: string[];
-	/** Wikidata IDs shared by all translations. */
+	/** Topics of the short list, shared by all translations. */
 	tags?: string[];
-	tagDetails?: TagInfo[];
 	createdBy: string;
 	createdAt: string;
 	text: Localized<ItemFields>;

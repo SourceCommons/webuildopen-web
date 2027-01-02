@@ -30,12 +30,11 @@ test("the recipient edits a private draft before publishing it", async ({ page }
 	await checkDescription();
 	expect((await page.request.get("/en/atlas-trails.md")).status()).toBe(404);
 	expect(await (await page.request.get("/en/search.md?q=Atlas")).text()).not.toContain("Atlas Trails");
-	await page.getByRole("button", { name: "Remove Map", exact: true }).click();
-	await page.fill("#tag-search", "Paris");
-	await page.locator("#tag-search").press("Enter");
+	await page.getByRole("checkbox", { name: "maps", exact: true }).uncheck();
+	await page.getByRole("checkbox", { name: "cities", exact: true }).check();
 	await page.getByRole("button", { name: "Approve and publish" }).click();
 	await expect(page).toHaveURL(/\/en\/atlas-trails/);
-	await expect(page.locator(".facts .label")).toHaveText("Paris");
+	await expect(page.locator(".facts .label")).toHaveText("cities");
 	await expect(page.locator(".draft-banner")).toHaveCount(0);
 	await checkDescription();
 	await expect(page.locator('a[href="https://x.com/atlas_trails"]')).toBeVisible();

@@ -1,41 +1,27 @@
-import { MAX_TAGS, TAGS, tagTerms, tagById } from "~/lib/domain/tags";
-import { tagDetails } from "~/lib/http/tags";
+import { MAX_TAGS, topicId, topicName, TOPICS } from "~/lib/domain/tags";
 import type { FormError } from "~/lib/http/forms";
-import { TAGS_INTEGRITY } from "~/lib/http/security";
+import { labelColours } from "~/lib/views/present";
 import { ErrorText } from "./forms";
 import { useTexts } from "./shell";
 
-function readDetails(data: string) {
-	try { return tagDetails.parse(JSON.parse(data)).filter(tag => !tagById.has(tag.id)); }
-	catch { return []; }
-}
-
-export function TagField({ value = "", error, data = "[]", suggest, topics }: {
-	value?: string; error?: FormError; data?: string; suggest?: boolean; topics?: string;
-}) {
+/** A short list, shown whole: nothing to search, a box to tick. */
+export function TagField({ value = "", error }: { value?: string; error?: FormError }) {
 	const { t, lang } = useTexts();
-	const extra = readDetails(data);
-	return <div className="field" data-tags={MAX_TAGS} data-none={t("tags.none")} data-full={t("tags.full")}
-		data-source={`/${lang}/actions/tags`} data-suggest={suggest || undefined} data-topics={topics}
-		data-wait={t("tags.wait")} data-retry={t("tags.retry")} data-placeholder={t("tags.placeholder")} data-remove={t("tags.remove")}>
-		<label htmlFor="tags">{t("tags.label")}</label>
-		<input type="hidden" name="tagPicker" value="1" />
-		<input type="hidden" name="tagData" defaultValue={JSON.stringify(extra)} />
-		<select id="tags" multiple name="tags" defaultValue={value.split(",")}>
-			{[...TAGS, ...extra].map(tag => <option key={tag.id} value={tag.id} data-extra={!tagById.has(tag.id) || undefined} data-name={tag.name} data-terms={tagTerms(tag).join("|")}>
-				{tag.name}{tag.fr !== tag.name && " · " + tag.fr}
-			</option>)}
-		</select>
-		<div hidden className="tag-control">
-			<div className="selected-tags" />
-			<div className="tag-query">
-				<input id="tag-search" maxLength={80} role="combobox" autoComplete="off" aria-autocomplete="list" aria-expanded="false"
-					aria-controls="tag-options" aria-describedby="tag-status" aria-invalid={!!error || undefined} />
-				<div className="mention-menu"><div role="listbox" aria-label={t("facts.topics")} id="tag-options" hidden /></div>
+	const chosen = value.split(",").map(topicId);
+	return (
+		<fieldset className="topic-field" aria-describedby={error ? "tags-error" : undefined}>
+			<legend>{t("tags.label", { max: String(MAX_TAGS) })}</legend>
+			{/* Says that the boxes were shown, even when none is ticked. */}
+			<input type="hidden" name="asksTags" value="yes" />
+			<div className="topic-picks">
+				{TOPICS.toSorted((a, b) => topicName(lang, a).localeCompare(topicName(lang, b), lang)).map(topic => (
+					<label key={topic.id} className={`label label-${labelColours([topic.id])[0]}`}>
+						<input type="checkbox" name="tags" value={topic.id} defaultChecked={chosen.includes(topic.id)} />
+						<span>{topicName(lang, topic)}</span>
+					</label>
+				))}
 			</div>
-			<div className="hint" id="tag-status" role="status" />
-		</div>
-		<ErrorText error={error} />
-		<script src="/tags.js" integrity={TAGS_INTEGRITY} defer />
-	</div>;
+			<ErrorText error={error} id="tags-error" />
+		</fieldset>
+	);
 }

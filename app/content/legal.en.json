@@ -68,7 +68,6 @@
 				"title": "Who processes it?",
 				"text": [
 					"Supabase keeps accounts, texts and uploaded photos, on servers in Canada.",
-					"For tag suggestions, the site sends your tag search and selected identifiers to Wikidata. Your draft text stays on the site.",
 					"Cloudflare hosts the site, translates published texts and private messages and resizes photos, on its servers around the world. Cloudflare commits not to train models with these texts.",
 					"GitHub, Google or X know that you sign in to the site if you use them to do so. Their own rules apply."
 				]

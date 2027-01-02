@@ -109,7 +109,7 @@ export const ITEMS: SeedItem[] = [
 	{
 		id: "petit-relief", type: "project", isMissing: false,
 		url: "https://example.org/petit-relief", license: null,
-		spaces: ["maps"], tags: ["Q12014035", "Q229367"], createdBy: "atelier-nord", createdAt: "2026-12-03T11:00:00Z",
+		spaces: ["maps"], tags: ["Q4006", "Q3966"], createdBy: "atelier-nord", createdAt: "2026-12-03T11:00:00Z",
 		slugs: same("petit-relief"), lang: "fr",
 		fields: {
 			title: "Petit Relief",

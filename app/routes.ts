@@ -44,7 +44,6 @@ export default [
 	index("routes/root-redirect.tsx"),
 	...LANGS.map(pages),
 	route(":lang/actions/mentions", "routes/mentions.tsx"),
-	route(":lang/actions/tags", "routes/tag-search.tsx"),
 	route(":lang/actions/projects", "routes/project-search.tsx"),
 	route(":lang/actions/relations", "routes/relations.tsx"),
 	route(":lang/actions/import", "routes/import.tsx"),

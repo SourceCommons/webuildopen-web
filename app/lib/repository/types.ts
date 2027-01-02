@@ -1,4 +1,3 @@
-import type { TagInfo } from "../domain/tags";
 import type { AgentDraft, DraftContent } from "../http/agent-drafts";
 import { type Move, type Outcome, type Stage, stageOf } from "../domain/stages";
 import type { Task } from "../domain/tasks";
@@ -49,7 +48,6 @@ export interface NewItem {
 	/** Names as typed. The ones that nobody used yet become new spaces. */
 	spaces: string[];
 	tags?: string[];
-	tagDetails?: TagInfo[];
 }
 
 /** What the add page publishes, in one go. */
@@ -115,7 +113,7 @@ export interface Repository {
 	removeDraftImage(id: string, revision: string): Promise<void>;
 	rejectDraft(id: string, revision: string, reason: string): Promise<void>;
 	recentRefusals(): Promise<{ id: string; title: string; rejected_at: string; reason: string }[]>;
-	approveDraft(id: string, revision: string, selection?: { tags: string[]; tagDetails: TagInfo[] }): Promise<ItemCard>;
+	approveDraft(id: string, revision: string, tags?: string[]): Promise<ItemCard>;
 	team(page: string): Promise<TeamMember[]>;
 	changeTeam(page: string, change: TeamChange): Promise<void>;
 	invitations(): Promise<Invitation[]>;
@@ -127,8 +125,7 @@ export interface Repository {
 	getItems(ids: string[]): Promise<Map<string, ItemCard>>;
 	/** What most projects need or use first, then the newest. */
 	listItems(filter: ItemFilter): Promise<ItemCard[]>;
-	matchingTagIds(query: string): Promise<string[]>;
-	setTags(itemId: string, ids: string[], details: TagInfo[]): Promise<void>;
+	setTags(itemId: string, ids: string[]): Promise<void>;
 	/** Missing pieces and existing things together, best match first. */
 	searchItems(query: string, autocomplete?: boolean): Promise<ItemCard[]>;
 	/** Close names to check before publishing, in any language. */

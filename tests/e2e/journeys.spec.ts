@@ -43,7 +43,7 @@ test("asking for something proposes the missing piece that already exists", asyn
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Émile" }).click();
 
-	await page.getByLabel("Nom").fill("Cadastre parlant");
+	await page.getByLabel("Nom", { exact: true }).fill("Cadastre parlant");
 	await page.getByLabel("Description").fill("Retrouver la maison d’un aïeul");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.getByText("La page est publiée.")).toBeVisible();
@@ -177,7 +177,7 @@ test("a built piece turns blue everywhere, and each project confirms for itself"
 
 test("a new name moves the address, and the former one redirects", async ({ page }) => {
 	await signIn(page, "fr", "Émile", "/fr/lecteur-d-arbres/modifier");
-	await page.getByLabel("Nom").fill("Lecteur de familles");
+	await page.getByLabel("Nom", { exact: true }).fill("Lecteur de familles");
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
 	await expect(page).toHaveURL(/\/fr\/lecteur-de-familles$/);
 	const former = await page.request.get("/fr/lecteur-d-arbres", { maxRedirects: 0 });
@@ -226,7 +226,7 @@ test("a repository fills in the fields, from the list or from its address", asyn
 	await expect(url).toHaveValue("");
 	await page.getByRole("button", { name: /exemple\/carnet-de-terrain/ }).click();
 	await expect(url).toHaveValue("https://github.com/exemple/carnet-de-terrain");
-	await expect(page.getByLabel("Nom")).toHaveValue("Carnet de terrain");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Carnet de terrain");
 	await expect(page.locator("#license")).toHaveValue("MIT");
 	await url.fill("");
 	await url.click({ position: { x: 400, y: 18 } });
@@ -236,14 +236,14 @@ test("a repository fills in the fields, from the list or from its address", asyn
 	await expect(page.getByRole("option", { name: "exemple/old-letters" })).toBeVisible();
 	await url.press("ArrowDown");
 	await url.press("Enter");
-	await expect(page.getByLabel("Nom")).toHaveValue("Old letters");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Old letters");
 	await expect(page.getByLabel("Description")).toHaveValue("Read and sort the letters of your family");
 	await expect(page.locator(".char-count")).toHaveText("Read and sort the letters of your family".length + "/320");
 	// The language follows the final description, including any edits after import.
 	await expect(page.locator("#lang")).toHaveValue("auto");
 	await url.fill("github.com/quelqu-un/carnet-de-bord/blob/main/script.py");
 	await expect(page.locator(".recent-repo")).toBeHidden();
-	await expect(page.getByLabel("Nom")).toHaveValue("Carnet de bord");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Carnet de bord");
 	await expect(url).toHaveValue("github.com/quelqu-un/carnet-de-bord/blob/main/script.py");
 	await expect(page.getByText(/Mode démo.*le formulaire est rempli avec un exemple/)).toBeVisible();
 });
@@ -252,7 +252,7 @@ test("errors are written in full, and nothing typed is lost", async ({ page }) =
 	await signIn(page, "fr", "Ruth", "/fr/ajouter?kind=resource");
 	await expect(page.locator("#url")).toBeFocused();
 	await expect(page.locator("#url")).toHaveAccessibleDescription(/GitHub.*Hugging Face/);
-	await page.getByLabel("Nom").fill("Mon outil");
+	await page.getByLabel("Nom", { exact: true }).fill("Mon outil");
 	await page.getByLabel("Description").fill("compter des moutons");
 	// Nothing is chosen for the person.
 	await expect(page.getByLabel("Type", { exact: true })).toHaveValue("");
@@ -260,7 +260,7 @@ test("errors are written in full, and nothing typed is lost", async ({ page }) =
 	await page.getByLabel("Adresse", { exact: true }).fill("mon outil");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.locator(".error")).toContainText("cette adresse n’est pas valide");
-	await expect(page.getByLabel("Nom")).toHaveValue("Mon outil");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Mon outil");
 	// The page opens on what is left to correct, and completes a bare address by itself.
 	await expect(page.getByLabel("Adresse", { exact: true })).toBeFocused();
 	await page.getByLabel("Adresse", { exact: true }).fill("example.org/outil");
@@ -347,13 +347,13 @@ test("the animal grid fits a phone and a new choice replaces the previous one", 
 test("guests can prepare a project and publish only after review", async ({ page }) => {
 	await page.goto("/fr/ajouter");
 	await expect(page.locator("main")).not.toContainText(/sans compte|30 minutes/i);
-	await page.getByLabel("Nom").fill("Atlas de poche");
+	await page.getByLabel("Nom", { exact: true }).fill("Atlas de poche");
 	await page.getByLabel("Description").fill("Repérer les jardins de quartier");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.getByText("Brouillon enregistré dans ce navigateur pour 30 minutes.")).toBeVisible();
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Ruth" }).click();
-	await expect(page.getByLabel("Nom")).toHaveValue("Atlas de poche");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Atlas de poche");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page).toHaveURL(/\/fr\/atlas-de-poche$/);
 	await expect(page.locator(".flash")).toContainText("La page est publiée");
@@ -400,7 +400,7 @@ test("saving one thing never brings back an older text", async ({ page, context 
 	await signIn(page, "fr", "Ruth", "/fr/vieux-papiers/modifier");
 	const other = await context.newPage();
 	await other.goto("/fr/vieux-papiers/modifier");
-	await other.getByLabel("Nom").fill("Papiers de famille");
+	await other.getByLabel("Nom", { exact: true }).fill("Papiers de famille");
 	await other.getByLabel("Description").fill("Lire les actes de sa famille.");
 	await other.getByRole("button", { name: "Enregistrer" }).click();
 	await expect(other.getByText("Vos modifications sont enregistrées.")).toBeVisible();
@@ -423,7 +423,7 @@ test("people show the three most viewed pages and link to the full list", async 
 	await page.setExtraHTTPHeaders({ "Sec-Purpose": "prefetch" });
 	for (const name of ["Herbier", "Cadastre", "Boussole"]) {
 		await page.goto("/fr/ajouter");
-		await page.getByLabel("Nom").fill(name);
+		await page.getByLabel("Nom", { exact: true }).fill(name);
 		await page.getByLabel("Description").fill("Une collection à partager");
 		await page.getByRole("button", { name: "Publier" }).click();
 		await expect(page.locator("h1")).toContainText(name);
@@ -464,7 +464,7 @@ test("a project says what it does best and where to contribute", async ({ page }
 
 test("a project close to another one is invited to strengthen it", async ({ page }) => {
 	await signIn(page, "fr", "Émile", "/fr/ajouter");
-	await page.getByLabel("Nom").fill("Vieux papiers v2");
+	await page.getByLabel("Nom", { exact: true }).fill("Vieux papiers v2");
 	await page.getByLabel("Description").fill("Lire des actes anciens");
 	await page.getByRole("button", { name: "Publier" }).click();
 	await expect(page.getByText("Un projet qui existe déjà gagne à recevoir votre aide.")).toBeVisible();

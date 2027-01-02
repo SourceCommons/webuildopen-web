@@ -1,4 +1,4 @@
-import { TAGS_INTEGRITY, COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
+import { COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -6,7 +6,7 @@ import { signIn } from "./helpers";
 
 const OPEN_PAGES = [
 	"/fr", "/en", "/fr/registres-anciens-transcrits", "/en/tree-reader", "/fr/vieux-papiers", "/fr/gedcom",
-	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/tags/hiking-Q12014035", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
+	"/fr/ruth", "/fr/demandes", "/fr/chantiers", "/fr/carte-commune-des-paroisses", "/en/shared-map-of-parishes/history", "/fr/personnes", "/fr/tags/maps", "/fr/petit-relief", "/fr/recherche?q=ancien", "/fr/recherche?q=introuvable",
 	"/fr/modifications", "/fr/lecteur-d-arbres/historique", "/fr/connexion", "/en/about", "/fr/feuille-de-route", "/en/roadmap", "/fr/confidentialite", "/en/terms",
 	"/fr/projets?sort=views", "/fr/nulle-part", "/fr/ajouter", "/en/add?kind=missing",
 ];
@@ -111,7 +111,7 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 		const allowed = ["drafts", ...(path.includes("/ajouter") || path.includes("/add?") || /\/(registres-anciens-transcrits|carte-commune-des-paroisses)$/.test(path) ? ["editor"] : [])];
 		const copy = `<script src="/copy.js" integrity="${COPY_INTEGRITY}" defer=""></script>`;
 		expect(html, path).toContain(copy);
-		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, "").replace(`<script src="/tags.js" integrity="${TAGS_INTEGRITY}" defer=""></script>`, ""));
+		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, ""));
 		const withoutFormatting = remaining.replace(/<script src="\/(format|mentions)\.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/g, (_, name, integrity) => {
 			expect(integrity).toBe(name === "format" ? FORMAT_INTEGRITY : MENTIONS_INTEGRITY);
 			return "";
@@ -247,7 +247,7 @@ test("an assistant can write a page, and the person reads it again before publis
 	expect(filled).not.toContain("…");
 	await page.goto(filled);
 	await expect(page.getByText("Ce formulaire a été prérempli.")).toBeVisible();
-	await expect(page.getByLabel("Nom")).toHaveValue("Atlas de poche");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Atlas de poche");
 	await expect(page.getByLabel("Description")).toHaveValue("Garder ses cartes hors ligne & les partager.");
 	await expect(page.getByLabel("Adresse (facultatif)")).toHaveValue("https://example.org/atlas");
 
@@ -746,7 +746,7 @@ test("the switch of a page leaves the messages alone, and the lists keep their p
 	await expect(page.getByText("Agreed on keeping the spelling.")).toBeHidden();
 });
 
-test("a tag has one English name and its own page, separate from communities", async ({ page }) => {
+test("a tag is written in the language of the reader and its own page, separate from communities", async ({ page }) => {
 	for (const path of ["/fr", "/fr/ajouter"]) {
 		await page.goto(path);
 		await expect(page.locator("#spaces, [name=picked]")).toHaveCount(0);
@@ -756,15 +756,18 @@ test("a tag has one English name and its own page, separate from communities", a
 	const row = (name: string) => page.locator(".facts tr").filter({ has: page.getByRole("rowheader", { name, exact: true }) });
 	await expect(row("Communauté")).toHaveCount(0);
 	const labels = row("Étiquettes").getByRole("link");
-	await expect(labels).toHaveText(["Hiking", "3D printing"]);
+	await expect(labels).toHaveText(["cartes", "matériel"]);
 	const colours = await labels.evaluateAll((all) => all.map((one) => getComputedStyle(one.firstElementChild!).backgroundColor));
 	expect(new Set(colours).size).toBe(2);
-	for (const label of await labels.all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(43);
+	for (const label of await labels.all()) expect((await label.boundingBox())!.height).toBeGreaterThanOrEqual(24);
 	await labels.first().click();
-	await expect(page).toHaveURL("/fr/tags/hiking-Q12014035");
-	await expect(page.locator("h1 .label")).toHaveText("Hiking");
+	await expect(page).toHaveURL("/fr/tags/maps");
+	await expect(page.locator("h1 .label")).toHaveText("cartes");
+	// An address from before the short list still leads to its topic.
+	await page.goto("/fr/tags/hiking-Q12014035");
+	await expect(page).toHaveURL("/fr/tags/maps");
 	await expect(page.getByRole("link", { name: "Rejoindre la communauté" })).toHaveCount(0);
 	await page.goto("/fr/recherche?q=randonn%C3%A9e");
 	await expect(page.getByRole("heading", { name: "Étiquette", exact: true })).toBeVisible();
-	await expect(page.locator("main .label")).toHaveAttribute("href", "/fr/tags/hiking-Q12014035");
+	await expect(page.locator("main .label")).toHaveAttribute("href", "/fr/tags/maps");
 });
