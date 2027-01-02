@@ -2,7 +2,7 @@ import { type ItemCard, isPeople, LANGS } from "~/lib/domain/types";
 import {
 	type Alternates, bothLangs, homePath, itemPath, type PageKey, pagePath,
 } from "~/lib/i18n/paths";
-import { tagById, tagPath } from "~/lib/domain/tags";
+import { tagPath, TOPICS } from "~/lib/domain/tags";
 import { matches } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
 import { isBareProfile } from "~/lib/views/item-page";
@@ -46,9 +46,8 @@ export async function loader({ context }: Route.LoaderArgs) {
 			const listed = items.filter((item) => matches(item, LISTS[key]));
 			if (listed.length > 0) entries.push({ addresses: bothLangs((lang) => pagePath(lang, key)), changed: newest(listed) });
 		}
-		for (const id of new Set(items.flatMap(item => item.tags ?? []))) {
-			const tag = tagById.get(id) ?? items.find(item => item.tags?.includes(id))?.tagDetails?.find(one => one.id === id);
-			if (tag) entries.push({ addresses: bothLangs(lang => tagPath(lang, tag)) });
+		for (const topic of TOPICS) {
+			if (items.some(item => item.tags?.includes(topic.id))) entries.push({ addresses: bothLangs(lang => tagPath(lang, topic)) });
 		}
 		for (const item of items) {
 			if (isBareProfile(item, works(item))) continue;

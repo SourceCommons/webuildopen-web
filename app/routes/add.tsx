@@ -1,4 +1,4 @@
-import { resolveTags } from "~/lib/wikidata.server";
+import { topicsIn } from "~/lib/domain/tags";
 import { joinTags, tagField } from "~/lib/http/tags";
 import { data, redirect } from "react-router";
 import { z } from "zod";
@@ -104,7 +104,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		requests: [...new Set([...(first ? [first] : []), ...gathered])].slice(0, GATHERED).map((one) => itemRef(lang, one)),
 		prefilled: draft ?? {
 			forBuild, sections: first?.id ?? "", goal: "", offers: "",
-			topics: imported?.topics?.join(",") ?? "",
+			tags: imported?.tags?.join() ?? topicsIn(written("title"), written("summary")).join(),
 			forRequest,
 			importedFields: imported ? importFields.filter(key => imported[key] && (key !== "type" || isResource(imported.type))).join(",") : "",
 			title: imported?.title.slice(0, limits.title).toWellFormed() ?? written("title"),
@@ -193,9 +193,6 @@ export async function action({ request, context }: Route.ActionArgs) {
 			?? textLanguage(parsed.value.lang, parsed.value.title)
 			?? writingLang.safeParse(draft?.fallback).data ?? lang,
 	};
-	const tagDetails = await resolveTags(value.tags);
-	if (!tagDetails) return answer("form", { tags: { key: "error.tags.unknown" } });
-	form.set("tagData", JSON.stringify(tagDetails));
 	const details: Record<string, string> = kind === "missing" ? { body: value.body, already: value.already, todo: value.todo, goal: value.goal }
 		: kind === "build" ? { goal: value.goal } : {};
 	const title = kind === "missing" ? nameFromPhrase(value.title, value.lang) : value.title;
@@ -218,7 +215,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 			kind, ...details, title: value.title, summary: value.summary, lang: parsed.value.lang, fallback: value.lang,
 			url: value.url ?? "", type: value.type ?? "", license: value.license,
 			tags: value.tags.join(","),
-			tagData: JSON.stringify(tagDetails.map(({ id, name }) => ({ id, name, fr: name }))), maintain: value.maintain === "yes" ? "yes" : "",
+			maintain: value.maintain === "yes" ? "yes" : "",
 			project: "",
 			...(imageKey && (kind === "project" || kind === "resource") ? { imageKey } : {}),
 		});
@@ -260,7 +257,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		return answer("form", { image: { key: "error.photo" } });
 	}
 	const item: NewItem = {
-		lang: value.lang, spaces: [], tags: value.tags, tagDetails, title, ...details, summary: toSentence(value.summary, limits.summary), isMissing: kind === "missing",
+		lang: value.lang, spaces: [], tags: value.tags, title, ...details, summary: toSentence(value.summary, limits.summary), isMissing: kind === "missing",
 		...(kind === "project" && value.offers.length > 0 && { offers: value.offers }),
 		type: kind === "project" || kind === "standard" || kind === "build" ? kind : (value.type ?? "code"),
 		url: kind === "missing" || kind === "build" ? null : value.url,

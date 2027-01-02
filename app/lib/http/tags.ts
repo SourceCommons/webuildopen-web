@@ -1,20 +1,20 @@
 import { z } from "zod";
-import { MAX_TAGS } from "../domain/tags";
+import { MAX_TAGS, shownTags, TOPICS } from "../domain/tags";
 
-export const qid = /^Q[1-9]\d{0,11}$/;
-export const tagIds = z.array(z.string().regex(qid, "error.tags.unknown"))
+const isTopic = (id: string) => TOPICS.some(topic => topic.id === id);
+
+export const tagIds = z.array(z.string().refine(isTopic, "error.tags.unknown"))
 	.max(MAX_TAGS, "error.tags.many")
-	.refine(ids => new Set(ids).size === ids.length, "error.tags.duplicate");
-export const tagDetails = z.array(z.object({
-	id: z.string().regex(qid), name: z.string().min(1).max(120), fr: z.string().max(120),
-	aliases: z.array(z.string().max(80)).max(6).optional(),
-})).max(MAX_TAGS);
+	.refine(ids => new Set(ids).size === ids.length, "error.tags.unknown");
+
+/** Agents may still send a narrower subject: it becomes the topic that covers it. */
+export const sentTags = z.array(z.string().regex(/^Q[1-9]\d{0,11}$/)).max(5).transform(ids => shownTags(ids));
 
 export const tagField = (allowed: boolean) => z.string()
 	.transform(text => text ? text.split(",").map(id => id.trim()) : [])
 	.pipe(tagIds.refine(ids => allowed || !ids.length, "error.tags.unknown"));
 
-/** The native list sends one value per selection. Drafts store one string. */
+/** One box for each topic. Drafts store one string. */
 export function joinTags(form: FormData) {
-	if (form.has("tags") || form.has("tagPicker")) form.set("tags", form.getAll("tags").join(","));
+	if (form.has("tags") || form.has("asksTags")) form.set("tags", form.getAll("tags").join(","));
 }

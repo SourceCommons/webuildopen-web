@@ -1,3 +1,4 @@
+import { topicsIn } from "../domain/tags";
 import type { Services } from "../services.server";
 import { parseRepositoryAddress, readableName } from "./addresses";
 import type { ImportedPage } from "./types";
@@ -11,6 +12,7 @@ export async function prefill(services: Services, address: string, own: OwnRepos
 	const fresh = cached && (services.config.mode === "demo" || (cached.description.trim() && cached.license))
 		? null : await services.importer.read(repo.url);
 	const { title, summary } = services.limits;
+	const topics = fresh?.topics ?? cached?.topics;
 	return {
 		...fresh,
 		url: fresh?.url ?? repo.url,
@@ -21,7 +23,8 @@ export async function prefill(services: Services, address: string, own: OwnRepos
 		isExample: !cached && !!fresh?.isExample,
 		organization: fresh?.organization ?? cached?.organization,
 		language: fresh?.language ?? cached?.language,
-		topics: fresh?.topics ?? cached?.topics,
+		topics,
+		tags: topicsIn(...topics ?? [], fresh?.title || readableName(repo.name), fresh?.summary || cached?.description),
 		owner: fresh?.owner ?? (repo.host === "github" ? repo.owner : undefined),
 	};
 }

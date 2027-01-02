@@ -1,53 +1,35 @@
 import { expect, test } from "@playwright/test";
 import { signIn } from "./helpers";
 
-test("suggest, remove, publish without a community and later edit the same bilingual tags", async ({ page }) => {
+test("choose topics from the short list, find them again in a draft and edit them later", async ({ page }) => {
 	await signIn(page, "fr", "Émile", "/fr/ajouter?kind=project");
 	await page.fill("#title", "Florilège");
-	await page.fill("#summary", "La généalogie à Paris.");
-	await expect(page.locator(".selected-tags button")).toHaveCount(2);
-	const search = page.locator("#tag-search");
-	await search.click();
-	await page.getByRole("button", { name: "Retirer Paris" }).click();
-	await page.fill("#summary", "La généalogie à Paris et ailleurs.");
-	await search.fill("urbanisme");
-	await search.press("Enter");
-	await expect(page.locator(".selected-tags button")).toHaveCount(2);
+	await page.fill("#summary", "Des arbres généalogiques à feuilleter.");
+	const topic = (name: string) => page.getByRole("checkbox", { name, exact: true });
+	for (const name of ["généalogie", "villes", "histoire"]) await topic(name).check();
+	// Three at most: the others wait.
+	await expect(page.locator(".topic-picks label", { hasText: "cartes" })).toHaveCSS("pointer-events", "none");
+	await topic("histoire").uncheck();
 	await page.reload();
-	await expect(page.locator(".selected-tags")).toContainText("Urban planning");
-	await expect(page.locator(".selected-tags")).not.toContainText("Paris");
+	await expect(topic("villes")).toBeChecked();
+	await expect(topic("histoire")).not.toBeChecked();
 	await page.locator(".publish-row .primary").click();
 	await expect(page).toHaveURL(/florilege/);
+	await expect(page.locator(".facts .label")).toHaveText(["généalogie", "villes"]);
 	await page.goto("/fr/florilege/modifier");
-	await page.getByRole("button", { name: "Retirer Genealogy" }).click();
-	await search.fill("Paris");
-	await page.locator("#tag-options [role=option]").first().click();
-	await page.locator("form:has(#tag-search) button.primary").click();
-	await expect(page.locator(".facts")).toContainText("Paris");
-	await expect(page.locator(".facts")).not.toContainText("Genealogy");
+	await topic("généalogie").uncheck();
+	await topic("cartes").check();
+	await page.locator("form:has(.topic-picks) button.primary").click();
+	await expect(page.locator(".facts")).toContainText("cartes");
+	await expect(page.locator(".facts")).not.toContainText("généalogie");
 	await page.goto("/fr/recherche?q=urbanisme");
 	await expect(page.locator("main")).toContainText("Florilège");
-	await page.locator('main a[href="/fr/tags/urban-planning-Q69883"]').first().click();
-	await expect(page.locator("main a[href$='/Q69883']")).toHaveText(/Wikidata/);
+	await page.locator('main a[href="/fr/tags/cities"]').first().click();
 	await page.locator(".language-choice summary").click();
 	await page.getByRole("contentinfo").getByRole("link", { name: "English", exact: true }).click();
-	await expect(page).toHaveURL(/en\/tags\/urban-planning-Q69883$/);
+	await expect(page).toHaveURL(/en\/tags\/cities$/);
+	await expect(page.locator("h1")).toHaveText("cities");
 	await expect(page.locator("main")).toContainText("Florilège");
-});
-
-test("online suggestions outside the local set survive reloading a resource and respect the limit", async ({ page }) => {
-	await page.route("**/actions/tags?*", route => route.fulfill({ json: [
-		{ id: "Q142", name: "France", fr: "France", description: "country" },
-	] }));
-	await page.goto("/en/add?kind=resource");
-	await page.fill("#title", "Paris Toronto Vancouver Sofia");
-	await expect(page.locator(".selected-tags button")).toHaveCount(4);
-	await page.fill("#tag-search", "france");
-	await page.getByRole("option", { name: /France.*country/ }).click();
-	await expect(page.locator("#tag-search")).toHaveAttribute("readonly", "");
-	await page.reload();
-	await page.getByRole("button", { name: "Remove France" }).click();
-	await expect(page.locator("#tag-search")).toBeEditable();
 });
 
 test("a resource can answer a request in one confirmation", async ({ page }) => {

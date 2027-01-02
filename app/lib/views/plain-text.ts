@@ -68,7 +68,7 @@ export function surroundings(
 		builds: item.isMissing ? linked("part_of", "to").filter((one) => one.type === "build") : [],
 		sections: item.type === "build" ? linked("part_of", "from") : [],
 		team: item.managed ? { owner: members("owner"), maintainer: members("maintainer"), contributor: members("contributor") } : undefined,
-		topics: tagRefs(lang, item.tags, item.tagDetails).map(tag => link(tag.name, tag.href)),
+		topics: tagRefs(lang, item.tags).map(tag => link(tag.name, tag.href)),
 		sentences: linkSentences(lang, item, links, items).filter(({ verb }) => !inFacts.has(verb)),
 	};
 }

@@ -1,4 +1,4 @@
-import { tagDetails, tagField, tagIds } from "./tags";
+import { sentTags, tagField } from "./tags";
 import { z } from "zod";
 import { LIMITS, type TextLimits } from "../domain/limits";
 import { validHandle } from "../domain/team";
@@ -23,7 +23,7 @@ export const draftContent = z.strictObject({
 	body: z.string().max(LIMITS.body),
 	already: z.string().max(LIMITS.listField),
 	todo: z.string().max(LIMITS.listField),
-	tagDetails: tagDetails.optional(), tags: tagIds.optional(),
+	tagDetails: z.unknown().optional(), tags: sentTags.optional(),
 	spaces: z.array(z.string().max(40)).max(5),
 	url: z.string().refine(url => parseHttpsUrl(url) === url).nullable(),
 	license: z.string().max(LIMITS.license).nullable(),
@@ -60,7 +60,7 @@ export const agentInput = z.strictObject({
 	title: z.string(), summary: z.string(), lang: z.enum(WRITING_LANGS),
 	type: resourceType.optional(), url: z.string().optional(), license: z.string().optional(),
 	body: z.string().optional(), already: z.string().optional(), todo: z.string().optional(),
-	tags: tagIds.optional(),
+	tags: sentTags.optional(),
 	spaces: z.array(z.string()).max(5).optional(),
 }).refine(input => input.kind === "project" ? !input.type : !!input.type)
 	.refine(input => input.kind !== "request" || (!input.url && !input.license && !input.image))

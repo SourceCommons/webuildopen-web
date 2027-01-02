@@ -197,7 +197,9 @@
 				if (key === "license") control.closest("details").open = true;
 			}
 			origin.value = [...filled].join(",");
-			form.dispatchEvent(new CustomEvent("repository-topics", { detail: page.topics || [] }));
+			// Topics are only offered while the person has chosen none.
+			const topics = [...form.querySelectorAll("input[name=tags]")];
+			if (!topics.some(box => box.checked)) for (const box of topics) box.checked = (page.tags || []).includes(box.value);
 			form.dispatchEvent(new Event("change"));
 			status.replaceChildren();
 			if (page.owner) {

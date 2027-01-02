@@ -1629,26 +1629,27 @@ h1 + .names {
 	display: inline-block;
 	max-width: 100%;
 	color: var(--name);
-	font-weight: 700;
+	font-size: 13px;
+	font-weight: 600;
 	line-height: 1.25;
 	text-decoration: none;
 	/* A fine edge in the same shade follows the cut corners and the hole. */
 	filter: drop-shadow(0 0 .6px var(--name));
 }
 a.label {
-	padding-block: 7px;
+	padding-block: 4px;
 }
 .label > span {
 	--hole: .24em;
 	display: block;
-	padding: .3em .7em .34em 1.75em;
+	padding: .2em .6em .24em 1.6em;
 	overflow-wrap: anywhere;
 	border-radius: 0 .4em .4em 0;
 	background: var(--paper);
 	clip-path: polygon(.62em 0, 100% 0, 100% 100%, .62em 100%, 0 calc(100% - .62em), 0 .62em);
 	mask: radial-gradient(circle at .95em 50%, transparent var(--hole), #000 calc(var(--hole) + .7px));
 }
-.facts .labels { margin-block: -7px; }
+.facts .labels { margin-block: -2px; }
 h1 > .label { font-size: .5em; letter-spacing: -.03em; }
 a.label:hover > span {
 	text-decoration: underline 2px;
@@ -2439,8 +2440,8 @@ main blockquote > :last-child { margin-bottom: 0; }
 	border-top: 2px solid var(--ink);
 }
 .draft-approve { display: flex; flex-wrap: wrap; gap: 12px; }
-.draft-approve:has([data-tags]) { width: min(100%, 580px); }
-.draft-approve [data-tags] { flex: 1 0 100%; }
+.draft-approve:has(.topic-field) { width: min(100%, 580px); }
+.draft-approve .topic-field { flex: 1 0 100%; }
 .draft-reject > summary { color: var(--error); }
 .draft-reject[open] { width: 100%; }
 .draft-reject button { color: var(--error); border-color: currentColor; background: var(--paper); }
@@ -2593,29 +2594,19 @@ main blockquote > :last-child { margin-bottom: 0; }
 }
 .mention-dialog button:hover { background: var(--field); }
 
-/* The native list remains available without scripting. */
-[data-tags] select[multiple] { height: 12em; }
-.tag-control { position: relative; }
-.tag-query input { width: 100%; }
-.tag-query.above .mention-menu { bottom: 100%; }
-.tag-control [role=status] { margin-top: 5px; font-variant-numeric: tabular-nums; }
-.selected-tags button.label:hover > span { text-decoration: underline; }
-.tag-control .mention-menu [role=option] { min-height: var(--touch); }
-.tag-control .mention-menu {
+/* A short list of topics, shown whole. Grey until chosen. */
+.topic-field { width: 100%; }
+.topic-picks { display: flex; flex-wrap: wrap; gap: 8px 8px; margin-top: 8px; }
+.topic-picks .label { position: relative; cursor: pointer; font-size: 14px; }
+.topic-picks input {
 	position: absolute;
-	inset-inline: 0;
-	z-index: 4;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	opacity: 0;
+	cursor: pointer;
 }
-.tag-control .mention-menu:has([hidden]) { display: none; }
-.selected-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.selected-tags:not(:empty) { margin-bottom: 8px; }
-.selected-tags button.label {
-	max-width: 100%;
-	padding: 0;
-	background: transparent;
-	color: var(--name);
-	border: 0;
-	font-size: 16px;
-	overflow-wrap: anywhere;
-}
-.tag-control input[readonly] { background: var(--wash); }
+.topic-picks .label:not(:has(:checked), :hover) { --paper: var(--field); --name: var(--second); font-weight: 500; }
+.topic-picks .label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* Once three are chosen, the others wait. */
+.topic-picks:has(> :nth-child(3 of :has(:checked))) .label:not(:has(:checked)) { opacity: .45; pointer-events: none; }

@@ -174,7 +174,7 @@ export function AddForm(props: AddFormProps) {
 						<PageField id="project" pages={projects} value={values.project} optional />
 					</div>
 				)}
-				{takesRepository && <TagField value={values.tags} data={values.tagData} suggest={!props.fromAction && !props.hasDraft} topics={values.topics} error={errors.tags} />}
+				{takesRepository && <TagField value={values.tags} error={errors.tags} />}
 				<details className="more" open={Boolean(values.license || errors.license || (values.lang && values.lang !== lang && values.lang !== "auto"))}>
 					<summary>{t(takesRepository ? "add.details" : "form.language")}</summary>
 					<div className="stack">

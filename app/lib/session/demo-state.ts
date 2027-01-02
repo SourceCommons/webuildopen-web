@@ -1,4 +1,3 @@
-import { tagDetails } from "../http/tags";
 import { draftContent } from "../http/agent-drafts";
 import { z } from "zod";
 import { DEMO_ACCOUNTS } from "~/content/demo/data";
@@ -89,7 +88,7 @@ export const demoStateSchema = z.object({
 	/** The sentence of each space in both languages, and the members who help to run it. */
 	described: z.record(z.string(), z.object({ fr: z.string(), en: z.string() })).optional(),
 	admins: z.record(z.string(), z.array(z.enum(DEMO_ACCOUNTS))).optional(),
-	tags: z.record(z.string(), z.object({ ids: z.array(z.string()), details: tagDetails })).optional(),
+	tags: z.record(z.string(), z.object({ ids: z.array(z.string()) })).optional(),
 	tagged: z.record(z.string(), z.array(z.string())).optional(),
 	/** Pages deleted by this visitor. */
 	removed: z.array(z.string()).optional(),

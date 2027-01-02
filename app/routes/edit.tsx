@@ -1,4 +1,3 @@
-import { resolveTags } from "~/lib/wikidata.server";
 import { joinTags, tagField } from "~/lib/http/tags";
 import { TagField } from "~/components/tag-field";
 import { data, redirect } from "react-router";
@@ -88,7 +87,6 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		address: about,
 		// What GitHub says of the licence, to compare with the one typed.
 		github: about && item.url && item.github?.license ? { url: item.url, license: item.github.license } : null,
-		tagData: JSON.stringify(item.tagDetails ?? []),
 		tags: canTag && isUsable(item) ? tags : null,
 		shown: marks({ tags, ...fields, ...about }),
 		limits,
@@ -208,9 +206,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	}
 	const ids = tags.toSorted().join();
 	if (form.has("tags") && touched("tags", ids) && ids !== (item.tags ?? []).toSorted().join()) {
-		const details = await resolveTags(tags, item.tagDetails);
-		if (!details) return refuse({ tags: { key: "error.tags.unknown" } });
-		changes.push({ save: () => repository.setTags(item.id, tags, details), shown: { tags: ids } });
+		changes.push({ save: () => repository.setTags(item.id, tags), shown: { tags: ids } });
 	}
 	const offers = form.has("asksOffers") && (type ?? item.type) === "project" && touched("offers", ticked.toSorted().join()) ? ticked : undefined;
 	if (type || offers || (form.has("url") && (url !== item.url || license !== item.license))) {
@@ -360,7 +356,7 @@ export default function Edit({ loaderData, actionData }: Route.ComponentProps) {
 						/>
 					</>
 				)}
-				{loaderData.tags !== null && <TagField data={failed?.values.tagData ?? loaderData.tagData} value={failed?.values.tags ?? loaderData.tags} error={failed?.errors.tags} />}
+				{loaderData.tags !== null && <TagField value={failed?.values.tags ?? loaderData.tags} error={failed?.errors.tags} />}
 				<button className="primary">{t("edit.button")}</button>
 			</form>
 			{!missing && !loaderData.isBuild && <section className="wide">

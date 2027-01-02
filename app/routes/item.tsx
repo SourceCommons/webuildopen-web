@@ -257,7 +257,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 				return { ...m, ref: person ? itemRef(lang, person) : null };
 			}),
 
-			topics: tagRefs(lang, item.tags, item.tagDetails),
+			topics: tagRefs(lang, item.tags),
 		},
 
 		issues: item.url && !item.isMissing ? openIssues(item.url) : null,

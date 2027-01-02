@@ -2,25 +2,64 @@ import catalog from "~/content/tags.json";
 import { fold, slugify } from "./text";
 import type { Lang } from "./types";
 
-export interface TagInfo { id: string; name: string; fr: string; aliases?: string[] }
-export const MAX_TAGS = 5;
-export const TAGS: TagInfo[] = catalog;
-export const tagById = new Map(TAGS.map(tag => [tag.id, tag]));
-export const tagTerms = (tag: TagInfo) => [tag.name, tag.fr, ...tag.aliases ?? []].map(fold);
+/**
+ * A topic of the short list everyone chooses from. Its identifier is a Wikidata item.
+ * It also stands for the narrower subjects it covers, which older pages may still carry.
+ */
+export interface Topic { id: string; name: string; fr: string; terms: string[]; covers: string[] }
 
-// The QID separates homonyms and survives a change to the English label.
-export const tagPath = (lang: Lang, tag: TagInfo) => `/${lang}/tags/${encodeURIComponent(slugify(tag.name).toWellFormed())}-${tag.id}`;
+export const MAX_TAGS = 3;
+export const TOPICS: Topic[] = catalog;
 
-export function tagRefs(lang: Lang, ids: string[] = [], extra: TagInfo[] = []) {
-	return ids.flatMap(id => {
-		const tag = tagById.get(id) ?? extra.find(one => one.id === id);
-		return tag ? [{ id, name: tag.name, href: tagPath(lang, tag) }] : [];
+const byId = new Map(TOPICS.flatMap(topic => [topic.id, ...topic.covers].map(id => [id, topic] as const)));
+
+export const topicName = (lang: Lang, topic: Topic) => lang === "fr" ? topic.fr : topic.name;
+
+/** The address keeps the English name, in both languages. */
+export const tagPath = (lang: Lang, topic: Topic) => `/${lang}/tags/${slugify(topic.name)}`;
+
+/** Former addresses ended with the identifier of the subject. */
+export function topicAt(segment: string): Topic | undefined {
+	return TOPICS.find(topic => slugify(topic.name) === segment) ?? byId.get(/-(Q[1-9]\d*)$/.exec(segment)?.[1] ?? "");
+}
+
+/** The topics of a page, from the subjects stored with it. */
+export function shownTags(ids: string[] = []): string[] {
+	return [...new Set(ids.flatMap(id => byId.get(id)?.id ?? []))].slice(0, MAX_TAGS);
+}
+
+/** Every stored subject that a topic stands for. */
+export const storedTags = (ids: string[]) => ids.flatMap(id => [id, ...byId.get(id)?.covers ?? []]);
+
+/** What the database keeps next to the identifiers. */
+export const tagDetails = (ids: string[]) => ids.flatMap(id => {
+	const topic = byId.get(id);
+	return topic ? [{ id, name: topic.name, fr: topic.fr }] : [];
+});
+
+export function tagRefs(lang: Lang, ids: string[] = []) {
+	return shownTags(ids).flatMap(id => {
+		const topic = byId.get(id);
+		return topic ? [{ id, name: topicName(lang, topic), href: tagPath(lang, topic) }] : [];
 	});
 }
 
-export function matchingTags(query: string, tags = TAGS) {
+const termsOf = (topic: Topic) => [topic.name, topic.fr, ...topic.terms].map(fold);
+
+export function matchingTags(query: string): string[] {
 	const term = fold(query.trim());
 	if (!term) return [];
-	return tags.filter(tag => tagTerms(tag).some(value =>
-		value === term || (term.length >= 3 && (" " + value).includes(" " + term))));
+	return TOPICS.filter(topic => termsOf(topic).some(value =>
+		value === term || (term.length >= 3 && (" " + value).includes(" " + term)))).map(topic => topic.id);
+}
+
+const spaced = (text: string) => " " + fold(text).replace(/[^a-z0-9]+/g, " ") + " ";
+
+/** Topics named in a text, the first mentioned first. Only offered: people keep or change them. */
+export function topicsIn(...texts: (string | undefined)[]): string[] {
+	const source = spaced(texts.filter(Boolean).join(" . "));
+	return TOPICS.map(topic => {
+		const places = termsOf(topic).map(term => source.indexOf(spaced(term))).filter(index => index >= 0);
+		return { id: topic.id, place: Math.min(...places) };
+	}).filter(({ place }) => place < Infinity).toSorted((a, b) => a.place - b.place).slice(0, MAX_TAGS).map(({ id }) => id);
 }
