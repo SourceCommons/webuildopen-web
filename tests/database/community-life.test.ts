@@ -59,12 +59,12 @@ describe("communities", () => {
 		expect(await base.as(null, "select 1 from community_members")).toHaveLength(1);
 	});
 
-	it("bring their new pages to the news of their members", async () => {
+	it("no longer send news to former members", async () => {
 		expect(await news(ruth.id)).toEqual([]);
-		const added = await publish(emile.id, newItem("Sentiers", { spaces: ["Cartes"] }));
+		await publish(emile.id, newItem("Sentiers", { spaces: ["Cartes"] }));
 		await publish(emile.id, newItem("Autre sujet"));
-		expect(await news(ruth.id)).toEqual([[added, "created"]]);
-		expect(await base.as(ruth.id, "select unread_news() as count")).toEqual([{ count: 1 }]);
+		expect(await news(ruth.id)).toEqual([]);
+		expect(await base.as(ruth.id, "select unread_news() as count")).toEqual([{ count: 0 }]);
 		expect(await news(emile.id)).toEqual([]);
 		expect(await news(nora.id)).toEqual([]);
 		await base.as(ruth.id, "delete from community_members where community_id = 'cartes'");

@@ -241,3 +241,22 @@ it("turns the suggestions once written as messages into links, without telling a
 	await expect(old.as(robin.id, "insert into links(from_item, verb, to_item, author) values ($1, 'solves', $2, $3)", [wanted, work, robin.id]))
 		.rejects.toThrow("error.solution");
 }, 60_000);
+
+it("keeps task threads through moves and edits and rejects replies across tasks", async () => {
+	const page = await request("Task threads", { todo: "One\nTwo" });
+	const ids = async () => (await base.as<{id:string}>(null, "select id from request_tasks where item_id=$1 order by place",[page])).map(row => row.id);
+	const [a,b] = await ids();
+	expect(a).toBeTruthy();
+	expect(b).not.toBe(a);
+	const post = (task: string, parent: string | null) => base.as<{id:string}>(author.id,
+		"select add_task_message($1,$2,$3,'en','A comment') as id",[page,task,parent]);
+	const [root] = await post(a!,null);
+	await post(a!,root!.id);
+	await expect(post(b!,root!.id)).rejects.toThrow("error.message.unknown");
+	await edit(author.id,page,"todo = E'Two\\nOne'");
+	expect(await ids()).toEqual([b,a]);
+	await edit(author.id,page,"todo = E'Two\\nRenamed'");
+	expect(await ids()).toEqual([b,a]);
+	await edit(author.id,page,"todo = 'Two'");
+	await expect(post(a!,null)).rejects.toThrow("error.task.changed");
+});
