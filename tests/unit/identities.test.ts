@@ -13,6 +13,10 @@ const identity = (provider: string, name: string) =>
 	({ id: provider, identity_id: provider, user_id: "me", provider, identity_data: { user_name: name } }) satisfies UserIdentity;
 
 describe("linked accounts", () => {
+	it("recognizes an existing Twitter identity as an X account", () => {
+		expect(linkedAccounts({identities:[identity("twitter","maps")]})).toEqual([{provider:"x",handle:"maps"}]);
+	});
+
 	it("uses only the handle of that provider and never an email address", () => {
 		expect(linkedAccounts({ identities: [
 			identity("google", "private"), identity("x", "handle_1"), identity("github", "private@example.org"),

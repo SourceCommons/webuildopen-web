@@ -1,6 +1,6 @@
-import { PROFILES } from "~/content/demo/data";
+import { PROFILES, DEMO_ACCOUNTS } from "~/content/demo/data";
 import { DomainError } from "../domain/errors";
-import { initialSettings, nobody, socialProof, type Experts, type ExpertPage, type Opinion, type Settings } from "../domain/experts";
+import { invitees, initialSettings, nobody, socialProof, type Experts, type ExpertPage, type Opinion, type Settings } from "../domain/experts";
 import type { Session } from "../session/session";
 
 export function demoExperts(session: Session, rights: (build: string) => Promise<{ manager: boolean; member: boolean; closed: boolean }>): Experts {
@@ -11,10 +11,21 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 		const user = session.demo.user;
 		return user ? { email: user + "@example.org", github: user, x: user } : nobody;
 	};
-	const eligible = (settings: Settings) => settings.open || (["github", "x", "email"] as const)
-		.some(key => !!settings.targets[key] && identity()[key] === settings.targets[key]);
+	const invited = (settings: Settings, user = session.demo.user) => !!user && invitees(settings).some(({ network, identifier }) =>
+		identifier === (network === "email" ? user + "@example.org" : user));
 
 	return {
+		async receive() { /* The demo has a fixed set of accounts. */ },
+		async news() {
+			const news = [];
+			for (const notice of session.demo.expertNotices ?? []) {
+				const opinion = get(notice.build).opinions.find(o => o.id === notice.entry);
+				if (!opinion || opinion.state === "rejected" || notice.by === session.demo.user) continue;
+				if ((await rights(notice.build)).manager) news.push({ build:notice.build, entry:notice.entry,
+					stamp:new Date(notice.at * 1000).toISOString(), author_name:opinion.name, pending:opinion.state === "pending" });
+			}
+			return news;
+		},
 		async directory() {
 			if (session.demo.user !== "emile") throw new DomainError("error.edit.not_yours");
 			return PROFILES.map(p => ({ id: p.id, name: p.name, page: p.itemId, email: p.id + "@example.org", verified: true }));
@@ -52,23 +63,35 @@ export function demoExperts(session: Session, rights: (build: string) => Promise
 				return { ...opinion, answers, questions };
 			});
 			return { settings: manage ? settings : { ...settings, targets: nobody },
-				allowed: !closed && eligible(settings), identity: mode === "write" ? identity() : nobody,
+				allowed: !closed && (settings.open || invited(settings)), identity: mode === "write" ? identity() : nobody,
 				opinions: manage ? opinions.filter(o => o.state !== "rejected") : mode === "public" ? visible : [], totals };
 		},
-		async save(build, config) {
+		async save(build, config, invite) {
 			if (!(await rights(build)).manager) throw new DomainError("error.edit.not_yours");
 			const { opinions, settings } = get(build);
 			if (settings.version !== config.version) throw new DomainError("expert.changed");
-			await save(build, { ...config, version: crypto.randomUUID() }, opinions);
+			const by = session.demo.user;
+			const direct = [...(session.demo.direct ?? [])];
+			if (invite && by) for (const recipient of DEMO_ACCOUNTS) {
+				if (recipient === by || !invited(config, recipient) || invited(settings, recipient)) continue;
+				direct.push({ by, recipient, id:crypto.randomUUID(), at:Math.floor(Date.now()/1000),
+					text:invite.message, lang:invite.language, edited:false });
+			}
+			await session.setDemo({ ...session.demo, direct, experts: { ...session.demo.experts,
+				[build]: { settings:{...config, version:crypto.randomUUID()}, opinions },
+			} });
 		},
 		async submit(build, entry) {
 			const { settings, opinions } = get(build);
-			if (!session.demo.user || (await rights(build)).closed || !eligible(settings)) throw new DomainError("expert.restricted");
+			if (!session.demo.user || (await rights(build)).closed || !(settings.open || invited(settings))) throw new DomainError("expert.restricted");
 			if (entry.version !== settings.version) throw new DomainError("expert.changed");
 			const verified = !!entry.email || entry.proof === socialProof(identity(), "github") || entry.proof === socialProof(identity(), "x");
-			const state = settings.open || entry.organization ? "pending" : "published";
+			const state = !invited(settings) || entry.organization ? "pending" : "published";
 			const item: Opinion = { ...entry, id: crypto.randomUUID(), photo: false, questions: settings.questions, verified, state };
-			await save(build, settings, [item, ...opinions]);
+			await session.setDemo({ ...session.demo, experts: { ...session.demo.experts,
+				[build]: { settings, opinions:[item,...opinions] } },
+				expertNotices:[{ build, entry:item.id, by:session.demo.user, at:Math.floor(Date.now()/1000) }, ...(session.demo.expertNotices ?? [])],
+			});
 			return state;
 		},
 		async review(build, id, state, affiliation) {

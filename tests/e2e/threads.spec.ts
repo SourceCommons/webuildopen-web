@@ -124,6 +124,7 @@ test("a live signal updates News without disturbing an open reply", async ({ pag
 	await expect(news).toHaveText("News");
 	total = 2;
 	signal!();
-	await expect(news).toHaveText("News (2)");
+	await expect(news).toHaveAccessibleName("News (2)");
+	await expect(news.locator("b")).toHaveText("2");
 	await expect(page.locator("#reply-m2-text")).toHaveValue("Keep writing.");
 });

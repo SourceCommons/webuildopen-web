@@ -10,7 +10,7 @@ import { ExternalLink, ItemSeries, NetworkIcon, Tags } from "~/components/items"
 import { Markdown, PageDescription } from "~/components/markdown";
 import { CsrfField, TextToCopy, useTexts, WebLink } from "~/components/shell";
 import { repositoryPath } from "~/lib/domain/mentions";
-import { socialProfile } from "~/lib/domain/team";
+import { socialProfile, validHandle } from "~/lib/domain/team";
 import { parseHttpsUrl } from "~/lib/domain/urls";
 import { RESOURCE_TYPES } from "~/lib/domain/types";
 import { draftKind, readDraft, type DraftContent } from "~/lib/http/agent-drafts";
@@ -22,7 +22,7 @@ import { getServices, type Services } from "~/lib/services.server";
 import { findLookAlikes } from "~/lib/views/addition";
 import { lookupNames } from "~/lib/views/item-page";
 import { pageInfo } from "~/lib/views/page";
-import { fieldKey } from "~/lib/views/present";
+import { fieldKey, itemRef } from "~/lib/views/present";
 import { namesIn } from "~/lib/views/rich-text";
 import type { Route } from "./+types/drafts";
 
@@ -44,7 +44,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const content = draft?.content;
 	const texts = content ? [content.body, content.summary, content.already, content.todo] : [];
-	const [rows, lookup, similar, refusals] = await Promise.all([
+	const [rows, lookup, similar, refusals, requests] = await Promise.all([
 		draft ? [] : repository.listDrafts(),
 		lookupNames(repository, lang, texts),
 		content && !edit ? findLookAlikes(repository, lang, {
@@ -52,13 +52,15 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			title: content.title, url: content.url,
 		}) : null,
 		draft ? [] : repository.recentRefusals(),
+		content && !content.isMissing && !edit ? repository.listItems({stage:"request"}) : [],
 	]);
 	return {
 		page: pageInfo(lang, {
 			title: t(lang, "drafts.title"), description: t(lang, "drafts.private"), noindex: true,
 			path: draftsPath(draft?.id, edit),
 		}),
-		inbox, rows, refusals, draft, edit, limits, live: config.mode === "supabase",
+		inbox, rows, refusals, draft, edit, limits,
+		requests:requests.map(one => itemRef(lang,one)), origin:services.origin, live: config.mode === "supabase",
 		names: namesIn(texts).flatMap(name => {
 			const ref = lookup(name);
 			return ref ? [[name, ref] as const] : [];
@@ -113,6 +115,19 @@ export async function action({ request, context }: Route.ActionArgs) {
 		const saved = await attempt(() => repository.saveDraft(id, revision, parsed.value));
 		if (saved.error) return fail({ form: saved.error });
 		return redirect(draftsPath(id), 303);
+	}
+	if (!edit && !content.isMissing && (intent === "hold" || intent === "release")) {
+		const selected = String(form.get("request") ?? "") || null;
+		const network = z.enum(["github","x","email"]).safeParse(form.get("network")).data;
+		const identifier = String(form.get("identifier") ?? "").trim().toLowerCase().replace(/^@/, "");
+		if (intent === "hold" && (!network || !(network === "email" ? z.email().max(254).safeParse(identifier).success : validHandle(network, identifier))))
+			return fail({ identifier:{key:"error.team.identifier"} });
+		if (selected && (!(await repository.getItems([selected])).get(selected)?.isMissing))
+			return fail({form:{key:"error.item.unknown"}});
+		const outcome = await attempt(() => repository.holdProject(id, revision,
+			intent === "hold" && network ? {network,identifier,request:selected} : null));
+		if (outcome.error) return fail({form:outcome.error});
+		return redirect(draftsPath(id) + "#assignment",303);
 	}
 	if (!edit && intent === "approve") {
 		let selection: string[] | undefined;
@@ -204,9 +219,10 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 		<h1>{page.title}</h1>
 		<p className="meta">{t("drafts.intro")}</p>
 		<h2>{t("drafts.pending")} <span className="meta">({rows.length})</span></h2>
-		{rows.length ? <ul className="relations draft-list">{rows.map(row => <li key={row.id}>
+		{rows.length ? <ul className="relations draft-list">{rows.map(row => <li key={row.id} className={row.hold_id ? "held-project" : undefined}>
 			<div className="draft-name">
 				<a href={draftsPath(row.id)} className={row.isMissing ? "missing" : undefined} lang={row.lang}>{row.title}</a>
+				{row.hold_id && <small>{t("drafts.waiting")}</small>}
 				<Tags type={row.type} missing={row.isMissing} />
 			</div>
 			<time className="meta" dateTime={row.created}>{date(row.created)}</time>
@@ -304,6 +320,36 @@ export default function Drafts({ loaderData, actionData }: Route.ComponentProps)
 				<a className="button" href={draftsPath(id, true)}>{t("tabs.edit")}</a>
 				<button className="primary" name="intent" value="approve">{t("drafts.approve")}</button>
 			</form>}
+			{item && !item.isMissing && <details className="draft-disclosure" id="assignment"
+				open={!!draft.hold || !!actionData?.errors.identifier || actionData?.values?.intent === "hold"}>
+				<summary>{t(draft.hold ? "drafts.waiting" : "drafts.hold")}</summary>
+				{draft.hold && <>
+					<a href={"/pending/" + draft.hold.id}>{t("drafts.preview")}</a>
+					<TextToCopy label={t("drafts.preview")} event="ownership">{loaderData.origin + "/pending/" + draft.hold.id}</TextToCopy>
+				</>}
+				<form method="post" className="stack hold-form">
+					<CsrfField />
+					<input type="hidden" name="revision" value={revision} />
+					<label className="field">{t("drafts.assign")}
+						<select name="request" defaultValue={actionData?.values?.request ?? draft.hold?.request ?? ""}>
+							<option value="">{t("drafts.no_request")}</option>
+							{loaderData.requests.map(r => <option value={r.id} key={r.id}>{r.title}</option>)}
+						</select>
+					</label>
+					<label className="field">{t("team.network")}
+						<select name="network" defaultValue={actionData?.values?.network ?? draft.hold?.network ?? item.ownerNetwork}>
+							<option value="github">GitHub</option><option value="x">X</option><option value="email">{t("team.email")}</option>
+						</select>
+					</label>
+					<Field id="identifier" name="identifier" label={t("team.identifier")} required maxLength={254}
+						defaultValue={actionData?.values?.identifier ?? draft.hold?.identifier ?? item.ownerHandle} error={actionData?.errors.identifier} />
+					<p className="meta">{t("drafts.public")}</p>
+					<div className="row">
+						<button name="intent" value="hold">{t(draft.hold ? "edit.button" : "drafts.hold")}</button>
+						{draft.hold && <button className="as-link" name="intent" value="release" formNoValidate>{t("drafts.release")}</button>}
+					</div>
+				</form>
+			</details>}
 			<details className="draft-disclosure draft-reject" open={!!actionData?.errors.reason || !item || undefined}>
 				<summary>{t("drafts.reject")}</summary>
 				<form method="post" className="stack wide">

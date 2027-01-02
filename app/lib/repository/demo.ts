@@ -305,7 +305,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 
 	const sampleId = "97b7531b-9bc0-4f43-b276-34bd8c936642";
 	const sample = () => session.demo.user !== "emile" ? null : session.demo.agentDraft === undefined ? {
-		revision: sampleId,
+		revision: sampleId, hold:undefined,
 		content: { ownerNetwork: "github" as const, ownerHandle: "atlas-team", title: "Pocket Atlas", lang: "en" as const, summary: "Read maps offline.", type: "project" as const,
 			isMissing: false, spaces: ["Maps"], license: "MIT", url: null, body: "", already: "", todo: "" },
 	} : session.demo.agentDraft;
@@ -336,9 +336,33 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 		async listDrafts() {
 			const draft = sample();
-			return draft ? [{ id: sampleId, title: draft.content.title, summary: draft.content.summary, lang: draft.content.lang,
+			return draft ? [{ id: sampleId, hold_id:draft.hold?.id, title: draft.content.title, summary: draft.content.summary, lang: draft.content.lang,
 				revision: draft.revision, image_source: null, ownerNetwork: draft.content.ownerNetwork,
 				ownerHandle: draft.content.ownerHandle, type: draft.content.type, isMissing: draft.content.isMissing, created: new Date().toISOString() }] : [];
+		},
+		async holdProject(id, revision, assignment) {
+			const draft = sample();
+			if (id !== sampleId || !draft || draft.content.isMissing || draft.revision !== revision) throw new DomainError("error.draft.changed");
+			if (assignment?.request && !requireItem(await load(),assignment.request).isMissing) throw new DomainError("error.item.unknown");
+			await session.setDemo({ ...session.demo, agentDraft:{...draft, revision:crypto.randomUUID(),
+				hold:assignment ? { ...assignment, id:crypto.randomUUID() } : undefined } });
+		},
+		async heldProjects(request, preview) {
+			const draft = session.demo.agentDraft;
+			const hold = draft?.hold;
+			if (!draft || !hold || (preview ? preview !== hold.id : !request || request !== hold.request)) return [];
+			const { title, summary, url, body, lang } = draft.content;
+			const user = session.demo.user;
+			const eligible = !!user && hold.identifier === (hold.network === "email" ? user + "@example.org" : user);
+			return [{ id:hold.id, request:hold.request, title, summary, url, body, lang, network:hold.network, eligible }];
+		},
+		async claimProject(id) {
+			const draft = session.demo.agentDraft;
+			if (!draft?.hold || !(await this.heldProjects(null,id))[0]?.eligible) throw new DomainError("error.draft.owner");
+			const {ownerHandle:_handle, ownerNetwork:_network, ...item} = draft.content;
+			const page = await this.publish({ item, maintain:true, forRequest:draft.hold.request ?? undefined });
+			await session.setDemo({ ...session.demo, agentDraft:null });
+			return page;
 		},
 		async getDraft(id) {
 			const draft = sample();
@@ -346,7 +370,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		},
 		async saveDraft(id, revision, content) {
 			if (id !== sampleId || revision !== sample()?.revision) throw new DomainError("error.draft.changed");
-			await session.setDemo({ ...session.demo, agentDraft: { revision: crypto.randomUUID(), content } });
+			await session.setDemo({ ...session.demo, agentDraft: { revision: crypto.randomUUID(), content, hold:sample()?.hold } });
 		},
 		async draftImage() { return null; },
 		async removeDraftImage() { throw new DomainError("error.draft.changed"); },
@@ -629,7 +653,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async unreadNews() {
 			const { user, newsSeen } = session.demo;
 			const seen = (user && newsSeen?.[user]) ?? 0;
-			return invitations(await load()).length + newsOf(await load()).filter((one) => Date.parse(one.at) > seen * 1000).length;
+			return (await this.experts.news()).filter(one => Date.parse(one.stamp) > seen * 1000).length + invitations(await load()).length + newsOf(await load()).filter((one) => Date.parse(one.at) > seen * 1000).length;
 		},
 
 		async markNewsRead() {

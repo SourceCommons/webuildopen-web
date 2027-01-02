@@ -111,7 +111,7 @@
 			if (event.isComposing || document.activeElement !== field || field.selectionStart !== field.selectionEnd) return;
 			const end = field.selectionStart;
 			const before = field.value.slice(0, end);
-			if (people && field.form.elements.network.value !== "site") return;
+			if (people && (frame.querySelector("select[name=network]") ?? field.form.elements.network).value !== "site") return;
 			const match = (people ? /^@?([^@/]{1,99})$/u
 				: /(?<![\p{L}\p{N}_/@.-])@([\p{L}\p{N}\p{M}'’+._-][\p{L}\p{N}\p{M}'’+._ -]{0,99})?$/u).exec(before);
 			if (!match || before.split("\x60").length % 2 === 0) return;

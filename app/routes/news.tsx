@@ -21,10 +21,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user } = getServices(context);
 	if (!user) throw redirect(pagePath("signIn", { next: pagePath("news") }));
-	const [revisions, invites, inbox] = await Promise.all([
-		repository.news(SHOWN).then(rows => revisionViews(repository, lang, rows)), repository.invitations(), repository.draftInbox(),
+	const [revisions, invites, inbox, notices] = await Promise.all([
+		repository.news(SHOWN).then(rows => revisionViews(repository, lang, rows)), repository.invitations(), repository.draftInbox(), repository.experts.news(),
 	]);
-	const pages = await repository.getItems(invites.map(i => i.page));
+	const pages = await repository.getItems([...invites.map(i => i.page), ...notices.map(n => n.build)]);
 	await repository.markNewsRead();
 	return {
 		page: pageInfo(lang, {
@@ -34,6 +34,14 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 		invitations: invites.flatMap(invite => {
 			const item = pages.get(invite.page);
 			return item ? [{ ...invite, ref: itemRef(lang,item) }] : [];
+		}),
+		notices: notices.flatMap(notice => {
+			const build = pages.get(notice.build);
+			if (!build) return [];
+			const ref = itemRef(lang,build);
+			return [{ id:notice.entry, stamp:notice.stamp,
+				href:ref.href + "/experts/" + (notice.pending ? "review" : notice.entry),
+				label:t(lang, "expert.notice", { name:notice.author_name, title:ref.title }) }];
 		}),
 		revisions, inbox,
 	};
@@ -51,7 +59,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function News({ loaderData, actionData }: Route.ComponentProps) {
-	const { t } = useTexts();
+	const { t, date } = useTexts();
 	const { page, revisions, invitations } = loaderData;
 	return (
 		<>
@@ -77,7 +85,10 @@ export default function News({ loaderData, actionData }: Route.ComponentProps) {
 					</div>
 				</form>)}
 			</section>}
-			{revisions.length > 0 ? <RevisionList revisions={revisions} /> : !invitations.length && (
+			{loaderData.notices.length > 0 && <ul className="relations">{loaderData.notices.map(n => <li key={n.id}>
+				<a href={n.href}>{n.label}</a>{" "}<time className="meta" dateTime={n.stamp}>{date(n.stamp)}</time>
+			</li>)}</ul>}
+			{revisions.length > 0 ? <RevisionList revisions={revisions} /> : !invitations.length && !loaderData.notices.length && (
 				<p className="empty">{t("news.none")}</p>
 			)}
 		</>

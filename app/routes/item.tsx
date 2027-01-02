@@ -181,7 +181,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	// The group build of a request, and the ones it could join.
 	const partOf = item.buildId ? (await repository.getItems([item.buildId])).get(item.buildId) : undefined;
 	const canMove = isOpenRequest && !partOf && !!tabs.edit;
-	const [offers, parts, toGather, openBuilds, helped, experts] = await Promise.all([
+	const [offers, parts, toGather, openBuilds, helped, experts, held] = await Promise.all([
 		isOpenRequest || (isBuild && stage !== "closed") ? offering(repository, lang, paramsForReply, { already: item.solutions ?? [], maintained, max: limits.query })
 			: ({ query: "", matches: [], chosen: null, own: [] } satisfies Offering),
 		isBuild ? buildSections(repository, lang, item, links, user) : null,
@@ -189,6 +189,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		canMove && user ? repository.listItems({ stage: "build" }) : [],
 		repository.getItems([...new Set([...needs, ...linked("solves", "to")].flatMap((one) => one.buildId ?? []))]),
 		isBuild ? repository.experts.read(item.id, "public") : null,
+		isOpenRequest ? repository.heldProjects(item.id) : [],
 	]);
 	const solutions = parts ? [] : solutionsOf(lang, item, links, items, (link) => leads || !!item.canArrange || link.by === user?.id);
 	const partLink = links.find((link) => link.verb === "part_of" && link.from === item.id && link.to === partOf?.id);
@@ -220,7 +221,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		}),
 		item: itemRef(lang, item),
 		offering: offers, currentSection: paramsForReply.get("section"),
-		solutions,
+		solutions, held: held.map(one => ({id:one.id,title:one.title})),
 		/** The group build of a request. The link is there for the people who can take the request out. */
 		partOf: partOf ? { ref: itemRef(lang, partOf), link: !partOf.outcome && partLink && (leads || item.canArrange) ? partLink.id : null } : null,
 		experts, sections: parts?.sections ?? null, canArrange: arranges,
@@ -311,6 +312,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 						: [],
 				}
 			: null,
+		expanded: new URL(request.url).searchParams.get("expand"),
 		taskIds, task: task && taskId ? { id: taskId, title: markdownText(task.label) || task.label } : null,
 		messages: discussion,
 		replyTo: replyTo && discussion.some(message => message.id === replyTo && !message.parentId) ? replyTo : null,
@@ -481,7 +483,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 				await checkRate(services, "link");
 				await repository.addLink({ from: text("solution"), verb: "solves", to: target, origin: "declared" });
 			});
-			return result.error ? refuse({ form: result.error }) : done("solution_added", place || "#solutions");
+			return result.error ? refuse({ form: result.error }) : done("solution_added", place ? "?expand=solutions-" + target + place : "#solutions");
 		}
 		case "add_section":
 		case "join_build": {
@@ -497,7 +499,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 				await checkRate(services, "edit");
 				await repository.checkTask(target, { place: Number(text("place")), label: text("label"), done: text("done") === "yes" });
 			});
-			return result.error ? refuse({ form: result.error }) : redirect(here + (place || "#todo"), 303);
+			return result.error ? refuse({ form: result.error }) : redirect(here + (place ? "?expand=tasks-" + target + place : "#todo"), 303);
 		}
 		case "add_task":
 		case "section": {
@@ -527,7 +529,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 				await repository.editText(target, written, fields);
 			});
 			if (result.error) return refuse({ form: result.error });
-			return intent === "section" ? done("edited", place) : redirect(here + (place || "#todo"), 303);
+			return intent === "section" ? done("edited", place) : redirect(here + (place ? "?expand=tasks-" + target + place : "#todo"), 303);
 		}
 		case "backdrop":
 		case "unpaint": {
@@ -841,12 +843,15 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 					{item.stage === "request" && <RequestActions request={item.id} here={tabs.page} viewer={viewer} offering={loaderData.offering}
 						offerError={failed("solve")?.errors.form} count={facts.neededCount} error={failed("need")?.errors.project}
 						removal={failed("unlink")?.values.place ? failed("unlink")?.errors.form : undefined} joinError={failed("join_build")?.errors.form} />}
-					{loaderData.solutions.length > 0 && <section className="offered">
+					{(loaderData.solutions.length > 0 || loaderData.held.length > 0) && <section className="offered">
 						<h2 id="solutions">{t("solution.list")}</h2>
-						<SolutionList solutions={loaderData.solutions} />
+						{loaderData.solutions.length > 0 && <SolutionList solutions={loaderData.solutions} />}
+						{loaderData.held.map(p => <p className="held-project" key={p.id}>
+							<a href={"/pending/" + p.id}>{p.title}</a> · {t("drafts.waiting")}
+						</p>)}
 					</section>}
 					{loaderData.experts && <ExpertSection here={tabs.page} data={loaderData.experts} manage={!!tabs.manage} closed={item.stage === "closed"} />}
-					{loaderData.sections && <BuildSections build={item.id} here={tabs.page} sections={loaderData.sections} toGather={loaderData.toGather}
+					{loaderData.sections && <BuildSections expanded={loaderData.expanded} build={item.id} here={tabs.page} sections={loaderData.sections} toGather={loaderData.toGather}
 						canArrange={loaderData.canArrange} limits={limits} offering={loaderData.offering} current={loaderData.currentSection} failed={actionData} />}
 					{viewer && viewer.toConfirm.length > 0 && (
 						<ConfirmUse item={item} projects={viewer.toConfirm} error={failed("confirm")?.errors.project} />

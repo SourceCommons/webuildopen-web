@@ -20,6 +20,12 @@ import { pageInfo } from "~/lib/views/page";
 import { itemRef } from "~/lib/views/present";
 import type { Route } from "./+types/experts";
 
+function invitation(request: Request, origin: string, title: string, here: string) {
+	const language = requestLang(request);
+	const link = origin + here + "/experts/write" + (language === "fr" ? "?lang=fr" : "");
+	return { language, message: t(language, "expert.invite_message", { title, link }) };
+}
+
 const tabs = ["questionnaire","review","stats"] as const;
 
 async function access({ request, params, context }: Route.LoaderArgs | Route.ActionArgs) {
@@ -43,14 +49,23 @@ export async function loader(args: Route.LoaderArgs) {
 	const { build, services, here, path, view, manage, content } = await access(args);
 	const { session, images, user } = services;
 	const lang = requestLang(args.request);
+	if (view === "questionnaire") {
+		const people = content.settings.targets.people ?? [];
+		const profiles = await services.repository.getItems(people.filter(p => p.network === "site").map(p => p.identifier));
+		for (const p of people) if (p.network === "site") {
+			const page = profiles.get(p.identifier);
+			p.identifier = page ? "@" + page.slugs.en : "";
+		}
+	}
 	const opinion = content.opinions.find(one => one.id === view && one.state === "published");
 	if (!manage && view !== "write" && !opinion && !(view === "results" && content.settings.publish)) throw data(null, { status: 404 });
-	const title = opinion?.name ?? t(lang, view === "results" ? "expert.stats" : "expert.title");
+	const title = opinion?.name ?? t(lang, view === "results" ? "expert.stats" : view === "write" ? "expert.write" : "expert.title");
 	const draft = view === "write" ? session.draft(new URL(args.request.url).searchParams.get("draft")) : null;
 	const saved = draft?.kind === "expert:" + build.id && draft.version === content.settings.version ? draft : null;
 	return {
 		page: pageInfo(lang, { title, path, description: title, noindex: !opinion }),
 		here, path, view, manage, build: itemRef(lang, build), content, opinion,
+		invite: invitation(args.request, services.origin, itemRef(lang, build).title, here).message,
 		saved, responses: saved?.responses ? answerSchema.parse(JSON.parse(saved.responses)) : {},
 		photos: !!images && !!user,
 	};
@@ -101,13 +116,28 @@ export async function action(args: Route.ActionArgs) {
 				if (command !== "save") {
 					const [change, position] = command.split(":");
 					const i = Number(position);
-					if (change === "append" && list.length < 24) list.push({ ...initialQuestion, id: crypto.randomUUID(), card: false, stats: true });
+					const people = editor.targets.people ?? [];
+					if (change === "invite" && people.length < 50) people.push({ network:"site", identifier:"" });
+					else if (change === "forget" && people[i]) people.splice(i,1);
+					else if (change === "append" && list.length < 24) list.push({ ...initialQuestion, id: crypto.randomUUID(), card: false, stats: true });
 					else if (change === "remove" && list[i] && list.length > 1) list.splice(i,1);
 					else if (change === "up" && i > 0 && list[i]) list.splice(i - 1, 0, ...list.splice(i, 1));
 					else throw new DomainError("error.choice");
 					return { editor, error: null, values: {}, draft };
 				}
-				await repository.experts.save(build.id, { ...parseSettings(form), publish: config.publish });
+				const parsed = parseSettings(form);
+				const people = parsed.targets.people ?? [];
+				const handles = people.filter(p => p.network === "site").map(p => p.identifier);
+				const profiles = handles.length ? await repository.mentionedPages(handles) : new Map();
+				for (const person of people) if (person.network === "site") {
+					const found = profiles.get(person.identifier);
+					if (found?.type !== "person" || found.isMissing) throw new DomainError("error.team.unknown");
+					person.identifier = found.id;
+				}
+				parsed.targets.people = [...new Map(people.map(p => [p.network + ":" + p.identifier,p])).values()];
+				const lang = requestLang(args.request);
+				await repository.experts.save(build.id, { ...parsed, publish: config.publish },
+					invitation(args.request, services.origin, itemRef(lang, build).title, here));
 			} else {
 				await repository.experts.save(build.id, { ...config, publish: form.has("publish") });
 			}
@@ -135,21 +165,21 @@ export default function Experts({ loaderData, actionData }: Route.ComponentProps
 			<h1 className="task-title"><Signature opinion={opinion} /></h1>
 			<Responses opinion={opinion} />
 		</article> : <>
-			<h1 className="task-title">{loaderData.page.title}</h1>
+			<h1 className="task-title">{manage ? t("tabs.manage") : loaderData.page.title}</h1>
 			{manage && <nav className="tabs expert-tabs" aria-label={t("expert.title")}>
 				<ul>
-					<li><a href={here + "/manage"}>{t("tabs.manage")}</a></li>
+					<li><a href={here + "/manage"}>{t("team.manage")}</a></li>
 					{tabs.map(tab => <li key={tab}>
 						<a href={base + tab} aria-current={tab === view ? "page" : undefined}>{t(`expert.${tab}`)}{tab === "review" && count > 0 && " (" + count + ")"}</a>
 					</li>)}
 				</ul>
 			</nav>}
 			<ErrorText error={actionData?.error} />
-			{view === "questionnaire" && <QuestionnaireEditor config={actionData?.editor ?? content.settings} />}
+			{view === "questionnaire" && <QuestionnaireEditor message={loaderData.invite} config={actionData?.editor ?? content.settings} />}
 			{view === "review" && <ReviewQueue opinions={content.opinions} />}
 			{(view === "stats" || view === "results") && <Statistics data={content} manage={manage} />}
 			{view === "write" && <>
-				{content.settings.criteria && <p className="expert-lines">{content.settings.criteria}</p>}
+				{content.settings.criteria && <section className="expert-criteria"><h2>{t("expert.who")}</h2><p className="expert-lines">{content.settings.criteria}</p></section>}
 				{content.allowed ? <Questionnaire data={content} values={actionData?.values ?? saved ?? {}}
 					answers={actionData?.draft ?? responses} photos={photos} here={account} />
 					: <>

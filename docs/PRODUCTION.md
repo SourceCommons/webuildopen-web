@@ -62,6 +62,10 @@ https://<project>.supabase.co/auth/v1/callback
 - **X**: a **Web App** in the [X portal](https://developer.x.com/en/portal/dashboard), with **Request email from users** and the
   addresses of the terms and privacy pages. In Supabase, it is **X / Twitter (OAuth 2.0)**, and the older entry stays closed.
   Supabase does not announce this method to the site: `SIGN_IN_WITH_X` shows or hides the button.
+  If Auth logs report “Error getting user email from external provider”, X did not supply a confirmed email.
+  Check the email on the selected X account and the app permission above. Supabase requests `users.email` itself.
+  Sign-in without an email depends on the provider's email-optional setting. Never infer an address from a handle.
+  Test switching between two X accounts with the same callback and a fresh authorization after signing out.
 - **Email**: keep it closed until a sending service is set in **SMTP Settings**, since the one of Supabase only writes to the team
   of the project. When you open it, also raise **Rate Limits**, since every request comes from the addresses of Cloudflare, and
   keep `{{ .ConfirmationURL }}` in the templates.
@@ -143,17 +147,19 @@ languages. Draft text stays in the browser until submission.
 
 ## Expert opinions and the account directory
 
-Apply the migration ending in `build_experts.sql` before deploying the Worker. It adds the private questionnaire and
+Apply the migrations ending in `build_experts.sql`, `project_holds.sql` and `expert_invitations.sql` before deploying the Worker. It adds the private questionnaire and
 opinion tables, the account directory and the extra room for translations. No service key is required.
 Check both invited and open submissions with separate accounts before enabling them on a live site.
 
 A work address is the confirmed primary email of the signed-in Supabase user. For email links, enable the Email provider,
 set up SMTP as described above and test the callback. Leave email confirmation enabled. A social handle must come from
-a linked Auth identity. An account may match any one of the three invitation fields. Send the questionnaire address
-to the invitee. The site does not send invitations on its own.
+a linked Auth identity. A site handle resolves to a profile page. Any one match is enough, even after a later sign-in.
+Saving the questionnaire queues a private message for each new invitation. The site delivers it once per build and
+account, immediately when possible or on the next inbox check. The editor can also copy the message to share it
+outside the site. No external email is sent by the questionnaire.
 
-In **Manage** on a group build, owners and maintainers set the questions and review open submissions. An organisation
-always requires a separate affiliation check. A targeted personal response is published on submission. Statistics only
+In **Manage** on a group build, owners and maintainers set the questions and review submissions. News alerts managers to new opinions. An organisation
+always requires a separate affiliation check. An invited personal response is published on submission, even on an open call. Statistics only
 count published opinions. The team can preview them before publication. The questionnaire defaults to one open question.
 Keep question wording consistent when collecting results. Removing a question hides its answers. Changing choices or rows
 starts a new breakdown for that question.
@@ -208,7 +214,11 @@ Use separate columns `image_webp` (base64) and `image_source` (HTTPS), or omit b
 The recipient can remove the preview before approval. A refusal requires a reason and deletes the draft and its
 image together. Read the recipient’s `agent_draft_refusals` before each search to avoid repeating declined suggestions.
 Only the recipient sees the latest 20 decisions on the site. Revoking the role also clears this history.
-Keep sources and editorial context in `review_note`, separate from the page. Only approval creates public content.
+Keep sources and editorial context in `review_note`, separate from the page. Putting a project on hold creates a limited preview at `/pending/<id>`.
+The reviewer can copy its address or associate it with an open request. On the request it appears grey and does
+not count as a solution. A match with the assigned confirmed email or linked GitHub or X handle allows the
+person to confirm ownership. That action publishes the project and links it as a solution in one transaction.
+Reassigning or releasing the hold invalidates the preview. Held drafts count towards the inbox limit.
 
 All agents share a limit of 50 pending drafts per recipient. Before each search, count that recipient's
 rows in `public.agent_drafts`, including older drafts. Skip research if the count is unavailable or at

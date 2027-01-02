@@ -15,6 +15,7 @@ import { EditorScript, PageField } from "./suggestions";
 import { Tasks } from "./tasks";
 
 interface BuildProps {
+	expanded: string | null;
 	/** The address of the group build. */
 	here: string;
 	limits: TextLimits;
@@ -39,7 +40,7 @@ function Gesture({ intent, target, label }: { intent: string; target: string; la
 	);
 }
 
-function Section({ section, here, limits, offering, current, failed: last }: BuildProps & { section: SectionView }) {
+function Section({ expanded, section, here, limits, offering, current, failed: last }: BuildProps & { section: SectionView }) {
 	const { t } = useTexts();
 	const { ref, state, form } = section;
 	const id = ref.id;
@@ -66,14 +67,20 @@ function Section({ section, here, limits, offering, current, failed: last }: Bui
 			</h3>
 			<Markdown value={section.summary.text} lang={section.summary.lang} names={section.names} />
 			{section.goal.text && <p className="goal"><b>{t("field.goal")}</b> <span lang={section.goal.lang}>{section.goal.text}</span></p>}
-			<Tasks ids={section.taskIds} href={ref.href} target={id} todo={section.todo.text} lang={section.todo.lang} names={section.names} canEdit={section.canEdit}
+			{(section.todo.text || section.canEdit) && <details className="section-fold" open={expanded === "tasks-" + id || !!error("task","add_task")}>
+				<summary>{t("task.list")}{section.taskIds.length > 0 && <span> ({section.taskIds.length})</span>}</summary>
+				<Tasks ids={section.taskIds} href={ref.href} target={id} todo={section.todo.text} lang={section.todo.lang} names={section.names} canEdit={section.canEdit}
 				limit={limits.goal} error={error("task", "add_task")} />
-			{section.solutions.length > 0 && <div className="offered"><b>{t("solution.list")}</b><SolutionList solutions={section.solutions} section={id} /></div>}
-			<ErrorText error={error("unlink", "finish", "reopen")} />
-			<div className="section-tools">
+			</details>}
+			{(section.solutions.length > 0 || isOpen) && <details className="section-fold" open={offers || expanded === "solutions-" + id}>
+				<summary>{t("solution.list")} <span>({section.solutions.length})</span></summary>
+				{section.solutions.length > 0 && <div className="offered"><SolutionList solutions={section.solutions} section={id} /></div>}
 				{isOpen && <OfferSolution request={id} here={here} anchor={`solve-${id}`} params={{ section: id }}
 					offering={offers ? offering : { ...offering, query: "", matches: [], chosen: null, own: offering.own.filter((one) => !section.solutions.some(({ ref: known }) => known.id === one.id)) }}
 					error={error("solve")} />}
+			</details>}
+			<ErrorText error={error("unlink", "finish", "reopen")} />
+			<div className="section-tools">
 				{form && (
 					<details className="fill-in" open={Boolean(editing)}>
 						<summary>{t("build.edit")}</summary>

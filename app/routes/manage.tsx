@@ -81,13 +81,13 @@ export default function Manage({ loaderData, actionData }: Route.ComponentProps)
 	const { t } = useTexts();
 	const { tabs, name, rights, members } = loaderData;
 	return <>
-		<ItemTabs tabs={tabs} current="manage" />
+		{loaderData.experts ? <nav className="path"><a href={tabs.page}>← {name}</a></nav> : <ItemTabs tabs={tabs} current="manage" />}
 		<div className="manage-page">
-			<h1 className={loaderData.experts ? "build-title" : undefined}>{name}</h1>
+			<h1 className={loaderData.experts ? "build-title" : undefined}>{loaderData.experts ? t("tabs.manage") : name}</h1>
 			{loaderData.experts && <nav className="tabs expert-tabs" aria-label={t("expert.title")}>
 				<ul>
 					<li><a href={tabs.manage ?? tabs.page} aria-current="page">{t("team.manage")}</a></li>
-					<li><a href={tabs.page + "/experts/questionnaire"}>{t("expert.title")}</a></li>
+					<li><a href={tabs.page + "/experts/questionnaire"}>{t("expert.questionnaire")}</a></li>
 					<li><a href={tabs.page + "/experts/review"}>{t("expert.review")}</a></li>
 					<li><a href={tabs.page + "/experts/stats"}>{t("expert.stats")}</a></li>
 				</ul>

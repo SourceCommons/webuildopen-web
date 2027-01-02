@@ -1,5 +1,6 @@
-import { choices, firstId, kinds, rowNames, type Answers, type ExpertPage, type Question, type Settings } from "~/lib/domain/experts";
-import { CsrfField, useShell, useTexts } from "./shell";
+import { NETWORKS } from "~/lib/domain/team";
+import { choices, invitees, firstId, kinds, rowNames, type Answers, type ExpertPage, type Question, type Settings } from "~/lib/domain/experts";
+import { CsrfField, TextToCopy, useShell, useTexts } from "./shell";
 
 function QuestionEditor({ q, i, count }: { q: Question; i: number; count: number }) {
 	const { t } = useTexts();
@@ -35,7 +36,9 @@ function QuestionEditor({ q, i, count }: { q: Question; i: number; count: number
 	</fieldset>;
 }
 
-export function QuestionnaireEditor({ config }: { config: Settings }) {
+export function QuestionnaireEditor({ config, message }: { config: Settings; message: string }) {
+	const people = invitees(config);
+	if (!people.length) people.push({ network:"site", identifier:"" });
 	const { t } = useTexts();
 	return <form method="post" className="questionnaire editor">
 		<CsrfField />
@@ -50,17 +53,31 @@ export function QuestionnaireEditor({ config }: { config: Settings }) {
 				<label className="choice"><input type="radio" name="access" value="open" defaultChecked={config.open} />{t("expert.open")}</label>
 				<label className="choice"><input type="radio" name="access" value="target" defaultChecked={!config.open} />{t("expert.target")}</label>
 			</div>
-			<div className="invitation">
+			<div className="invitation" id="invitees">
+				<strong>{t("expert.invitees")}</strong>
 				<p className="meta">{t("expert.invitation")}</p>
-				<div className="question-fields">
-					{(["email","github","x"] as const).map(key => <label className="field" key={key}>{t(`expert.${key}`)}
-						<input name={key} autoComplete="off" defaultValue={config.targets[key]} maxLength={key === "email" ? 254 : key === "github" ? 40 : 16} /></label>)}
-				</div>
+				{people.map(({ network, identifier }, i) => <div key={i} className="invitee">
+					<select aria-label={t("team.network")} name="network" defaultValue={network}>
+						{NETWORKS.map(key => <option key={key} value={key}>
+							{key === "site" ? "We Build Open" : key === "github" ? "GitHub" : key === "x" ? "X" : t("team.email")}
+						</option>)}
+					</select>
+					<input id={"invitee-" + i} data-people={t("mention.pick")} name="identifier" aria-label={t("team.identifier")} maxLength={254} autoComplete="off"
+						autoCapitalize="none" placeholder={t("team.placeholder")} defaultValue={identifier} />
+					{(people.length > 1 || identifier) && <button className="as-link" name="action" value={"forget:" + i}
+						formNoValidate formAction="#invitees">{t("expert.remove")}</button>}
+				</div>)}
+				{people.length < 50 && <button className="as-link" name="action" formNoValidate value="invite" formAction="#invitees">
+					+ {t("expert.another")}
+				</button>}
+				<details className="fill-in"><summary>{t("expert.invite_copy")}</summary>
+					<TextToCopy event="expert-invitation" label={t("expert.invite_copy")}>{message}</TextToCopy>
+				</details>
 			</div>
 		</fieldset>
 		{config.questions.map((q, i) => <QuestionEditor key={q.id} q={q} i={i} count={config.questions.length} />)}
 		<div className="row">
-			<button name="action" value="save" className="primary">{t("edit.button")}</button>
+			<button name="action" value="save" className="primary">{t(people.some(p => p.identifier) ? "expert.invite_save" : "edit.button")}</button>
 			{config.questions.length < 24 && <button className="as-link" name="action" formNoValidate value="append"
 				formAction={"#question-" + config.questions.length}>{t("expert.add")}</button>}
 		</div>

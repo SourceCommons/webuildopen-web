@@ -13,7 +13,7 @@ test("an opinion travels from a visitor through review to its own public page", 
 	await visit(page, "fr:" + build);
 	await expect(page.locator('.facts td a[href="#experts"]')).toHaveText("0");
 	await page.locator('.facts th a[href="#experts"]').click();
-	await page.getByRole("link", { name:"Donner mon avis" }).click();
+	await page.getByRole("link", { name:"Proposer mon expertise" }).click();
 	await page.locator(".expert-question textarea").fill("Il faut garder les noms originaux.");
 	await page.locator("input[name=name]").fill("Atlas");
 	await page.locator("input[name=proof]").fill("https://example.org/atlas");
@@ -41,8 +41,11 @@ test("invite by either provider and choose where answers and counts appear", asy
 	await signIn(page, "fr", "Émile", experts + "questionnaire");
 	await page.locator("textarea[name=criteria]").fill("Cartographes");
 	await page.locator("input[value=target]").check();
-	await page.locator("input[name=email]").fill("other@example.org");
-	await page.locator("input[name=github]").fill("@ruth");
+	await page.locator(".invitee select").selectOption("email");
+	await page.locator(".invitee input").fill("other@example.org");
+	await page.locator("button[value=invite]").click();
+	await page.locator(".invitee select").last().selectOption("github");
+	await page.locator(".invitee input").last().fill("@ruth");
 	await page.locator("input[name=label0]").fill("Quel territoire ?");
 	await page.locator("button[value=append]").click();
 	await page.locator("input[name=label1]").fill("Priorité");
@@ -92,4 +95,28 @@ test("expert forms fit small screens and have accessible controls", async ({ pag
 		expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(360);
 		expect((await new AxeBuilder({ page }).analyze()).violations.map(v => v.id)).toEqual([]);
 	}
+});
+
+test("an open invitation reaches a site profile once and alerts the build manager", async ({page}) => {
+	await signIn(page,"fr","Émile",experts + "questionnaire");
+	await page.locator(".invitee input").fill("@ruth");
+	await page.locator("textarea[name=criteria]").fill("Cartographes du monde");
+	await page.locator("button[value=save]").click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await page.locator("button[value=save]").click();
+	await signOut(page);
+	await signIn(page,"fr","Ruth",build);
+	await expect(page.locator(".expert-section")).not.toContainText("Cartographes du monde");
+	await expect(page.locator("[data-mail] b")).toHaveText("1");
+	await page.goto("/news/messages?with=emile");
+	await expect(page.locator(".private-thread")).toContainText("je vous invite");
+	await page.goto(experts+"write");
+	await expect(page.locator(".expert-criteria")).toContainText("Cartographes du monde");
+	await page.locator(".expert-question textarea").fill("Mon avis invité");
+	await page.locator(".questionnaire button").click();
+	await expect(page.locator(".opinion")).toContainText("Mon avis invité");
+	await signOut(page);
+	await signIn(page,"fr","Émile","/news");
+	await page.getByRole("link",{name:/a proposé son expertise/}).click();
+	await expect(page.locator(".expert-answers")).toContainText("Mon avis invité");
 });

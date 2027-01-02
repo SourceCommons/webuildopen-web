@@ -58,6 +58,8 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 
 	// Tasks are added and ticked in place.
 	const first = sections.first();
+	await expect(first.locator(".tasks")).toBeHidden();
+	await first.locator(".section-fold summary").filter({hasText:"Tâches"}).click();
 	await first.getByText("Ajouter une tâche").click();
 	await first.getByRole("textbox", { name: "Tâche" }).fill("Numériser les pages");
 	await first.getByRole("button", { name: "Ajouter", exact: true }).click();
@@ -74,6 +76,8 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await expect(first.locator(".goal")).toContainText("Chaque page est relue deux fois.");
 
 	// A project is linked to the section.
+	await first.locator(".section-fold summary").filter({hasText:"Solutions proposées"}).click();
+	await expect(first.locator(".tasks")).toBeHidden();
 	await first.getByText("Proposer une solution").click();
 	await first.getByRole("combobox").fill("Lecteur d’actes");
 	await first.getByRole("option").first().click();

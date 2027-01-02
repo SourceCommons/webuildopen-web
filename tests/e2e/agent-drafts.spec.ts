@@ -112,3 +112,29 @@ test("a narrow screen keeps the draft open when inspecting a repository and its 
 	await expect(page.getByRole("link", { name: "Ouvrir le dépôt" })).toHaveAttribute("target", "_blank");
 	await expect(page.locator('.facts a[href="https://github.com/atlas-team/atlas"]')).toHaveAttribute("target", "_blank");
 });
+
+test("a held preview becomes a solution only after ownership confirmation", async ({page}) => {
+	await signIn(page,"en","Émile","/news/drafts");
+	await page.getByRole("link",{name:"Pocket Atlas"}).click();
+	await page.locator("#assignment summary").click();
+	await page.locator("#assignment select[name=request]").selectOption("relief-tile-join");
+	await page.locator("#assignment select[name=network]").selectOption("email");
+	await page.locator("#identifier").fill("ruth@example.org");
+	await page.locator("button[value=hold]").click();
+	await page.locator('#assignment a[href^="/pending/"]').click();
+	await expect(page.getByText("Switch accounts")).toBeVisible();
+	const url = page.url();
+	await page.goto("/sign-in");
+	await page.locator("button[value=logout]").click();
+	await page.goto("/join-between-relief-tiles");
+	await page.locator(".held-project a").click();
+	await expect(page.locator("body")).not.toContainText("ruth@example.org");
+	await page.getByRole("link",{name:"Verify project ownership"}).click();
+	await page.locator('button[value="google"]').click();
+	await page.locator('button[value="ruth"]').click();
+	await page.getByRole("button",{name:"Confirm and publish"}).click();
+	await expect(page.locator("h1")).toContainText("Pocket Atlas");
+	expect((await page.request.get(url)).status()).toBe(404);
+	await page.goto("/join-between-relief-tiles");
+	await expect(page.locator(".solutions")).toContainText("Pocket Atlas");
+});
