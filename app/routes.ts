@@ -48,10 +48,10 @@ export default [
 	route("en/*", "routes/former-address.tsx", { id: "former-en" }),
 	page(":slug", "item"),
 	page(":slug.md", "item-text"),
-	// Before the topics: a page can be called "Tags".
+	// Before the tabs of a page: "history" is a topic too.
+	page("tags/:tag", "tag"),
 	page(`:slug/${ITEM_SEGMENTS.history}`, "history"),
 	page(`:slug/${ITEM_SEGMENTS.edit}`, "edit"),
 	page(`:slug/${ITEM_SEGMENTS.manage}`, "manage"),
-	page("tags/:tag", "tag"),
 	route("*", "routes/not-found.tsx", { id: "not-found" }),
 ] satisfies RouteConfig;

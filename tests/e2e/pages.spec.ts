@@ -797,6 +797,9 @@ test("a tag is written in the language of the reader and its own page, separate 
 	// An address from before the short list still leads to its topic.
 	await visit(page, "fr:/tags/hiking-Q12014035");
 	await expect(page).toHaveURL("/tags/maps");
+	// A topic can have the name of a tab.
+	expect((await visit(page, "fr:/tags/history"))?.status()).toBe(200);
+	await page.goBack();
 	await expect(page.getByRole("link", { name: "Rejoindre la communauté" })).toHaveCount(0);
 	await visit(page, "fr:/search?q=randonn%C3%A9e");
 	await expect(page.getByRole("heading", { name: "Étiquette", exact: true })).toBeVisible();
