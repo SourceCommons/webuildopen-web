@@ -16,6 +16,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	if (new URL(request.url).pathname !== tagPath(topic)) throw redirect(keepLang(request, tagPath(topic)), 301);
 	const { repository, origin } = getServices(context);
 	const items = await repository.listItems({ anyTags: storedTags([topic.id]) });
+	if (!items.length && topic.id.startsWith("k:")) throw new Response(null, { status: 404 });
 	const entries = items.map(item => listEntry(lang, item));
 	const [tag] = tagRefs(lang, [topic.id]);
 	const name = tag?.name ?? topic.name;

@@ -102,6 +102,7 @@ export interface DraftRow {
 }
 
 export interface Repository {
+	experts: import("../domain/experts").Experts;
 	draftInbox(): Promise<{ accepting: boolean; count: number } | null>;
 	setDraftKey(hash: string | null): Promise<void>;
 	listDrafts(): Promise<DraftRow[]>;
@@ -124,6 +125,7 @@ export interface Repository {
 	findItem(lang: Lang, slug: string): Promise<FoundItem | null>;
 	getItems(ids: string[]): Promise<Map<string, ItemCard>>;
 	/** What most projects need or use first, then the newest. */
+	tagProjects(): Promise<{ id: string; tags: string[]; texts: { title: string; summary: string }[] }[]>;
 	listItems(filter: ItemFilter): Promise<ItemCard[]>;
 	setTags(itemId: string, ids: string[]): Promise<void>;
 	/** Missing pieces and existing things together, best match first. */

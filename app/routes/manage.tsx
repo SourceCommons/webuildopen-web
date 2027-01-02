@@ -34,7 +34,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 			title: t(lang, "tabs.manage") + " · " + name, description: name, noindex: true,
 			path: itemPath(item.slugs.en, "manage"), crumbs: itemCrumbs(lang, item, "tabs.manage"),
 		}),
-		name, rights,
+		name, rights, experts: item.type === "build" && rights.team,
 		tabs: itemTabs(item, count, links, user),
 		members: team.map(member => {
 			const person = member.profile && people.get(member.profile);
@@ -83,7 +83,15 @@ export default function Manage({ loaderData, actionData }: Route.ComponentProps)
 	return <>
 		<ItemTabs tabs={tabs} current="manage" />
 		<div className="manage-page">
-			<h1>{name}</h1>
+			<h1 className={loaderData.experts ? "build-title" : undefined}>{name}</h1>
+			{loaderData.experts && <nav className="tabs expert-tabs" aria-label={t("expert.title")}>
+				<ul>
+					<li><a href={tabs.manage ?? tabs.page} aria-current="page">{t("team.manage")}</a></li>
+					<li><a href={tabs.page + "/experts/questionnaire"}>{t("expert.title")}</a></li>
+					<li><a href={tabs.page + "/experts/review"}>{t("expert.review")}</a></li>
+					<li><a href={tabs.page + "/experts/stats"}>{t("expert.stats")}</a></li>
+				</ul>
+			</nav>}
 			{rights.team && <TeamEditor members={members} open error={actionData?.errors.form} />}
 			{rights.remove && <details className="delete-page" open={actionData?.intent === "delete"}>
 				<summary>{t("edit.delete_title")}</summary>

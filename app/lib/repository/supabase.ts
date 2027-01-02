@@ -1,7 +1,9 @@
+import { z } from "zod";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { directory, expertPage } from "../domain/experts";
 import { draftContent } from "../http/agent-drafts";
 import { changedFields, withCurrent } from "../domain/edits";
-import { tagDetails } from "../domain/tags";
+import { tagDetails, shownTags } from "../domain/tags";
 import { invitationRows, teamRows } from "../domain/team";
 import { DomainError } from "../domain/errors";
 import { byInterest, duplicateIds, similarItems } from "../domain/search";
@@ -96,6 +98,29 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 		cardsInOrder(foundRows.parse(check(await client.rpc(name, parameters))));
 
 	return {
+		experts: {
+			async directory() {
+				return directory.parse(check(await client.rpc("account_directory")));
+			},
+			async read(build, mode) {
+				return expertPage.parse(check(await client.rpc("expert_page", { build, mode })));
+			},
+			async save(build, config) {
+				check(await client.rpc("save_expert_settings", { build, config }));
+			},
+			async submit(build, entry, photo) {
+				return z.enum(["published", "pending"]).parse(check(await client.rpc("submit_opinion", {
+					build, entry, picture: photo ? base64(photo) : null,
+				})));
+			},
+			async review(build, entry, decision, affiliation) {
+				check(await client.rpc("review_opinion", { build, entry, decision, affiliation }));
+			},
+			async photo(id) {
+				const content = z.string().nullable().parse(check(await client.rpc("expert_photo", { entry: id })));
+				return content ? Uint8Array.from(atob(content), char => char.charCodeAt(0)).buffer : null;
+			},
+		},
 		async draftInbox() {
 			if (!user) return null;
 			const role = check(await client.from("superadmins").select("accepting").maybeSingle()) as { accepting: boolean } | null;
@@ -210,6 +235,21 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 
 		async getItems(ids) {
 			return new Map((await readCards(ids)).map((card) => [card.id, card]));
+		},
+
+		async tagProjects() {
+			// Read only published texts, in pages smaller than the PostgREST row cap.
+			const rows = z.array(z.object({
+				id: z.string(), tags: z.array(z.string()).transform(shownTags),
+				texts: z.array(z.object({ title: z.string(), summary: z.string() })),
+			}));
+			const result = [];
+			for (let offset = 0; ; offset += 500) {
+				const batch = rows.parse(check(await client.from("item_cards").select("id,tags,texts")
+					.eq("is_missing", false).neq("tags", "{}").order("id").range(offset, offset + 499)));
+				result.push(...batch);
+				if (batch.length < 500) return result;
+			}
 		},
 
 		async listItems({ missing, types, space, anyTags, stage, newest }) {

@@ -157,6 +157,7 @@ export interface ListEntry {
 	pending: boolean;
 	/** How many projects need it. Null for what already exists. */
 	needed: number | null;
+	solutionCount: number | null;
 	/** How far a group build has gone. */
 	progress: Tally | null;
 	/** Who uses it and under which licence. Null for a request, a standard and a profile. */
@@ -171,6 +172,7 @@ export function listEntry(lang: Lang, item: ItemCard): ListEntry {
 	return {
 		ref: itemRef(lang, item), summary: passage.fields.summary,
 		summaryLang: passage.lang === lang ? null : passage.lang, pending: passage.state === "pending",
+		solutionCount: item.isMissing || item.type === "build" ? item.solutions?.length ?? 0 : null,
 		needed: item.isMissing ? item.neededBy : (item.type === "build" && item.neededBy) || null,
 		progress: item.sections ? { done: item.sectionsDone ?? 0, closed: item.sectionsClosed ?? 0, total: item.sections } : null,
 		evidence: isUsable(item) ? { reuse: reusable(item), projects: item.usedBy, people: item.users, license: item.license ?? item.github?.license ?? null } : null,

@@ -1,4 +1,4 @@
-import { matchingTags, storedTags } from "../domain/tags";
+import { matchingTags, storedTags, keywordId, keyword } from "../domain/tags";
 import { parsePastedUrl } from "../domain/urls";
 import type { Repository } from "../repository/types";
 
@@ -6,6 +6,8 @@ import type { Repository } from "../repository/types";
 export async function findItems(repository: Repository, query: string) {
 	const address = parsePastedUrl(query);
 	const ids = address ? [] : matchingTags(query);
+	const custom = keywordId(query);
+	if (!address && keyword(custom)) ids.push(custom);
 	const [text, tagged] = await Promise.all([
 		query ? repository.searchItems(query) : [],
 		ids.length ? repository.listItems({ anyTags: storedTags(ids), stage: "any" }) : [],

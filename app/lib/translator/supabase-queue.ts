@@ -4,7 +4,7 @@ import { LANGS, WRITING_LANGS } from "../domain/types";
 import type { TranslationJob, TranslationQueue } from "./jobs";
 
 const jobSchema = z.object({
-	kind: z.enum(["item", "message", "space", "direct"]), target: z.string(), lang: z.enum(LANGS), source_lang: z.enum(WRITING_LANGS),
+	kind: z.enum(["item", "tasks", "message", "space", "direct"]), target: z.string(), lang: z.enum(LANGS), source_lang: z.enum(WRITING_LANGS),
 	source_at: z.string(), fields: z.record(z.string(), z.string()),
 }).nullable().transform((row): TranslationJob | null => row && {
 	kind: row.kind, target: row.target, from: row.source_lang, to: row.lang, sourceAt: row.source_at, fields: row.fields,

@@ -1,4 +1,4 @@
-import { COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
+import { TAG_PICKER_INTEGRITY, COPY_INTEGRITY, FORMAT_INTEGRITY, MENTIONS_INTEGRITY } from "../../app/lib/http/security";
 import { readFileSync } from "node:fs";
 import { AxeBuilder } from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
@@ -73,9 +73,9 @@ test("no automatic accessibility error on the step before publishing", async ({ 
 test("project filters stay on the list and standards have their own link", async ({ page }) => {
 	await visit(page, "fr:/projects");
 	const types = page.getByRole("navigation", { name: "Filtrer par type" });
-	await expect(types.getByRole("link")).toHaveText(["tout", "code", "données", "modèle"]);
+	await expect(types.getByRole("link")).toHaveText(["Code", "Données", "API", "Modèle"]);
 	await expect(types.getByRole("link", { name: /standard/i })).toHaveCount(0);
-	await types.getByRole("link", { name: "données" }).click();
+	await types.getByRole("link", { name: "Données" }).click();
 	await expect(page).toHaveURL(/\/projects\?type=data$/);
 	await page.getByRole("link", { name: "Voir les standards" }).click();
 	await expect(page).toHaveURL(/\/standards$/);
@@ -88,11 +88,11 @@ test("a list of projects says what each one is looking for", async ({ page }) =>
 		await expect(project, path).toContainText("cherche Registres anciens transcrits et Anciens noms de lieux datés");
 	}
 	await visit(page, "fr:/projects?help=1");
-	await expect(page).toHaveTitle(/^Projets qui cherchent de l’aide/);
-	await page.getByRole("navigation", { name: "Filtrer les projets" }).getByRole("link", { name: "tous les projets" }).click();
+	await expect(page).toHaveTitle(/^Projets ouverts à la contribution/);
+	await page.getByRole("navigation", { name: "Filtrer les projets" }).getByRole("link", { name: "Projets ouverts à la contribution" }).click();
 	await expect(page).toHaveURL(/\/projects$/);
 	// Some projects look for nothing: the choice stays on the page.
-	await expect(page.getByRole("link", { name: "ceux qui cherchent de l’aide" })).toBeVisible();
+	await expect(page.getByRole("link", { name: "Projets ouverts à la contribution" })).toBeVisible();
 });
 
 test("a search that matches nothing word for word shows what comes closest, and still offers to ask", async ({ page }) => {
@@ -111,7 +111,7 @@ test("public pages stay under 38 kB with only the intended helpers", async ({ re
 		const allowed = ["drafts", ...(path.startsWith("/add") || /\/(transcribed-old-registers|shared-map-of-parishes)$/.test(path) ? ["editor"] : [])];
 		const copy = `<script src="/copy.js" integrity="${COPY_INTEGRITY}" defer=""></script>`;
 		expect(html, path).toContain(copy);
-		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, ""));
+		const remaining = allowed.reduce((body, name) => body.replace(`<script>${readFileSync(`app/components/${name}.js`, "utf8")}</script>`, ""), html.replace(copy, "").replace(`<script src="/tag-picker.js" integrity="${TAG_PICKER_INTEGRITY}" defer=""></script>`, ""));
 		const withoutFormatting = remaining.replace(/<script src="\/(format|mentions)\.js" integrity="([^"]+)" defer="" data-labels="[^"]*"><\/script>/g, (_, name, integrity) => {
 			expect(integrity).toBe(name === "format" ? FORMAT_INTEGRITY : MENTIONS_INTEGRITY);
 			return "";

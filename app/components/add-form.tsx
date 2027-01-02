@@ -13,6 +13,7 @@ import { StageIcon } from "./stage-icon";
 import { CsrfField, Rich, TextToCopy, useShell, useTexts } from "./shell";
 
 interface AddFormProps {
+	topics?: import("~/lib/views/topics").TagChoice[];
 	kind: AddKind;
 	values: Record<string, string>;
 	errors: FormErrors;
@@ -166,7 +167,7 @@ export function AddForm(props: AddFormProps) {
 						<PageField id="project" pages={projects} value={values.project} optional />
 					</div>
 				)}
-				{takesRepository && <TagField value={values.tags} error={errors.tags} />}
+				{takesRepository && <TagField choices={props.topics} value={values.tags} error={errors.tags} />}
 				<details className="more" open={Boolean(values.license || errors.license || (values.lang && values.lang !== lang && values.lang !== "auto"))}>
 					<summary>{t(takesRepository ? "add.details" : "form.language")}</summary>
 					<div className="stack">

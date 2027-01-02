@@ -1,6 +1,6 @@
 import { type ItemCard, isPeople, LANGS } from "~/lib/domain/types";
 import { HOME, inLang, itemPath, type PageKey, pagePath } from "~/lib/i18n/paths";
-import { tagPath, TOPICS } from "~/lib/domain/tags";
+import { tagPath, topicFor } from "~/lib/domain/tags";
 import { matches } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
 import { isBareProfile } from "~/lib/views/item-page";
@@ -44,8 +44,9 @@ export async function loader({ context }: Route.LoaderArgs) {
 			const listed = items.filter((item) => matches(item, LISTS[key]));
 			if (listed.length > 0) entries.push({ path: pagePath(key), changed: newest(listed) });
 		}
-		for (const topic of TOPICS) {
-			if (items.some(item => item.tags?.includes(topic.id))) entries.push({ path: tagPath(topic) });
+		for (const id of new Set(items.flatMap(item => item.tags ?? []))) {
+			const topic = topicFor(id);
+			if (topic) entries.push({ path: tagPath(topic) });
 		}
 		for (const item of items) {
 			if (isBareProfile(item, works(item))) continue;

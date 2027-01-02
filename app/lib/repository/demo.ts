@@ -1,4 +1,5 @@
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
+import { demoExperts } from "./demo-experts";
 import { RELIEF } from "~/content/demo/relief";
 import { stageOf } from "../domain/stages";
 import { tasksOf } from "../domain/tasks";
@@ -53,6 +54,7 @@ const building = (graph: Graph, item: Item) => {
 		const needing = new Set(sections.flatMap((one) => linkedTo(graph, "needs", one.id).map(({ id }) => id)));
 		return {
 			canArrange: worksOn(graph, item), neededBy: needing.size,
+			solutions: [...new Set(sections.flatMap(one => solutions(graph, one.id)))],
 			sections: sections.length, sectionsDone: sections.filter((one) => one.outcome ? one.outcome === "solved" : !one.isMissing).length,
 			sectionsClosed: sections.filter((one) => one.outcome && one.outcome !== "solved").length,
 		};
@@ -177,9 +179,9 @@ async function demoIds(item: Item, saved?: string[]) {
 	}));
 }
 
-async function editedIds(item: Item, todo: string, saved?: string[]) {
+async function editedIds(item: Item, todo: string, lang: "fr" | "en", saved?: string[]) {
 	const ids = await demoIds(item, saved);
-	const before = tasksOf(item.text.original.todo) ?? [];
+	const before = tasksOf(withCurrent(item, lang, {}).todo) ?? [];
 	const after = tasksOf(todo) ?? [];
 	const unused = new Set(before.map((_, index) => index));
 	const assigned = after.map(({ label }) => {
@@ -309,6 +311,12 @@ export function createDemoRepository(session: Session, translator: Translator): 
 	} : session.demo.agentDraft;
 
 	return {
+		experts: demoExperts(session, async id => {
+			const graph = await load();
+			const item = requireItem(graph, id);
+			if (item.type !== "build") throw new DomainError("error.item.unknown");
+			return { manager: manages(graph, id), member: worksOn(graph, item), closed: !!item.outcome };
+		}),
 		async draftInbox() {
 			return session.demo.user === "emile" ? { accepting: false, count: sample() ? 1 : 0 } : null;
 		},
@@ -473,6 +481,11 @@ export function createDemoRepository(session: Session, translator: Translator): 
 				if (item) found.set(id, card(graph, item));
 			}
 			return found;
+		},
+
+		async tagProjects() {
+			return cards(await load(), { missing: false, stage: "any" }).flatMap(item =>
+				item.tags?.length ? [{ id: item.id, tags: item.tags, texts: allFields(item) }] : []);
 		},
 
 		async listItems(filter) {
@@ -846,7 +859,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 			const { [itemId]: _written, ...ticks } = state.ticks ?? {};
 			const next = await save({
 				...state,
-				...(changed.todo !== undefined && { taskIds: { ...state.taskIds, [itemId]: await editedIds(item, changed.todo, state.taskIds?.[itemId]) } }),
+				...(changed.todo !== undefined && { taskIds: { ...state.taskIds, [itemId]: await editedIds(item, changed.todo, lang, state.taskIds?.[itemId]) } }),
 				...(state.ticks && { ticks: changed.todo === undefined ? state.ticks : ticks }),
 				edits: [...state.edits, { item: itemId, lang, fields: changed, by: user, at: now() }],
 			});

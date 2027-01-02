@@ -3,7 +3,7 @@
 (() => {
 	const { writer, finished } = document.body.dataset;
 	const lifetime = 30 * 60 * 1000;
-	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "tags", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest", "forBuild", "goal", "offers", "section"]);
+	const fields = new Set(["title", "summary", "body", "already", "todo", "url", "type", "keyword", "tags", "project", "maintain", "license", "lang", "text", "imageKey", "importedFields", "forRequest", "forBuild", "goal", "offers", "section"]);
 	const source = new URLSearchParams([...new URLSearchParams(location.search)].filter(([name]) =>
 		(fields.has(name) && name !== "lang") || name === "address"));
 	source.sort();
@@ -13,7 +13,7 @@
 		const id = form.dataset.write + (item ? ":" + item : "");
 		const key = "wbo-write:" + id;
 		const server = form.elements.draft?.value || (form.dataset.saved && new URLSearchParams(location.search).get("draft"));
-		const controls = Array.from(form.elements).filter(el => fields.has(el.name));
+		const controls = () => Array.from(form.elements).filter(el => fields.has(el.name));
 		const project = form.querySelector("select[data-search]");
 		const search = project?.hidden && form.querySelector("#project");
 		const erase = form.querySelector("[data-erase]");
@@ -22,14 +22,14 @@
 		function save() {
 			try {
 				const values = {};
-				for (const el of controls) {
+				for (const el of controls()) {
 					if (el.type === "checkbox") {
 						const selected = values[el.name] ??= [];
 						if (el.checked) selected.push(el.value);
 					} else values[el.name] = el.value;
 				}
 				if (search) values.query = search.value;
-				if (!server && !values.query && !controls.some(el => el.type === "checkbox" ? el.checked !== el.defaultChecked :
+				if (!server && !values.query && !controls().some(el => el.type === "checkbox" ? el.checked !== el.defaultChecked :
 					el.tagName === "SELECT" ? el.selectedIndex > 0 : el.value)) {
 					localStorage.removeItem(key);
 					if (erase) erase.hidden = true;
@@ -64,7 +64,7 @@
 		if (!record || (record.writer && record.writer !== writer) || (server && record.server !== server) || record.expires <= Date.now()) continue;
 		// Never replace a deliberate prefill from a search or a shared link.
 		if (!item && !server && source.size && record.source !== source.toString()) continue;
-		for (const el of controls) {
+		for (const el of controls()) {
 			const value = record.values[el.name];
 			if (el.type === "checkbox") el.checked = Array.isArray(value) ? value.includes(el.value) : el.defaultChecked;
 			else if (typeof value === "string" && (el.tagName !== "SELECT" || [...el.options].some(o => o.value === value))) el.value = value;
@@ -72,6 +72,9 @@
 				const section = el.closest("details.more");
 				if (section && (el.name !== "lang" || el.value !== "auto")) section.open = true;
 			}
+		}
+		if (Array.isArray(record.values.tags) && form.elements.keyword) {
+			form.elements.keyword.dataset.restore = JSON.stringify(record.values.tags);
 		}
 		if (search) {
 			if (project.value) search.value = project.selectedOptions[0].label;

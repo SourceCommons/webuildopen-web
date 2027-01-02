@@ -79,7 +79,11 @@ test("a group build gathers requests, and each section has its goal, its tasks a
 	await first.getByRole("option").first().click();
 	await sections.first().getByRole("button", { name: "Proposer cette solution" }).click();
 	await expect(first.locator(".solutions")).toContainText("Lecteur d’actes");
-	await expect(page.locator(".item-text > .offered")).toContainText("Lecteur d’actes");
+	await expect(page.locator(".item-text > .offered")).toHaveCount(0);
+	await expect(page.locator(".item-text > .expert-section + .build")).toHaveCount(1);
+	await expect(page.locator(".section-index a")).toHaveText(["Registres anciens transcrits"]);
+	await page.locator(".section-index a").click();
+	await expect(page).toHaveURL(/#section-/);
 	await visit(page, "fr:/record-reader");
 	await expect(page.locator(".facts")).toContainText("Lire tous les registres");
 
@@ -177,4 +181,22 @@ test("communities are retired", async ({ request }) => {
 	for (const path of ["/communities", "/cartes", "/maps.atom", "/cartes.md"]) {
 		expect((await request.get(path)).status()).toBe(404);
 	}
+});
+
+test("task addresses stay the same between languages and link back to both parents", async ({ page }) => {
+	await visit(page, "en:/shared-map-of-parishes");
+	for (const link of await page.locator(".build-sections h3 > a, .build-sections h3 .tag, .section-index a").all()) {
+		await expect(link).toHaveCSS("color", "rgb(19, 62, 165)");
+	}
+	await visit(page, "en:/join-between-relief-tiles");
+	const first = page.locator(".tasks:visible a").first();
+	await expect(first).toHaveText("Choose the licence");
+	const address = await first.getAttribute("href");
+	await first.click();
+	await expect(page.locator("h1")).toHaveText("Choose the licence");
+	await expect(page.locator(".path a")).toHaveText(["Shared map of parishes", "Join between relief tiles"]);
+	await visit(page, "fr:" + address);
+	await expect(page.locator("h1")).toHaveText("Choisir la licence");
+	await page.locator(".path a").last().click();
+	await expect(first).toHaveAttribute("href", address!);
 });

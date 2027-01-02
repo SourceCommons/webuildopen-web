@@ -138,3 +138,17 @@ describe("automatic translations", () => {
 		expect((await claim(emile.id))?.fields.text).toBe("Encore un message.");
 	});
 });
+
+it("fills in missing tasks without overwriting a reviewed page", async () => {
+	const { id } = await base.signUp("TaskEditor");
+	const [row] = await base.as<{ publish: string }>(id, "select publish($1::jsonb)", [JSON.stringify({
+		item: newItem("Inventaire", { type: "data", isMissing: true, todo: "Relire\nPublier" }), maintain: true,
+	})]);
+	const item = row!.publish;
+	await base.as(id, "update item_texts set title='Catalogue',summary='Reviewed' where item_id=$1 and lang='en'", [item]);
+	const job = await take(id);
+	expect(job).toMatchObject({ kind:"tasks", lang:"en", target:item, fields:{todo:"Relire\nPublier"} });
+	expect(await save(id,job,{todo:"Proofread\nPublish"})).toBe(true);
+	expect(await base.as(null,"select title,summary,todo,provenance from item_texts where item_id=$1 and lang='en'",[item]))
+		.toEqual([{title:"Catalogue",summary:"Reviewed",todo:"Proofread\nPublish",provenance:"reviewed"}]);
+});

@@ -1,5 +1,5 @@
 import { LIMITS } from "../domain/limits";
-import { shorten, wholeSentences } from "../domain/text";
+import { tasksOf } from "../domain/tasks";
 import type { WritingLang } from "../domain/types";
 import type { TranslationEngine, TranslationJob } from "./jobs";
 
@@ -17,8 +17,9 @@ const MAX_LENGTH: Record<string, number> = {
 	todo: LIMITS.listField, goal: LIMITS.goal, text: LIMITS.message, name: 40,
 };
 
-function maxLength(name: string): number {
-	return MAX_LENGTH[name] ?? LIMITS.message;
+function maxLength(name: string, kind: TranslationJob["kind"]): number {
+	const limit = MAX_LENGTH[name] ?? LIMITS.message;
+	return kind === "space" ? limit : limit * 2;
 }
 
 const STYLE = {
@@ -31,7 +32,7 @@ function languageName(code: WritingLang): string {
 }
 
 function instructions({ kind, from, to, fields }: TranslationJob, mark: string): string {
-	const limits = Object.keys(fields).filter((name) => fields[name]).map((name) => `<${name}-${mark}> ${maxLength(name)}`);
+	const limits = Object.keys(fields).filter((name) => fields[name]).map((name) => `<${name}-${mark}> ${maxLength(name, kind)}`);
 	return [
 		`You translate texts from ${languageName(from)} to ${languageName(to)} for a public register of open projects.`,
 		STYLE[to],
@@ -45,7 +46,7 @@ function instructions({ kind, from, to, fields }: TranslationJob, mark: string):
 		"- Keep names of projects, people, organisations, software and licences as they are.",
 		"- Copy @mentions, web addresses, code, numbers and anything between [[ and ]] exactly.",
 		"- Keep all Markdown formatting, including ++underlining++, quotes and link destinations.",
-		"- Keep the line breaks: one line stays one line.",
+		"- Translate every task in todo separately. Preserve its order, checkboxes and line breaks. One line stays one line.",
 		"- Add nothing, explain nothing, leave nothing out. Never use an em dash.",
 	].join("\n");
 }
@@ -85,9 +86,14 @@ export function readAnswer(job: TranslationJob, answer: unknown, mark: string): 
 		const isLine = name === "title" || (name === "summary" && !source.includes("\n")) || name === "name";
 		const translation = isLine ? found?.replace(/\s+/g, " ") : found;
 		if (!translation || !isFaithful(source, translation, job.from)) return null;
-		const max = maxLength(name);
-		const sentences = name === "summary" && translation.length > max ? wholeSentences(translation, max) : null;
-		result[name] = sentences ?? shorten(translation, max);
+		if (translation.length > maxLength(name, job.kind)) return null;
+		if (name === "todo") {
+			const sourceTasks = tasksOf(source);
+			const translated = tasksOf(translation);
+			if (sourceTasks && (!translated || translated.length !== sourceTasks.length ||
+				sourceTasks.some((task, i) => task.done !== translated[i]?.done))) return null;
+		}
+		result[name] = translation;
 	}
 	return result;
 }
@@ -106,7 +112,7 @@ export function createWorkersAiEngine(ai: TextModel): TranslationEngine {
 					{ role: "user", content: texts.join("\n") },
 				],
 				temperature: 0.2,
-				max_completion_tokens: 400 + length,
+				max_completion_tokens: 600 + Math.ceil(length * 1.5),
 				chat_template_kwargs: { enable_thinking: false },
 			}, { signal: AbortSignal.timeout(TIMEOUT) });
 			const translated = readAnswer(job, answer, mark);

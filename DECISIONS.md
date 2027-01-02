@@ -79,8 +79,7 @@ button, a menu, a search or a form works as it does everywhere else.
   An open page says nothing more. A closed page is grey and a tag says how it ended.
 - **At most one word after a name in a mixed list**, for its kind, and none in a list whose title already says it.
   Reusable categories have small coloured labels.
-- **In a group build, the name of a section is a blue link, with its status next to it and no type**: red "to start", yellow
-  "in progress", green "solved". A section is in progress once a task is done or a solution is suggested. A finished task is green.
+- **Every section of a group build has a blue link and a blue status label.** A section is in progress once a task is done or a solution is suggested. A finished task is green.
 - **One blue button on each page**, for the main action. What sends a form is a small white button. Everything that leads
   somewhere else is a small underlined blue link, with an icon when it helps. In the add form, "Publish" takes the full width on a phone.
 - **The same menu everywhere**, on one line and in the same order, on a phone too.
@@ -118,7 +117,8 @@ button, a menu, a search or a form works as it does everywhere else.
 - **A group build gathers requests around one goal**, "Done when". Each request becomes a section and keeps its own page, goal,
   tasks and discussion. A request belongs to one group build at a time. A group build opens from a request or from the list.
   Each request task has a permanent UUID and its own discussion, with a path back to the request and group build.
-  Group builds list the distinct solutions of their sections. Lists count solutions. Requesters appear on the request and together on its group build.
+  Lists count distinct solutions. On a group build, solutions appear only under their own section. Expert opinions
+  follow the description, then the sections. A short list of requesters and a section index sit beside them.
 - **Expert opinions belong to a group build.** Owners and maintainers set selection criteria, questions, visibility and statistics.
   Public submissions wait for their review. A targeted invitation matches a confirmed account email or a linked GitHub or X handle.
   An organisation always needs a separate check by the team. Only the team sees the address submitted for that check.
@@ -222,9 +222,9 @@ button, a menu, a search or a form works as it does everywhere else.
 
 ## Tags
 
-- **Tags come from one short list**, in `app/content/tags.json`: about twenty broad topics, in small letters, in the language
-  of the reader. The form shows them all, and a project takes up to three. A narrower subject belongs to the
-  topic that covers it, so the list grows only when a real group of pages has nowhere to go.
+- **Projects take up to three tags.** Show the bilingual catalogue and existing community keywords with their project
+  counts. Rank them by the words shared with tagged projects, then by popularity. Never send a draft to a suggestion
+  service. Reuse exact matches and suggest close spellings before adding a keyword of up to 20 characters.
   The site ticks the topics that an imported repository mentions. Once a person chooses, keep their choices.
 - **The language menu sits at the right end of the footer.** Write “English” and “Français” in full. The choice is kept for
   the next visits, on every address.

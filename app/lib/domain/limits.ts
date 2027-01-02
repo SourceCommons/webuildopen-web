@@ -39,3 +39,9 @@ export const DEMO_LIMITS = {
 export type TextLimits = {
 	[K in "title" | "summary" | "body" | "listField" | "goal" | "message" | "url" | "license" | "query"]: number;
 };
+
+/** A translation can take more room than the form used to write the original. */
+export function translationLimits(limits: TextLimits): TextLimits {
+	return { ...limits, title: limits.title * 2, summary: limits.summary * 2, goal: limits.goal * 2,
+		body: limits.body * 2, listField: limits.listField * 2 };
+}

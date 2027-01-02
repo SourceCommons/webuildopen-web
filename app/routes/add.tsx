@@ -1,3 +1,4 @@
+import { tagChoices } from "~/lib/views/topics";
 import { topicsIn } from "~/lib/domain/tags";
 import { joinTags, tagField } from "~/lib/http/tags";
 import { data, redirect } from "react-router";
@@ -72,10 +73,11 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const saved = session.draft(url.searchParams.get("draft"));
 	const draft = saved && saved.kind === asked ? saved : null;
 	const takesRepository = asked === null || asked === "project";
-	const [own, known, maintained] = await Promise.all([
+	const [own, known, maintained, catalogue] = await Promise.all([
 		user && takesRepository && !draft ? ownRepositories.list(!pasted && request.method === "GET") : [],
 		pasted ? repository.searchItems(pasted) : [],
 		user && asked === "missing" ? repository.maintainedItems() : [],
+		takesRepository ? repository.tagProjects() : [],
 	]);
 	const imported = pasted && takesRepository && !draft ? await prefill(services, pasted, own) : null;
 	const forBuild = asked === "missing" ? draft?.forBuild ?? read("forBuild", 100) : "";
@@ -93,6 +95,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			path: url.pathname + url.search, noindex: true,
 		}),
 		kind,
+		topics: takesRepository ? tagChoices(catalogue, lang) : undefined,
 		hasDraft: Boolean(draft),
 		canIllustrate: Boolean(images && repository.images && kind === "project"),
 		expired: url.searchParams.has("draft") && !draft,
@@ -301,7 +304,7 @@ export default function Add({ loaderData, actionData }: Route.ComponentProps) {
 		return <AddCheck canIllustrate={loaderData.canIllustrate} result={actionData} check={actionData.check} />;
 	}
 	return (
-		<AddForm
+		<AddForm topics={loaderData.topics}
 			kind={actionData?.kind ?? loaderData.kind} values={actionData?.values ?? loaderData.prefilled}
 			errors={actionData?.errors ?? {}} canIllustrate={loaderData.canIllustrate} reselect={actionData?.reselect}
 			hasDraft={loaderData.hasDraft} expired={loaderData.expired} fromAction={Boolean(actionData)}

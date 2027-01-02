@@ -24,7 +24,7 @@ test("two languages meet on the same missing piece", async ({ page }) => {
 	await page.locator(".language-choice summary").click();
 	await page.getByRole("contentinfo").getByRole("button", { name: "Français", exact: true }).click();
 	await expect(page).toHaveURL(/\/join-between-relief-tiles$/);
-	await expect(page.getByRole("table", { name: "En bref" }).getByRole("row", { name: /Nécessaire à/ })).toContainText(
+	await expect(page.getByRole("table", { name: "En bref" }).getByRole("row", { name: /Demandé par/ })).toContainText(
 		"Petit Relief et Vieux papiers",
 	);
 	const message = page.getByRole("listitem").filter({ hasText: "Can we share the test tiles?" });
@@ -32,7 +32,7 @@ test("two languages meet on the same missing piece", async ({ page }) => {
 	await expect(message.locator("[lang=en]").first()).toContainText("Old maps break");
 	await visit(page, "fr:/");
 	await expect(page.getByRole("listitem").filter({ hasText: "Raccord entre tuiles de relief" })).toContainText(
-		"2 projets en ont besoin",
+		"0 solution proposée",
 	);
 });
 
@@ -72,7 +72,7 @@ test("asking for something proposes the missing piece that already exists", asyn
 	await visit(page, "fr:/projects");
 	await expect(page.getByRole("link", { name: "Cadastre parlant" })).toBeVisible();
 	await visit(page, "fr:/requests");
-	await expect(page.getByText("4 projets en ont besoin")).toBeVisible();
+	await expect(page.locator(".entries > li").filter({ hasText: "Anciens noms de lieux datés" })).toContainText("1 solution proposée");
 });
 
 test.describe("without JavaScript", () => {
@@ -168,7 +168,7 @@ test("a built piece turns blue everywhere, and each project confirms for itself"
 	await page.getByRole("button", { name: "Oui, ce projet l’utilise" }).click();
 	const facts = page.getByRole("table", { name: "En bref" });
 	await expect(facts.getByRole("row", { name: /Utilisé par/ })).toContainText("Racines");
-	await expect(facts.getByRole("row", { name: /Nécessaire à/ })).toContainText("Vieux papiers");
+	await expect(facts.getByRole("row", { name: /Demandé par/ })).toContainText("Vieux papiers");
 	await visit(page, "fr:/racines");
 	await expect(page.getByRole("link", { name: "Registres anciens transcrits" })).not.toHaveClass(/missing/);
 });
@@ -275,7 +275,8 @@ test("the demo can be reset", async ({ page }) => {
 	await expect(page.getByText("2 projects need it")).toBeVisible();
 	await page.getByRole("button", { name: "Reset the demo" }).click();
 	await expect(page.getByText("The demo has been reset.")).toBeVisible();
-	await expect(page.getByText("1 project needs it")).toBeVisible();
+	await visit(page, "en:/join-between-relief-tiles");
+		await expect(page.locator(".total")).toHaveText("1 project needs it");
 });
 
 test("a person completes their profile from one screen", async ({ page }) => {
@@ -506,7 +507,8 @@ test("related pages can be added from the editor without losing Markdown", async
 		await expect(page.getByText(name, { exact: true }).and(page.locator("p > strong"))).toHaveCSS("font-size", size);
 	}
 	await expect(page.locator(".item-text ol li")).toHaveText(["Un", "Deux"]);
-	await expect(page.locator(".tasks a")).toHaveText(["Lire", "Transcrire"]);
+	await expect(page.locator("#contribute").locator("..")).toContainText("Transcrire");
+	await expect(page.locator('a[href*="?task="]')).toHaveCount(0);
 	await expect(page.locator(".relations").getByRole("link", { name: "Vieux papiers" })).toBeVisible();
 	const raw = await (await page.request.get("/racines.md?lang=fr")).text();
 	expect(raw).not.toMatch(/^#{1,6} (Chapitre|Sources)$|^===/m);
@@ -832,7 +834,7 @@ test("what a project lets others reuse is said in the list, which can be filtere
 	await page.fill("#summary", "Un carnet de sentiers.");
 	await page.getByLabel("API", { exact: true }).check();
 	await page.locator(".publish-row .primary").click();
-	await expect(page.getByRole("row", { name: /À réutiliser/ })).toContainText("API");
+	await expect(page.getByRole("row", { name: /Catégorie/ })).toContainText("API");
 	// The former address of the resources leads to the same list.
 	for (const path of ["fr:/projects", "fr:/projects?type=api", "fr:/fr/ressources?type=api"]) {
 		await visit(page, path);
@@ -842,5 +844,5 @@ test("what a project lets others reuse is said in the list, which can be filtere
 	await visit(page, "fr:/sentiers-ouverts/edit");
 	await page.getByLabel("API", { exact: true }).uncheck();
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();
-	await expect(page.getByRole("row", { name: /À réutiliser/ })).toHaveCount(0);
+	await expect(page.getByRole("row", { name: /Catégorie/ })).toHaveCount(0);
 });
