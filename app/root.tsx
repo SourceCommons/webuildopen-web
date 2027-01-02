@@ -25,7 +25,8 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 	const demo = config.mode === "demo";
 	const canReset = demo && !isEmptyDemoState(session.demo);
 	const path = url.pathname.replace(/(?<=.)\/+$/, "");
-	const hasForm = Boolean(params.slug) || user !== null || canReset || path === pagePath("signIn") || path === pagePath("add");
+	const hasForm = Boolean(params.slug) || user !== null || canReset || [pagePath("signIn"), pagePath("add"), pagePath("prompts"), pagePath("reviews"), pagePath("pro")].includes(path)
+		|| path.startsWith(pagePath("prompts") + "/");
 	const [page, unread, counts] = await Promise.all([
 		user?.itemId ? repository.getItems([user.itemId]).then((items) => items.get(user.itemId ?? "")) : undefined,
 		user ? repository.unreadNews() : 0,
@@ -37,7 +38,7 @@ export async function loader({ request, context, params }: Route.LoaderArgs) {
 		audience: Boolean(config.audience),
 		canReset,
 		draftImageKey: session.draftImageKey,
-		writing: Boolean(params.slug) || path === pagePath("add"),
+		writing: Boolean(params.slug) || path === pagePath("add") || (path.startsWith(pagePath("prompts") + "/") && !path.endsWith("/edit")),
 		finished: session.takeFinishedWriting(),
 		origin,
 		timeZone,

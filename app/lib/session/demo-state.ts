@@ -1,3 +1,4 @@
+import { AUDIENCES } from "../domain/ratings";
 import {responseRow} from "../domain/surveys";
 import { settings, opinion, expertise } from "../domain/experts";
 import { draftContent, hold } from "../http/agent-drafts";
@@ -17,6 +18,14 @@ const lang = z.enum(WRITING_LANGS);
  * server keeps nothing, since two requests may not reach the same machine.
  */
 export const demoStateSchema = z.object({
+	prompts: z.array(z.object({
+		id: z.string(), audience: z.enum(AUDIENCES), lang, title: z.string(), body: z.string(), tags: z.array(z.string()), edited: z.boolean().optional(), ...signed,
+	})).optional(),
+	/** The notes given here, by the address of a prompt or of a project. */
+	ratings: z.array(z.object({ id: z.string(), on: z.string(), stars: z.number().int().nullable(), body: z.string(), lang, edited: z.boolean().optional(), ...signed })).optional(),
+	/** Projects that ask for reviews. */
+	reviewCalls: z.array(z.string()).optional(),
+	pro: z.partialRecord(z.enum(DEMO_ACCOUNTS), z.object({ expertise: z.string(), projects: z.array(z.string()), at: z.number().int() })).optional(),
 	expertFields: z.record(z.string(),z.array(expertise)).optional(),
 	expertNotices: z.array(z.object({ build:z.string(), entry:z.uuid(), ...signed })).optional(),
 	surveys:z.record(z.string(),z.object({config:settings,responses:z.array(responseRow.extend({by:z.string()}))})).optional(),
@@ -118,7 +127,7 @@ export function emptyDemoState(): DemoState {
 
 export function isEmptyDemoState(state: DemoState): boolean {
 	return (
-		!state.surveys && !state.experts && !state.expertFields && !state.user && state.agentDraft === undefined && !state.teams && !state.reactions && !state.messageVotes && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
+		!state.prompts && !state.ratings && !state.reviewCalls && !state.pro && !state.surveys && !state.experts && !state.expertFields && !state.user && state.agentDraft === undefined && !state.teams && !state.reactions && !state.messageVotes && !state.direct?.length && !state.reworded && state.additions === 0 && state.links.length === 0 && state.edits.length === 0 &&
 		state.addresses.length === 0 &&
 		state.confirmed.length === 0 && state.built.length === 0 && state.messages.length === 0 &&
 		state.reports.length === 0 && !state.drawings && !state.stages?.length && !state.ticks && !state.described && !state.admins && !state.tags && !state.tagged && !state.removedSpaces && !state.removed && !state.undone && !state.members?.length && !state.uses?.length

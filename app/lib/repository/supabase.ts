@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { PostgrestError, SupabaseClient } from "@supabase/supabase-js";
+import { supabaseRatings } from "./supabase-ratings";
 import {surveyPage} from "../domain/surveys";
 import { directory, expertPage, expertNotice } from "../domain/experts";
 import { draftContent, hold, preview } from "../http/agent-drafts";
@@ -99,7 +100,28 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 	const cardsFrom = async (name: string, parameters: Record<string, unknown>) =>
 		cardsInOrder(foundRows.parse(check(await client.rpc(name, parameters))));
 
+	const ratings = supabaseRatings(
+		async (name, parameters) => check(await client.rpc(name, parameters)),
+		(bucket) => {
+			const files = client.storage.from(bucket);
+			return {
+				async put(path, content, size) {
+					// The announced size is the one sent: a longer or shorter file is refused.
+					const { error } = await files.upload(path, content.pipeThrough(new FixedLengthStream(size)), { contentType: "application/octet-stream" });
+					return !error;
+				},
+				async get(path) {
+					const { data, error } = await files.download(path).asStream();
+					return error ? null : data;
+				},
+				remove: async (paths) => !(await files.remove(paths)).error,
+			};
+		},
+		user !== null, !!user?.superadmin,
+	);
+
 	return {
+		ratings,
 		surveys: {
 			async read(work,mode) {
 				return surveyPage.parse(check(await client.rpc("survey_read",{work,mode})));
@@ -558,6 +580,8 @@ export function createSupabaseRepository(client: SupabaseClient, user: Profile |
 				const { error } = await client.storage.from(PHOTOS).remove(files);
 				if (error) throw new DomainError("error.account.delete");
 			}
+			const prompts = check(await client.rpc("my_prompt_files", { target: null })) as string[];
+			if (prompts.length && (await client.storage.from("prompt-files").remove(prompts)).error) throw new DomainError("error.account.delete");
 			check(await client.rpc("delete_account"));
 		},
 

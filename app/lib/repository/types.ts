@@ -103,6 +103,7 @@ export interface DraftRow {
 }
 
 export interface Repository {
+	ratings: import("../domain/ratings").Ratings;
 	surveys: import("../domain/surveys").Surveys;
 	experts: import("../domain/experts").Experts;
 	draftInbox(): Promise<{ accepting: boolean; count: number } | null>;

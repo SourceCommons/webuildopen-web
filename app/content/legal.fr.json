@@ -15,7 +15,7 @@
 				"title": "La consultation du site",
 				"text": [
 					"Les cookies nécessaires au site mémorisent la langue choisie pendant un an, protègent les formulaires et maintiennent la connexion à votre compte.",
-					"Si vous préparez une publication avant de vous connecter, un cookie conserve un brouillon dans ce navigateur pendant 30 minutes au maximum. Vous pouvez l’effacer à tout moment.",
+					"Si vous préparez une publication avant de vous connecter, un cookie conserve un brouillon dans ce navigateur pendant 30 minutes au maximum. Vous pouvez l’effacer à tout moment. Les fichiers joints à un prompt y restent aussi 30 minutes, puis sont effacés dès que vous revenez sur le site.",
 					"Nos hébergeurs peuvent noter votre adresse IP, la page demandée et votre navigateur dans des journaux techniques. Ces journaux servent à réparer et à protéger le site, et sont effacés après quelques jours."
 				]
 			},
@@ -48,6 +48,16 @@
 				]
 			},
 			{
+				"title": "Vos prompts, vos fichiers et les avis",
+				"text": [
+					"Un prompt évalué par tout le monde est public, avec votre nom. Les notes et les commentaires qu’il reçoit le sont aussi, comme ceux d’un projet dont l’équipe a demandé des avis.",
+					"Un prompt destiné à des experts vérifiés reste privé. Ces experts pourront le lire une fois votre accès Pro ouvert.",
+					"Vos fichiers restent privés. Si vous choisissez de les montrer avec le prompt, toutes les personnes qui peuvent le lire peuvent aussi les télécharger.",
+					"L’avis d’un expert est privé, entre cette personne et vous. Vous pouvez le montrer aux abonnés Pro, avec le prompt quand il porte sur un prompt.",
+					"Si vous vous inscrivez sur la liste d’attente de Pro, les super administrateurs voient votre nom, votre courriel, la date, l’expertise et les projets que vous indiquez, et le nombre de prompts que vous destinez aux experts. Vous pouvez quitter la liste à tout moment, ce qui efface cette inscription."
+				]
+			},
+			{
 				"title": "Ce qui est public",
 				"text": [
 					"Votre nom affiché, votre photo ou votre dessin, votre profil, vos pages, vos messages dans les discussions publiques et l’historique de vos modifications sont visibles par tout le monde, moteurs de recherche compris.",
@@ -77,8 +87,8 @@
 			{
 				"title": "Qui les traite ?",
 				"text": [
-					"Supabase garde les comptes, les textes, les photos et les dessins envoyés, sur des serveurs au Canada.",
-					"Cloudflare héberge le site, traduit les questionnaires, les réponses des experts, les autres textes publiés et les messages privés et redimensionne les photos, sur ses serveurs dans le monde entier. Cloudflare s’engage à ne pas entraîner de modèles avec ces textes.",
+					"Supabase garde les comptes, les textes, les photos, les dessins et les fichiers envoyés, sur des serveurs au Canada.",
+					"Cloudflare héberge le site, traduit les questionnaires, les réponses et les avis des experts, les titres des prompts, les autres textes publiés et les messages privés et redimensionne les photos, sur ses serveurs dans le monde entier. Cloudflare s’engage à ne pas entraîner de modèles avec ces textes.",
 					"Si vous passez par GitHub, Google ou X, le service choisi est informé de votre connexion au site. Ses propres règles s’appliquent."
 				]
 			},
@@ -86,7 +96,9 @@
 				"title": "Combien de temps sont-elles conservées ?",
 				"text": [
 					"Votre compte et vos publications restent jusqu’à ce que vous les supprimiez ou nous demandiez de le faire.",
-					"Quand un compte est supprimé, son profil, sa discussion, sa photo et ses données de connexion le sont aussi. Tous ses échanges privés et leurs traductions sont effacés pour les deux personnes. Ses autres pages et ses messages publics sur d’autres pages restent en ligne sans son nom. Vous pouvez demander à les faire supprimer aussi."
+					"Quand un compte est supprimé, son profil, sa discussion, sa photo et ses données de connexion le sont aussi. Tous ses échanges privés et leurs traductions sont effacés pour les deux personnes. Ses autres pages et ses messages publics sur d’autres pages restent en ligne sans son nom. Vous pouvez demander à les faire supprimer aussi.",
+					"Vos prompts, leurs fichiers, les avis que vous avez donnés sur des prompts ou des projets qui en demandaient et votre inscription sur la liste d’attente sont effacés avec votre compte.",
+					"Un prompt est supprimé avec ses avis et ses fichiers après un an sans activité de votre compte. Les fichiers deviennent aussitôt inaccessibles, puis sont effacés lors de l’entretien du site."
 				]
 			},
 			{
@@ -125,9 +137,25 @@
 			{
 				"title": "Ce que vous publiez",
 				"text": [
-					"Vos textes, vos photos et vos dessins restent à vous. Vous nous autorisez à les conserver, à les afficher, à les traduire et à les mettre en forme pour faire fonctionner le site.",
+					"Vos textes, vos prompts, vos fichiers, vos photos et vos dessins restent à vous. Vous nous autorisez à les conserver, à les afficher, à les traduire et à les mettre en forme pour faire fonctionner le site.",
 					"Publiez seulement ce que vous avez le droit de publier.",
 					"Les projets de l’annuaire gardent leur propre licence. Vérifiez-la chez leur auteur avant de les utiliser."
+				]
+			},
+			{
+				"title": "Les avis sur les prompts et les projets",
+				"text": [
+					"Sur les pages « On évalue vos prompts » et « On évalue vos projets », ce qui porte la mention « exemple » est inventé, y compris les personnes, les notes et les avis.",
+					"Les avis engagent seulement les personnes qui les écrivent. Vous ne pouvez pas évaluer votre propre travail.",
+					"Gratuitement, vous pouvez joindre 3 fichiers à un prompt, pour un total de 10 Mo sur l’ensemble de vos prompts. Pour un prompt destiné aux experts, la limite est de 10 fichiers, 50 Mo par fichier, 100 Mo par prompt et 1 Go sur l’ensemble de ces prompts.",
+					"Un prompt et ses fichiers sont supprimés après un an sans activité de votre compte."
+				]
+			},
+			{
+				"title": "Pro et sa liste d’attente",
+				"text": [
+					"Pro donnera accès aux avis d’experts vérifiés. Ce n’est pas encore ouvert. L’inscription sur la liste d’attente est gratuite et sans engagement. Nous ne demandons aucun moyen de paiement et rien n’est facturé.",
+					"Le prix affiché est par mois : 4,99 $ CA, 3,99 $ US ou 3,99 €. À l’ouverture, Pro commencera seulement si vous le choisissez et acceptez ses conditions."
 				]
 			},
 			{
@@ -142,7 +170,7 @@
 			{
 				"title": "Modération",
 				"text": [
-					"Vous pouvez signaler un message depuis la discussion, ou écrire à {email} pour toute autre page.",
+					"Vous pouvez signaler un message depuis la discussion, un prompt ou un avis depuis sa page, ou écrire à {email} pour toute autre page.",
 					"Nous pouvons masquer ou supprimer un contenu qui ne respecte pas ces règles, et fermer un compte en cas d’abus. Si vous pensez que c’est une erreur, écrivez-nous."
 				]
 			},

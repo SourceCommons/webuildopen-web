@@ -15,6 +15,8 @@ one sentence: "Let’s build it in common", « Construisons en commun ».
   The front page says it in three lines, and each list and form repeats its own line under the title.
 - **Code, data, an API or a model is a project that others reuse.** It has the same page, in the same list, which can be
   filtered by what is reused. The database turns these former types into a project that offers them.
+- **People also get their prompts and projects rated**, on two pages of their own: “We rate your prompts” and “We rate your
+  projects”. See [Ratings](#ratings).
 - **Trust is built in steps**: basic measures, then reviews verified by the domain of an email address, then reviews by
   people recognised in their field.
 
@@ -72,7 +74,7 @@ button, a menu, a search or a form works as it does everywhere else.
   to four lines. The screenshot keeps the 16:9 crop and the public portrait stays round. Without an image, the text takes
   the full width. The black logo on white goes with "Learn more".
 - **One typeface**, [Bricolage Grotesque](https://github.com/ateliertriay/bricolage): quiet when small, full of
-  character when large. The site serves it itself. Messages to copy use the fixed-width typeface of the system.
+  character when large. The site serves it itself. Prompts and messages to copy use the fixed-width typeface of the system.
 - **Four levels, always in this order**: the title of the page, very large; names and section titles, in bold; the text;
   the details, smaller and grey.
 - **One colour for each kind**, with the word always written: colour never says anything alone. A person is recognised by
@@ -187,7 +189,8 @@ button, a menu, a search or a form works as it does everywhere else.
   message: the link shows on both pages, in the History tab and in News. The discussion is only for talking.
   It follows the request and its tasks.
   The instructions for an assistant sit with the facts about the request.
-- **No invented content online.** The projects of the demo only exist on the computer of whoever runs it.
+- **No invented content online**, except the examples of the two rating pages. The projects of the demo only exist on the computer
+  of whoever runs it.
 
 ## Rights and privacy
 
@@ -221,7 +224,7 @@ button, a menu, a search or a form works as it does everywhere else.
 - **The email address and the full name given by Google are never published.** The photo of a Google account is not read.
 - **Everyone can link GitHub and X to their account.** They choose which link to publish on their profile. Linking alone
   gives no right on a project.
-- **A review comes from someone who uses the project.** The team of the page cannot write one. Each person
+- **A review comes from someone who uses the project, or answers a project that asks for reviews.** The team of the page cannot write one. Each person
   gives one review, which they can edit or withdraw. It is a message like the others: translated, reportable, moderated.
 - **The domain of an email address is shown only with the person’s consent**, review by review. Google or GitHub must have
   confirmed the address, and the consent falls when the domain changes. Mailboxes open to everyone are left out by
@@ -231,10 +234,30 @@ button, a menu, a search or a form works as it does everywhere else.
   nothing: only the messages shown in a conversation become read. The sender gets no read receipt.
 - **An account without a public name gets a unique one**, a colour in English and an animal in Latin, such as "BlueLupus".
   The person can then change their name and their drawing separately.
-- **Deleting an account erases its profile, its discussion and its private messages for both people.** Its other pages and
-  its public messages elsewhere stay online, signed "A deleted account".
+- **Deleting an account erases its profile, its discussion, its private messages for both people, its prompts and
+  the ratings it gave.** Its other pages and its public messages elsewhere stay online, signed "A deleted account".
 - **The roadmap says what is online, in progress and planned next.** A step changes place in `app/content/roadmap.json`, in
   the same pull request as the feature. The business model is not part of it.
+
+## Ratings
+
+- **Prompts and projects share one way to rate**: one to five stars, a comment, or both. Each person gives one rating, which they
+  can edit or delete, and nobody rates their own work. Files, prompts and ratings live in `app/lib/domain/ratings.ts`.
+- **A public prompt is free for everyone to read, copy and rate.** Its text stays as written. Its title and its ratings are translated.
+  It is listed under the projects on the pages of its tags.
+- **A project is added first, then its team asks for reviews.** Its page then has a "Reviews" section, above the discussion. Closing
+  the reviews keeps the ones already written.
+- **A prompt for verified experts is private**, and so is their review. The person who asked can show it to people with Pro, along with
+  the prompt. The database decides who reads what.
+- **Pro is a waiting list.** The site shows the price, "Join the waiting list" and "No payment required, no commitment", then
+  says that people will be told in their messages once it is ready, and nothing else about what comes next. Superadmins see
+  who is waiting, for which expertise and which projects.
+- **A prompt is written before signing in.** Its files wait in the browser and leave once it exists. A reached limit is said at once,
+  with the choice of Pro. Files stay private until their author ticks the box that shows them with the prompt.
+- **A prompt goes away with its files after a year without activity** on the account of its author.
+- **The examples are invented**: names, projects, ratings and reviews. They are in `app/content/examples.ts`, out of the database, the
+  totals and the search results. A small grey "example" says so, and the terms too.
+- **Two discreet links at the end of the group builds** lead to these pages.
 
 ## Tags
 
@@ -367,6 +390,7 @@ One line for each term that could be said differently, with the French-language 
 | Standard, respecter un standard | Standard, follow | [OQLF](https://vitrinelinguistique.oqlf.gouv.qc.ca/fiche-gdt/fiche/8383249/standard), [Fabrique des standards](https://guides.data.gouv.fr/fabrique-des-standards/la-fabrique-des-standards/realisation-du-standard) |
 | Dérivé de | Derived from | « œuvre dérivée », [Wikimedia Commons](https://commons.wikimedia.org/wiki/Commons:Derivative_works/fr) |
 | Données, API, licence, organisation | Data, API, licence, organisation | [data.gouv.fr](https://guides.data.gouv.fr/jeux-de-donnees/publier-un-jeu-de-donnees.md) |
+| Prompt, des prompts | Prompt, prompts | the word people search for. « Requête », from the [OQLF](https://vitrinelinguistique.oqlf.gouv.qc.ca/fiche-gdt/fiche/26571209/requete), is too close to « demande » here |
 | Sujet | Topic | « des données sur tous les sujets », [data.gouv.fr](https://www.data.gouv.fr/) |
 | Assistant | Assistant | the most common word, with no brand name |
 | Message privé | Private message | [X](https://help.x.com/fr/using-x/direct-messages) |

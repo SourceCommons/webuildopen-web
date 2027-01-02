@@ -72,7 +72,9 @@ export function ReviewForm({ here, mine, limit, failed }: {
 }
 
 /** Who uses this, and what they say of it. */
-export function Reviews({ data, here, limit, signedIn, failed, revision, error }: {
+export function Reviews({ data, here, limit, signedIn, failed, revision, error, titled }: {
+	/** Left out when the page already has a section of reviews. */
+	titled: boolean;
 	data: ReviewsData;
 	here: string;
 	limit: number;
@@ -96,7 +98,7 @@ export function Reviews({ data, here, limit, signedIn, failed, revision, error }
 	if (!reviews.length && !users.length && !mine?.declared && !error) return null;
 	return (
 		<section aria-labelledby="reviews" className="reviews">
-			<h2 id="reviews">{t("review.title")}</h2>
+			{titled && <h2 id="reviews">{t("review.title")}</h2>}
 			<ErrorText error={error} />
 			{reviews.length > 0 && (
 				<ol className="messages">

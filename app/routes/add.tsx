@@ -112,7 +112,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			forBuild, sections: first?.id ?? "", goal: "", maintain: "yes",
 			offers: offersOf(imported) || resourceTypes.parse(url.searchParams.get("type") ?? "").join(),
 			tags: imported?.tags?.join() ?? topicsIn(written("title"), written("summary")).join(),
-			forRequest,
+			forRequest, review: takesRepository && url.searchParams.has("review") ? "1" : "",
 			importedFields: imported ? followed.filter(key => key === "offers" ? offersOf(imported) : imported[key]?.length).join(",") : "",
 			title: imported?.title.slice(0, limits.title).toWellFormed() ?? written("title"),
 			summary: imported?.summary.slice(0, limits.summary).toWellFormed() ?? written("summary"),
@@ -227,6 +227,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 			maintain: kind !== "project" || maintain ? "yes" : "no",
 			project: "",
 			...(imageKey && kind === "project" ? { imageKey } : {}),
+			...(form.get("review") ? { review: "1" } : {}),
 		});
 		if (!savedId) return answer("form", { form: { key: "error.draft" } });
 		const next = pagePath("add", { kind, draft: savedId });
@@ -293,6 +294,14 @@ export async function action({ request, context }: Route.ActionArgs) {
 		session.setFlash(reason === "need" ? "needed" : reason === "solution" ? "solution_added" : "section_added");
 		const place = reason === "need" ? "" : reason === "solution" ? "#solutions" : `#section-${result.value.id}`;
 		return redirect(itemPath(target.slugs.en) + place, 303);
+	}
+	if (kind === "project" && maintain && form.get("review")) {
+		// The project is online either way: its page has the same button.
+		const called = await attempt(() => repository.ratings.call(result.value.id, true));
+		if (!called.error) {
+			session.setFlash("reviews_called");
+			return redirect(itemPath(result.value.slugs.en) + "#reviews", 303);
+		}
 	}
 	session.setFlash(kind === "build" ? "build_opened" : "published");
 	return redirect(itemPath(result.value.slugs.en), 303);

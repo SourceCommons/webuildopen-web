@@ -7,6 +7,7 @@ import { evidenceText, type ItemRef, linkClass, type ListEntry, type Tally, tone
 import type { Segment } from "~/lib/views/rich-text";
 import { Markdown } from "./markdown";
 import { Feedback } from "./feedback";
+import { RatingLine } from "./prompts";
 import { useLang, useTexts, WebLink } from "./shell";
 
 /** One word after a name: the kind of page in a mixed list, or how a closed page ended. The colour repeats the word. */
@@ -94,7 +95,7 @@ const SOUGHT = 3;
 
 /** One line per item: its name first, then what it is for, then its number. */
 export function ItemList({
-	entries, empty, listed, views, maintained = {}, requests = {}, contribute = [], pictures = {},
+	entries, empty, listed, views, maintained = {}, requests = {}, contribute = [], pictures = {}, ratings = {},
 }: {
 	entries: ListEntry[];
 	/** Said in place of a list that has nothing yet. */
@@ -111,6 +112,8 @@ export function ItemList({
 	contribute?: string[];
 	/** The picture of each person, by the id of their page. */
 	pictures?: Record<string, string>;
+	/** The reviews of each project that asked for some. */
+	ratings?: Record<string, { count: number; average: number | null }>;
 }) {
 	const { lang, t, plural } = useTexts();
 	if (entries.length === 0) return empty ? <p className="empty">{empty}</p> : null;
@@ -130,6 +133,7 @@ export function ItemList({
 							<div className="entry-summary" lang={summaryLang ?? undefined}>
 								<Markdown value={summary} />
 							</div>
+							{ratings[ref.id] && <p><RatingLine {...ratings[ref.id]!} /></p>}
 							{pending && summary && <p className="meta">{t("translation.pending")}</p>}
 							{progress && <p className="meta"><Progress {...progress} /></p>}
 							{proof && <p className="meta">{proof}</p>}

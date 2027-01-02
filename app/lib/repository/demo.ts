@@ -1,4 +1,5 @@
 import { changedFields, mayDelete, mayEdit, withCurrent } from "../domain/edits";
+import { demoRatings } from "./demo-ratings";
 import {demoSurveys} from "./demo-surveys";
 import { demoExpert, demoExperts } from "./demo-experts";
 import { RELIEF } from "~/content/demo/relief";
@@ -315,6 +316,11 @@ export function createDemoRepository(session: Session, translator: Translator): 
 	} : session.demo.agentDraft;
 
 	return {
+		ratings: demoRatings(session, async (id) => {
+			const graph = await load();
+			const item = requireItem(graph, id);
+			return { manager: manages(graph, id), team: maintains(graph, id), project: item.type === "project" && !item.isMissing };
+		}),
 		surveys:demoSurveys(session,async id=>{
 			const graph=await load();
 			const item=requireItem(graph,id);
@@ -664,7 +670,7 @@ export function createDemoRepository(session: Session, translator: Translator): 
 		async unreadNews() {
 			const { user, newsSeen } = session.demo;
 			const seen = (user && newsSeen?.[user]) ?? 0;
-			return (await this.experts.news()).filter(one => Date.parse(one.stamp) > seen * 1000).length + invitations(await load()).length + newsOf(await load()).filter((one) => Date.parse(one.at) > seen * 1000).length;
+			return [...await this.experts.news(), ...await this.ratings.news()].filter(one => Date.parse(one.stamp) > seen * 1000).length + invitations(await load()).length + newsOf(await load()).filter((one) => Date.parse(one.at) > seen * 1000).length;
 		},
 
 		async markNewsRead() {

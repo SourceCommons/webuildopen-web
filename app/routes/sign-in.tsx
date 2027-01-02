@@ -1,4 +1,4 @@
-import { Verified } from "~/components/items";
+import { ItemSeries, Verified } from "~/components/items";
 import { expertise } from "~/lib/domain/experts";
 import { NETWORKS } from "~/lib/auth/identities";
 import { data, redirect } from "react-router";
@@ -14,6 +14,7 @@ import { CONTACT, HOME, itemPath, messagesPath, pagePath, safeInternalPath } fro
 import { parseKind } from "~/lib/views/addition";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
+import { itemRef } from "~/lib/views/present";
 import type { Route } from "./+types/sign-in";
 
 export async function loader({ request, context }: Route.LoaderArgs) {
@@ -21,8 +22,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const { user, auth, session, repository, protectConversation } = getServices(context);
 	protectConversation();
 	const tab = new URL(request.url).searchParams.get("tab");
-	if (tab === "admin" && user && !user.superadmin) throw data(null, { status: 403 });
+	if ((tab === "admin" || tab === "pro") && user && !user.superadmin) throw data(null, { status: 403 });
 	const directory = tab === "admin" && user?.superadmin ? await repository.experts.directory() : null;
+	const waitlist = tab === "pro" && user?.superadmin ? await repository.ratings.pro.waitlist() : null;
+	const waited = waitlist ? await repository.getItems(waitlist.flatMap(({ page, projects }) => [...(page ? [page] : []), ...projects])) : null;
 	const people = directory ? await repository.getItems(directory.flatMap(person => person.page ?? [])) : null;
 	const next = safeInternalPath(new URL(request.url).searchParams.get("next"), HOME);
 	const destination = new URL(next, request.url);
@@ -43,6 +46,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			const profile = people?.get(person.page ?? "");
 			return { ...person, expert:!!profile?.expertise, accountVerified:!!profile?.verified, href: profile ? itemPath(profile.slugs.en) : null };
 		}),
+		waitlist: waitlist?.map(({ page, projects, ...one }) => ({
+			...one, href: waited?.has(page ?? "") ? itemPath(waited.get(page ?? "")!.slugs.en) : null,
+			projects: projects.flatMap((id) => waited?.get(id) ?? []).map((item) => itemRef(lang, item)),
+		})),
 		returnTo: privatePage ? HOME : next.replace(/\/(edit|manage)\/?(?=[?#]|$)/, ""),
 		email: user ? auth.accountEmail?.() : null,
 		kind: adding ? parseKind(destination.searchParams.get("kind")) ?? "project" : null,
@@ -158,7 +165,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 }
 
 export default function SignIn({ loaderData, actionData }: Route.ComponentProps) {
-	const { lang, t, plural } = useTexts();
+	const { lang, t, plural, date } = useTexts();
 	const shell = useShell();
 	const { user, demo, flash } = shell ?? {};
 	const next = actionData?.next ?? loaderData.next;
@@ -180,8 +187,8 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 		const path = next.split(/[?#]/)[0];
 		// Switching from a profile must not reopen the previous person's page.
 		const ownProfile = path === user.href || path === user.edit;
-		const { directory, admin, connections } = loaderData;
-		const profile = !directory && !connections;
+		const { directory, admin, connections, waitlist } = loaderData;
+		const profile = !directory && !connections && !waitlist;
 		return (
 			<div className="account-panel">
 				<h1>{t("auth.account")}</h1>
@@ -190,6 +197,7 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 						<li><a aria-current={profile ? "page" : undefined} href={pagePath("signIn", { next })}>{t("admin.profile")}</a></li>
 						{!demo && <li><a aria-current={connections ? "page" : undefined} href={pagePath("signIn", { next, tab: "connections" })}>{t("auth.accounts")}</a></li>}
 						{admin && <li><a aria-current={directory ? "page" : undefined} href={pagePath("signIn", { next, tab: "admin" })}>{t("admin.title")}</a></li>}
+						{admin && <li><a aria-current={waitlist ? "page" : undefined} href={pagePath("signIn", { next, tab: "pro" })}>{t("admin.waitlist")}</a></li>}
 					</ul>
 				</nav>
 				{message}
@@ -232,7 +240,25 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 						</li>)}
 					</ul>
 				</section>}
-				{!directory && <>
+				{waitlist && <section>
+					<h2>{plural("admin.waiting", waitlist.length)}</h2>
+					{!waitlist.length && <p className="empty">{t("admin.no_waiting")}</p>}
+					<ul className="account-list">
+						{waitlist.map((person) => <li key={person.id}>
+							<div>{person.href ? <a href={person.href}>{person.name}</a> : person.name}
+								<div className="meta"><time dateTime={person.at}>{date(person.at)}</time></div>
+							</div>
+							<div>{person.email && <a href={"mailto:" + encodeURIComponent(person.email)}>{person.email}</a>}</div>
+							{user.id !== person.id && person.href && <a href={messagesPath(person.id)}>{t("admin.message")}</a>}
+							{(person.expertise || person.projects.length > 0 || person.prompts > 0) && <div className="admin-expertise">
+								{person.expertise && <span>{person.expertise}</span>}
+								{person.projects.length > 0 && <span><ItemSeries items={person.projects} /></span>}
+								{person.prompts > 0 && <span className="meta">{plural("admin.private_prompts", person.prompts)}</span>}
+							</div>}
+						</li>)}
+					</ul>
+				</section>}
+				{!directory && !waitlist && <>
 				<div className="identity">
 					<img src={user.picture} width="56" height="56" alt="" />
 					<div>

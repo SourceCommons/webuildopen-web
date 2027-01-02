@@ -5,7 +5,7 @@ export const TRANSLATIONS: ReadonlyArray<{ fr: string; en: string }> = [
 	{ fr:"Quels documents utilisez-vous ?", en:"Which documents do you use?" },
 	{ fr:"Plusieurs réponses possibles.", en:"Select all that apply." },
 	{ fr:"Cartes", en:"Maps" }, { fr:"Registres", en:"Registers" },
-	{ fr:"Archives", en:"Archives" }, { fr:"Photographies", en:"Photographs" },
+	{ fr:"Lire un registre paroissial", en:"Read a parish register" }, { fr:"Archives", en:"Archives" }, { fr:"Photographies", en:"Photographs" },
 	{ fr:"Pourquoi ?", en:"Why?" },
 	{ fr:"Je compare les sources.", en:"I compare the sources." },
 	{ fr:"Il faut garder les noms originaux.", en:"We need to keep the original names." },

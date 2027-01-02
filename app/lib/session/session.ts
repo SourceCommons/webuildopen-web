@@ -19,6 +19,7 @@ export const FLASHES = [
 	"expert_pending", "expert_published", "expert_removed", "published", "solution_added", "joined", "existing", "replied", "reported", "linked", "needed", "confirmed", "built", "claimed",
 	"build_opened", "section_added", "section_removed", "section_closed", "closed", "reopened", "space_changed", "backdrop_changed",
 	"edited", "deleted", "space_deleted", "project_assigned", "account_deleted", "unlinked", "unsaid", "member", "left", "used", "withdrawn", "not_yours", "reset", "signed_in", "signed_out", "sign_in_failed", "email_sent",
+	"prompt_published", "prompt_deleted", "rated", "unrated", "reviews_called", "waitlisted", "waitlist_left",
 	"provider_email", "sign_in_expired", "sign_in_cancelled", "sign_out_failed", "account_linked", "link_failed", "link_cancelled",
 ] as const;
 export type Flash = (typeof FLASHES)[number];
@@ -176,7 +177,7 @@ export class Session {
 		const sealed = await seal(draft, this.#secret);
 		if (sealed.length > DEMO_LIMITS.cookieBytes) return null;
 		const options = { secure: this.#secure, maxAge: DRAFT_SECONDS };
-		if (values.intent === "reply" || values.intent === "use") {
+		if (["reply", "use", "rate"].includes(values.intent ?? "")) {
 			this.#contribution = draft;
 			this.contributionCookie = writeCookie(CONTRIBUTION_COOKIE, sealed, options);
 		} else {

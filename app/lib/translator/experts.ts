@@ -53,6 +53,12 @@ async function translate(engine: TranslationEngine | undefined, from: Lang, text
 	return output;
 }
 
+/** A short text in the other language of the site, or nothing when it could not be translated. */
+export async function translateText(engine:TranslationEngine | undefined, from:Lang, text:string) {
+	const { copy,complete } = await translate(engine,from,[text]);
+	return text && complete([text]) && copy(text)!==text ? { to:opposite(from),text:copy(text) } : null;
+}
+
 const wording = (q:Question) => [q.label,q.hint ?? "",...q.options,...q.rows];
 const unchanged = (q:Question,p:Question) => q.label===p.label && q.hint===p.hint &&
 	JSON.stringify(q.rows)===JSON.stringify(p.rows) && JSON.stringify(q.options)===JSON.stringify(p.options);

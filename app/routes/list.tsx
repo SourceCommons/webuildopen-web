@@ -140,6 +140,12 @@ export default function List({ loaderData }: Route.ComponentProps) {
 			</div>
 			{entries.length === 0 && <p className="empty">{t(help ? "list.empty.help" : state ? "list.empty.state" : `list.empty.${key}`)}</p>}
 			<ItemList listed views={sort === "views"} entries={entries} requests={requests} contribute={contribute} maintained={maintained} pictures={pictures} />
+			{key === "builds" && <div className="rate-links">
+				{(["prompts", "reviews"] as const).map((page) => <section key={page}>
+					<h2><a href={pagePath(page)}>{t(page === "prompts" ? "rate.prompts.title" : "rate.projects.title")}</a></h2>
+					<p className="meta">{t(page === "prompts" ? "rate.prompts.lead" : "rate.projects.lead")}</p>
+				</section>)}
+			</div>}
 			{key === "projects" && hasStandards && <p><a href={pagePath("standards")}>{t("list.see_standards")}</a></p>}
 		</>
 	);

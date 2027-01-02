@@ -1,5 +1,5 @@
 import { type ItemCard, isPeople, LANGS } from "~/lib/domain/types";
-import { EXPERT_CALLS, HOME, inLang, itemPath, type PageKey, pagePath } from "~/lib/i18n/paths";
+import { EXPERT_CALLS, HOME, inLang, itemPath, type PageKey, pagePath, promptPath } from "~/lib/i18n/paths";
 import { tagPath, topicFor } from "~/lib/domain/tags";
 import { matches } from "~/lib/repository/types";
 import { getServices } from "~/lib/services.server";
@@ -8,7 +8,7 @@ import { type ListKey, LISTS } from "~/lib/views/lists";
 import type { Route } from "./+types/sitemap";
 
 /** Their text only changes with the site itself. */
-const PAGES: PageKey[] = ["about", "roadmap", "privacy", "terms"];
+const PAGES: PageKey[] = ["prompts", "reviews", "pro", "about", "roadmap", "privacy", "terms"];
 
 interface Entry {
 	path: string;
@@ -33,7 +33,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 	const { config, origin, repository } = getServices(context);
 	const entries: Entry[] = [];
 	if (config.mode !== "demo") {
-		const [items, changes] = await Promise.all([repository.listItems({}), repository.lastChanges()]);
+		const [items, changes, prompts] = await Promise.all([repository.listItems({}), repository.lastChanges(), repository.ratings.prompts().then((all) => all.filter(({ audience }) => audience === "everyone"))]);
 		const people = items.filter(({ type }) => isPeople(type));
 		const links = await repository.linksOf(people.map(({ id }) => id));
 		const works = ({ id }: ItemCard) => links.filter(({ verb, to }) => verb === "maintained_by" && to === id).length;
@@ -45,7 +45,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 			const listed = items.filter((item) => matches(item, LISTS[key]));
 			if (listed.length > 0) entries.push({ path: pagePath(key), changed: newest(listed) });
 		}
-		for (const id of new Set(items.flatMap(item => item.tags ?? []))) {
+		for (const id of new Set([...items, ...prompts].flatMap(({ tags }) => tags ?? []))) {
 			const topic = topicFor(id);
 			if (topic) entries.push({ path: tagPath(topic) });
 		}
@@ -53,6 +53,7 @@ export async function loader({ context }: Route.LoaderArgs) {
 			if (isBareProfile(item, works(item))) continue;
 			entries.push({ path: itemPath(item.slugs.en), changed: changes.get(item.id) });
 		}
+		entries.push(...prompts.map(({ id }) => ({ path: promptPath(id) })));
 		entries.push(...PAGES.map((page) => ({ path: pagePath(page) })));
 	}
 	const body = [

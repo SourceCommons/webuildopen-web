@@ -109,6 +109,16 @@ try {
 		if (expires <= Date.now() || !images.has(name.split(":")[1])) remove();
 		else setTimeout(remove, expires - Date.now());
 	}
+	const files = localStorage.getItem("wbo-files");
+	if (files) {
+		const remove = () => {
+			if (localStorage.getItem("wbo-files") !== files) return;
+			indexedDB.deleteDatabase("wbo-prompt-files");
+			localStorage.removeItem("wbo-files");
+		};
+		if (finished === "*" || files <= Date.now()) remove();
+		else setTimeout(remove, files - Date.now());
+	}
 } catch {
 	// Storage may be disabled in this browser.
 }

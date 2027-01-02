@@ -15,7 +15,7 @@
 				"title": "When you read the site",
 				"text": [
 					"The site uses essential cookies: your language for a year, the protection of forms and, with an account, your sign-in.",
-					"If you prepare a post before signing in, a cookie keeps a draft in this browser for up to 30 minutes. You can discard it at any time.",
+					"If you prepare a post before signing in, a cookie keeps a draft in this browser for up to 30 minutes. You can discard it at any time. Files attached to a prompt also stay there for 30 minutes, then they are erased as soon as you come back to the site.",
 					"Our hosting providers may record your IP address, the page requested and your browser in technical logs. These logs are used to repair and protect the site, and are erased after a few days."
 				]
 			},
@@ -48,6 +48,16 @@
 				]
 			},
 			{
+				"title": "Your prompts, your files and the reviews",
+				"text": [
+					"A prompt that everyone reviews is public, with your name. So are the ratings and comments it receives, like those of a project whose team asked for reviews.",
+					"A prompt meant for verified experts stays private. These experts will be able to read it once your Pro access is open.",
+					"Your files stay private. If you choose to show them with the prompt, everyone who can read it can also download them.",
+					"The review of an expert is private, between that person and you. You can show it to Pro subscribers, along with the prompt when it is about a prompt.",
+					"If you join the Pro waiting list, the super administrators see your name, your email, the date, the expertise and the projects that you give, and how many prompts you keep for experts. You can leave the list at any time, which erases your request."
+				]
+			},
+			{
 				"title": "What is public",
 				"text": [
 					"Your display name, your picture or drawing, your profile, your pages, your messages in public discussions and the history of your changes can be seen by everyone, search engines included.",
@@ -77,8 +87,8 @@
 			{
 				"title": "Who processes it?",
 				"text": [
-					"Supabase keeps accounts, texts and uploaded photos and drawings, on servers in Canada.",
-					"Cloudflare hosts the site, translates questionnaires, expert answers, other published texts and private messages and resizes photos, on its servers around the world. Cloudflare commits not to train models with these texts.",
+					"Supabase keeps accounts, texts and uploaded photos, drawings and files, on servers in Canada.",
+					"Cloudflare hosts the site, translates questionnaires, expert answers and reviews, prompt titles, other published texts and private messages and resizes photos, on its servers around the world. Cloudflare commits not to train models with these texts.",
 					"GitHub, Google or X know that you sign in to the site if you use them to do so. Their own rules apply."
 				]
 			},
@@ -86,7 +96,9 @@
 				"title": "How long is it kept?",
 				"text": [
 					"Your account and what you publish stay until you delete them or ask us to.",
-					"When an account is deleted, its profile, profile discussion, picture and sign-in data are deleted too. All private conversations and their translations are removed for both participants. Other pages and public messages on other pages remain online without the author’s name. You can ask to have them deleted as well."
+					"When an account is deleted, its profile, profile discussion, picture and sign-in data are deleted too. All private conversations and their translations are removed for both participants. Other pages and public messages on other pages remain online without the author’s name. You can ask to have them deleted as well.",
+					"Your prompts, their files, the reviews you gave on prompts or on projects that asked for some, and your place on the waiting list are erased with your account.",
+					"A prompt is deleted with its reviews and its files after a year without activity on your account. The files become unreachable at once, and are then erased during the upkeep of the site."
 				]
 			},
 			{
@@ -125,9 +137,25 @@
 			{
 				"title": "What you publish",
 				"text": [
-					"Your texts, photos and drawings remain yours. You allow us to keep, show, translate and format them to run the site.",
+					"Your texts, prompts, files, photos and drawings remain yours. You allow us to keep, show, translate and format them to run the site.",
 					"Only publish what you have the right to publish.",
 					"The projects in the directory keep their own licence. Check it with their author before using them."
+				]
+			},
+			{
+				"title": "Reviews of prompts and projects",
+				"text": [
+					"On the “We rate your prompts” and “We rate your projects” pages, whatever is marked “example” is invented, including the people, the ratings and the reviews.",
+					"Reviews only speak for the people who write them. You cannot review your own work.",
+					"For free, you can attach 3 files to a prompt, for a total of 10 MB across all your prompts. For a prompt meant for experts, the limit is 10 files, 50 MB per file, 100 MB per prompt and 1 GB across all these prompts.",
+					"A prompt and its files are deleted after a year without activity on your account."
+				]
+			},
+			{
+				"title": "Pro and its waiting list",
+				"text": [
+					"Pro will give access to the reviews of verified experts. It is not open yet. Joining the waiting list is free, with no commitment. We ask for no means of payment and nothing is charged.",
+					"The price shown is per month: CA$4.99, US$3.99 or €3.99. Once it opens, Pro will only start if you choose it and accept its terms."
 				]
 			},
 			{
@@ -142,7 +170,7 @@
 			{
 				"title": "Moderation",
 				"text": [
-					"You can report a message from the discussion, or write to {email} about any other page.",
+					"You can report a message from the discussion, a prompt or a review from its page, or write to {email} about any other page.",
 					"We may hide or delete content that does not follow these rules, and close an account in case of abuse. If you think it is a mistake, write to us."
 				]
 			},

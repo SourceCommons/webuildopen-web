@@ -8,7 +8,7 @@ import { RevisionList } from "~/components/revisions";
 import { CsrfField, useTexts } from "~/components/shell";
 import { requestLang } from "~/lib/http/lang";
 import { t } from "~/lib/i18n/messages";
-import { draftsPath, pagePath } from "~/lib/i18n/paths";
+import { draftsPath, pagePath, promptPath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import { pageInfo } from "~/lib/views/page";
 import { revisionViews } from "~/lib/views/revisions";
@@ -21,10 +21,10 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const lang = requestLang(request);
 	const { repository, user } = getServices(context);
 	if (!user) throw redirect(pagePath("signIn", { next: pagePath("news") }));
-	const [revisions, invites, inbox, notices] = await Promise.all([
-		repository.news(SHOWN).then(rows => revisionViews(repository, lang, rows)), repository.invitations(), repository.draftInbox(), repository.experts.news(),
+	const [revisions, invites, inbox, notices, rated] = await Promise.all([
+		repository.news(SHOWN).then(rows => revisionViews(repository, lang, rows)), repository.invitations(), repository.draftInbox(), repository.experts.news(), repository.ratings.news(),
 	]);
-	const pages = await repository.getItems([...invites.map(i => i.page), ...notices.map(n => n.build)]);
+	const pages = await repository.getItems([...invites.map(i => i.page), ...notices.map(n => n.build), ...rated.flatMap(({ work }) => work ?? [])]);
 	await repository.markNewsRead();
 	return {
 		page: pageInfo(lang, {
@@ -42,7 +42,13 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 			return [{ id:notice.entry, stamp:notice.stamp,
 				href:ref.href + "/experts/" + (notice.pending ? "review" : notice.entry),
 				label:t(lang, "expert.notice", { name:notice.author_name, title:ref.title }) }];
-		}),
+		}).concat(rated.flatMap(({ id, by_name, stamp, prompt, title, work }) => {
+			const item = work ? pages.get(work) : undefined;
+			const ref = item && itemRef(lang, item);
+			if (!prompt && !ref) return [];
+			return [{ id, stamp, href: `${ref?.href ?? promptPath(prompt ?? "")}#rating-${id}`,
+				label: t(lang, "rate.notice", { name: by_name, title: ref?.title ?? title }) }];
+		})).toSorted((a, b) => b.stamp.localeCompare(a.stamp)),
 		revisions, inbox,
 	};
 }

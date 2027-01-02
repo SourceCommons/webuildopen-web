@@ -184,6 +184,40 @@ const server = createServer((request, response) => {
 		})();
 		return;
 	}
+	// The files of prompts go through the access rules of the database, like on the platform.
+	const sent = /^\/storage\/v1\/object\/prompt-files(?:\/([\w./-]+))?$/.exec(url.pathname);
+	if (sent) {
+		const name = sent[1] ?? "";
+		const claims = Buffer.from(request.headers.authorization?.split(".")[1] ?? "", "base64url").toString();
+		const asReader = (query: string, values: Record<string, string>) => psql(
+			["-v", `claims=${claims || "{}"}`, ...Object.entries(values).flatMap(([key, value]) => ["-v", `${key}=${value}`])],
+			`begin; set local role ${claims ? "authenticated" : "anon"}; select set_config('request.jwt.claims', :'claims', true) \\g /dev/null\n${query} commit;`,
+		).trim();
+		void (async () => {
+			const chunks: Buffer[] = [];
+			for await (const chunk of request) chunks.push(chunk as Buffer);
+			const body = Buffer.concat(chunks);
+			try {
+				if (request.method === "GET") {
+					const found = asReader("select name from storage.objects where bucket_id = 'prompt-files' and name = :'name';", { name });
+					response.writeHead(found ? 200 : 404, { "Content-Type": "application/octet-stream" });
+					return response.end(found ? files.get(name) : "");
+				}
+				if (request.method === "DELETE") {
+					for (const one of (JSON.parse(body.toString()) as { prefixes: string[] }).prefixes) {
+						asReader("delete from storage.objects where bucket_id = 'prompt-files' and name = :'name';", { name: one });
+					}
+					return json(200, []);
+				}
+				asReader("insert into storage.objects (bucket_id, name, metadata) values ('prompt-files', :'name', jsonb_build_object('size', :'size'::bigint));", { name, size: String(body.length) });
+				files.set(name, body);
+				return json(200, { Key: `prompt-files/${name}`, Id: randomUUID() });
+			} catch {
+				return json(403, { message: "Refused" });
+			}
+		})();
+		return;
+	}
 	void (async () => {
 		switch (url.pathname) {
 			case "/health":

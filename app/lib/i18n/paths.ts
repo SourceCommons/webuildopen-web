@@ -23,6 +23,9 @@ export const SEGMENTS = {
 	signIn: "sign-in",
 	about: "about",
 	roadmap: "roadmap",
+	prompts: "we-rate-your-prompts",
+	reviews: "we-rate-your-projects",
+	pro: "pro",
 	privacy: "privacy",
 	terms: "terms",
 } as const;
@@ -52,7 +55,6 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
 	...LANGS,
 	"actions", "admin", "api", "assets", "auth", "demo", "drawings", "favicon.ico", "index", "new", "nouveau",
 	"photos", "robots.txt", "sitemap.xml",
-	"pro", "we-rate-your-projects", "we-rate-your-prompts",
 ]);
 
 export const HOME = "/";
@@ -66,6 +68,11 @@ export function pagePath(page: PageKey, query?: Record<string, string>): string 
 export function draftsPath(id?: string, edit = false): string {
 	const inbox = pagePath("news") + "/drafts";
 	return id ? inbox + "?id=" + encodeURIComponent(id) + (edit ? "&edit=1" : "") : inbox;
+}
+
+/** A prompt has no name in its address: it may be private. */
+export function promptPath(id?: string, part?: "edit" | "files"): string {
+	return [pagePath("prompts"), id ?? "new", part].filter(Boolean).join("/");
 }
 
 export function messagesPath(partner?: string, offset = 0): string {
