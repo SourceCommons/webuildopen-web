@@ -1,5 +1,5 @@
 import { choices, rowNames, type Answers, type Question, type Settings } from "~/lib/domain/experts";
-import { isShown, isWriteIn, otherKey } from "~/lib/domain/expert-logic";
+import { hiddenChoices, isShown, isWriteIn, otherKey } from "~/lib/domain/expert-logic";
 import type { Lang } from "~/lib/domain/types";
 import { t as translate, type MessageKey, type Params } from "~/lib/i18n/messages";
 import { OriginalSwitch } from "./original";
@@ -16,7 +16,7 @@ export function rowLabels(q:Question, lang:Lang) {
 	return q.type==="rank" ? display.options : display.rows.length ? display.rows : rowNames(q);
 }
 
-function AnswerField({q,values,active,lang}: {q:Question; values:string[]; active:boolean; lang:Lang}) {
+function AnswerField({q,values,active,lang,hidden}: {hidden:Set<string>; q:Question; values:string[]; active:boolean; lang:Lang}) {
 	const t = (key:MessageKey,params?:Params) => translate(lang,key,params);
 	const display = wording(q,lang);
 	const rows = rowLabels(q,lang);
@@ -65,9 +65,9 @@ function AnswerField({q,values,active,lang}: {q:Question; values:string[]; activ
 			</label>)}</div>
 			<div className="meta"><span>{display.options[0]}</span><span>{display.options[1]}</span></div>
 		</div>}
-		{(q.type==="single" || q.type==="multiple") && options.map(value=><label key={value} className="choice">
+		{(q.type==="single" || q.type==="multiple") && options.map(value=><label key={value} className="choice" hidden={hidden.has(value)}>
 			<input type={q.type==="single" ? "radio" : "checkbox"} name={q.id} value={value}
-				required={q.type==="single" && required} defaultChecked={values.includes(value)} />{choiceLabel(q,value,lang)}
+				disabled={hidden.has(value)} required={q.type==="single" && required} defaultChecked={values.includes(value)} />{choiceLabel(q,value,lang)}
 		</label>)}
 		{q.other && <div className="write-in">
 			<label className="choice"><input type={q.type==="single" ? "radio" : "checkbox"} name={q.id}
@@ -93,7 +93,7 @@ export function AnswerFields({settings,answers,lang}:{settings:Settings;answers:
 		{settings.questions.map(q=>{
 			const active = isShown(q,answers,visible);
 			if (active) visible.add(q.id);
-			return <AnswerField key={q.id} q={q} active={active} values={answers[q.id] ?? []} lang={lang} />;
+			return <AnswerField key={q.id} q={q} active={active} hidden={hiddenChoices(q,answers,visible)} values={answers[q.id] ?? []} lang={lang} />;
 		})}
 	</div>;
 }

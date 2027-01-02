@@ -198,3 +198,35 @@ test.describe("server-rendered branching", () => {
 		await expect(follow).toBeHidden();
 	});
 });
+
+test("a conditional choice follows its source across languages and is dropped when hidden", async ({page})=>{
+	await signIn(page,"en","Émile",experts+"questionnaire");
+	await page.locator("select[name=language]").selectOption("en");
+	await page.locator("input[name=label0]").fill("Which documents do you use?");
+	await page.locator("select[name=kind0]").selectOption("single");
+	await page.locator(".choice-rows input").first().fill("Maps");
+	await page.locator(".choice-rows input").last().fill("Registers");
+	await page.locator("button[value=append]").click();
+	await page.locator("input[name=label1]").fill("Archives");
+	await page.locator("select[name=kind1]").selectOption("multiple");
+	const options = page.locator("#question-1 .choice-rows input");
+	await options.first().fill("Archives");
+	await options.last().fill("Photographs");
+	await page.locator('button[value="filter:1"]').click();
+	await expect(page.locator("select[name=target1]")).toHaveValue("Photographs");
+	await page.locator("button[value=save]").click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await visit(page,"fr:"+experts+"write");
+	const photo = page.getByLabel("Photographies",{exact:true});
+	await expect(photo).toBeHidden();
+	await page.getByLabel("Cartes",{exact:true}).check();
+	await photo.check();
+	await page.getByLabel("Registres",{exact:true}).check();
+	await expect(photo).toBeHidden();
+	await expect(photo).toBeDisabled();
+	await page.getByLabel("Archives",{exact:true}).check();
+	await page.locator(".questionnaire button.primary").click();
+	await expect(page.locator(".flash")).toBeVisible();
+	await page.goto(experts+"review");
+	await expect(page.locator(".expert-answers dd").last()).toHaveText("Archives");
+});

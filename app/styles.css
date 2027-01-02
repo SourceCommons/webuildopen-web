@@ -2831,7 +2831,11 @@ main blockquote > :last-child { margin-bottom: 0; }
 .question-editor .question-fields + .question-fields { margin-top: 10px; }
 .question-editor .visibility { border-top: 1px solid var(--line); padding-top: 6px; }
 .question-editor .logic { font: var(--small); }
-.question-editor .logic > button { min-height: 36px; }
+.question-editor .logic > button { min-height: 36px; margin-right: 16px; }
+.question-editor:not(:has(.question-type option:is([value=single],[value=multiple]):checked)) .option-rule,
+.answer-fields .choice[hidden] { display: none; }
+.choice-condition { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 14px 0 4px; font-weight: 600; }
+.choice-condition select { flex: 1; max-width: 100%; }
 .question-editor .expert-links { gap: 2px 18px; justify-content: flex-end; }
 .question-editor .expert-links button.as-link { color: var(--soft); min-height: 32px; }
 .question-editor .expert-links button.as-link:hover { color: var(--link); }

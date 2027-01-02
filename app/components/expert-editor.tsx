@@ -6,34 +6,46 @@ function Conditions({ q, earlier, i }: { q:Question; earlier:Question[]; i:numbe
 	const { t } = useTexts();
 	const rules = q.rules ?? [];
 	const anchor = "#question-" + i;
+	const count = rules.filter(r=>!r.choice).length;
 	return <div className="logic">
 		{rules.length>0 && <div className="rule-block">
-			<div className="row">
+			{count>0 && <div className="row">
 				<strong>{t("expert.condition")}</strong>
-				{rules.length>1 && <select name={"join"+i} aria-label={t("expert.condition")} defaultValue={q.any ? "any" : "all"}>
+				{count>1 && <select name={"join"+i} aria-label={t("expert.condition")} defaultValue={q.any ? "any" : "all"}>
 					<option value="all">{t("expert.all")}</option><option value="any">{t("expert.any")}</option>
 				</select>}
-			</div>
+			</div>}
 			{rules.map((r,j)=>{
 				const parent = earlier.find(a=>a.id===r.source);
 				const list = "rule-"+i+"-"+j;
-				return <div className="expert-rule" key={j}>
-					<select name={"source"+i} aria-label={t("expert.source")} defaultValue={r.source}>
-						{earlier.map((a,k)=><option key={a.id} value={a.id}>{k+1}. {a.label || t("expert.default")}</option>)}
-					</select>
-					<select name={"op"+i} aria-label={t("expert.operator")} defaultValue={r.op}>
-						{operations.map(op=><option value={op} key={op}>{t(`expert.op.${op}`)}</option>)}
-					</select>
-					<input name={"match"+i} aria-label={t("expert.compare")} list={list} maxLength={160}
-						autoComplete="off" defaultValue={r.value} placeholder={t("expert.compare")} />
-					<datalist id={list}>{parent && choices(parent).map(value=><option key={value} value={value}>{value}</option>)}</datalist>
-					<button className="as-link" name="action" value={"unrule:"+i+":"+j} formNoValidate
-						formAction={anchor} aria-label={t("expert.remove")}>×</button>
+				return <div key={j}>
+					{r.choice ? <label className="choice-condition">{t("expert.target_option")}
+						<select name={"target"+i} defaultValue={r.choice}>
+							{!q.options.includes(r.choice) && <option value={r.choice}>{r.choice}</option>}
+							{q.options.map((value,n)=><option key={n} value={value}>{value}</option>)}
+						</select>
+						{t("expert.when")}
+					</label> : <input type="hidden" name={"target"+i} value="" />}
+					<div className="expert-rule">
+						<select name={"source"+i} aria-label={t("expert.source")} defaultValue={r.source}>
+							{earlier.map((a,k)=><option key={a.id} value={a.id}>{k+1}. {a.label || t("expert.default")}</option>)}
+						</select>
+						<select name={"op"+i} aria-label={t("expert.operator")} defaultValue={r.op}>
+							{operations.map(op=><option value={op} key={op}>{t(`expert.op.${op}`)}</option>)}
+						</select>
+						<input name={"match"+i} aria-label={t("expert.compare")} list={list} maxLength={160}
+							autoComplete="off" defaultValue={r.value} placeholder={t("expert.compare")} />
+						<datalist id={list}>{parent && choices(parent).map(value=><option key={value} value={value}>{value}</option>)}</datalist>
+						<button className="as-link" name="action" value={"unrule:"+i+":"+j} formNoValidate
+							formAction={anchor} aria-label={t("expert.remove")}>×</button>
+					</div>
 				</div>;
 			})}
 		</div>}
-		{earlier.length>0 && rules.length<6 && <button className="as-link" name="action" formNoValidate
+		{earlier.length>0 && count<6 && <button className="as-link" name="action" formNoValidate
 			value={"rule:"+i} formAction={anchor}>+ {t("expert.rule")}</button>}
+		{earlier.length>0 && <button className="as-link option-rule" name="action" formNoValidate
+			value={"filter:"+i} formAction={anchor}>+ {t("expert.choice_rule")}</button>}
 	</div>;
 }
 

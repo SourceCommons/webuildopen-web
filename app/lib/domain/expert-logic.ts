@@ -5,7 +5,7 @@ import { DomainError } from "./errors";
 export const otherKey = "~other:";
 export const formats = ["long","short","number","date"] as const;
 export const operations = ["is","not","other","contains","above","below","answered","empty"] as const;
-export const ruleSchema = z.object({ source:z.uuid(), op:z.enum(operations), value:z.string().max(160) });
+export const ruleSchema = z.object({ choice:z.string().min(1).max(120).optional(), source:z.uuid(), op:z.enum(operations), value:z.string().max(160) });
 export type Rule = z.infer<typeof ruleSchema>;
 
 export function operators(q: Question): Rule["op"][] {
@@ -41,9 +41,18 @@ function matches(rule: Rule, values: string[]) {
 
 /** Only an earlier, visible question can activate another question, even for "empty". */
 export function isShown(q: Question, answers: Answers, visible: Set<string>) {
-	if (!q.rules?.length) return true;
+	const rules = q.rules?.filter(r=>!r.choice);
+	if (!rules?.length) return true;
 	const test = (r:Rule) => visible.has(r.source) && matches(r, answers[r.source] ?? []);
-	return q.any ? q.rules.some(test) : q.rules.every(test);
+	return q.any ? rules.some(test) : rules.every(test);
+}
+
+export function hiddenChoices(q:Question,answers:Answers,visible:Set<string>) {
+	const hidden = new Set<string>();
+	for (const r of q.rules ?? []) {
+		if (r.choice && (!visible.has(r.source) || !matches(r,answers[r.source] ?? []))) hidden.add(r.choice);
+	}
+	return hidden;
 }
 
 export function validateLogic(questions: Question[], choices: (q:Question)=>string[]) {
@@ -52,6 +61,11 @@ export function validateLogic(questions: Question[], choices: (q:Question)=>stri
 		const max = q.options.length + (q.other ? 5 : 0);
 		if ((q.min ?? 0) > (q.max ?? max) || (q.max ?? 0) > max ||
 			(q.other && q.options.some(v => v.startsWith(otherKey)))) throw new DomainError("expert.question_error");
+		const guarded = q.rules?.flatMap(r=>r.choice ? [r.choice] : []) ?? [];
+		if ((q.rules?.length ?? 0)-guarded.length>6 || new Set(guarded).size!==guarded.length ||
+			guarded.some(v=>!["single","multiple"].includes(q.type) || !q.options.includes(v)))
+			throw new DomainError("expert.rule_error");
+		if (guarded.length && max-guarded.length<(q.min ?? 1)) throw new DomainError("expert.choice_error");
 		for (const rule of q.rules ?? []) {
 			const parent = earlier.get(rule.source);
 			if (!parent || !operators(parent).includes(rule.op)) throw new DomainError("expert.rule_error");
@@ -78,10 +92,11 @@ export function validText(q: Question, value: string) {
 export function readRules(form: FormData, i:number): Rule[] | undefined {
 	const sources = form.getAll("source"+i);
 	const ops = form.getAll("op"+i);
+	const targets = form.getAll("target"+i);
 	const values = form.getAll("match"+i);
 	if (!sources.length) return;
 	return sources.map((source,j) => ({
-		source:String(source), op:String(ops[j]) as Rule["op"],
+		choice:String(targets[j] ?? "") || undefined, source:String(source), op:String(ops[j]) as Rule["op"],
 		value:["other","answered","empty"].includes(String(ops[j])) ? "" : String(values[j] ?? "").trim(),
 	}));
 }

@@ -21,10 +21,10 @@ it("checks earlier references, skips an inactive chain and rejects stale submiss
 	const read = readAnswers(form,questions);
 	expect(read).toEqual({[choice.id]:["No"]});
 	validateAnswers(questions,read);
-	expect(()=>validateAnswers(questions,{...read,[next.id]:["Forbidden"]})).toThrow();
+	expect(()=>validateAnswers(questions,{...read,[next.id]:["Forbidden"]})).toThrow("expert.answer_error");
 	form.set(choice.id,"Yes");
 	expect(readAnswers(form,questions)[follow.id]).toEqual(["Hidden"]);
-	expect(()=>validateAnswers(questions,{[choice.id]:["Yes"]})).toThrow();
+	expect(()=>validateAnswers(questions,{[choice.id]:["Yes"]})).toThrow("expert.answer_error");
 });
 
 it("keeps zero, supports any/all, and never treats free input as a predefined choice",()=>{
@@ -39,7 +39,7 @@ it("keeps zero, supports any/all, and never treats free input as a predefined ch
 	const result=readAnswers(form,[choice,scale,q]);
 	expect(result[choice.id]).toEqual(["Yes",otherKey+"Other source",otherKey+"One more"]);
 	validateAnswers([choice,scale,q],result);
-	expect(()=>validateAnswers([{...choice,max:2},scale,q],result)).toThrow();
+	expect(()=>validateAnswers([{...choice,max:2},scale,q],result)).toThrow("expert.answer_error");
 	form.set(scale.id,"8");
 	expect(readAnswers(form,[choice,scale,q])[q.id]).toBeUndefined();
 	expect(readAnswers(form,[choice,scale,{...q,any:true}])[q.id]).toEqual(["Visible"]);
@@ -83,4 +83,27 @@ it("uses the production translation protocol, preserving originals on model fail
 	const failed=await translateForm(async()=>null,{...original,questions:[{...choice,label:"Changed"}]},"en",translated);
 	expect(failed.questions[0]?.translated).toBeUndefined();
 	expect(failed.questions[0]?.label).toBe("Changed");
+});
+
+it("keeps at least the minimum available and removes hidden choices before evaluating later rules",()=>{
+	const q: Question = {...choice,id:crypto.randomUUID(),other:false,rules:[{choice:"No",source:choice.id,op:"is",value:"Yes"}]};
+	const questions = [choice,q];
+	validateLogic(questions,choices);
+	expect(()=>validateLogic([choice,{...q,min:2}],choices)).toThrow("expert.choice_error");
+	const form = new FormData();
+	form.set(choice.id,"No");
+	form.append(q.id,"Yes");
+	form.append(q.id,"No");
+	expect(readAnswers(form,questions)[q.id]).toEqual(["Yes"]);
+	expect(()=>validateAnswers(questions,{[choice.id]:["No"],[q.id]:["No"]})).toThrow("expert.answer_error");
+	form.set(choice.id,"Yes");
+	expect(readAnswers(form,questions)[q.id]).toEqual(["Yes","No"]);
+});
+
+it("retries missing translations instead of marking a partial question as translated",async()=>{
+	const original={...initialSettings,language:"en" as const,questions:[choice]};
+	const partial=await translateForm(async()=>({part0:"Choisissez"}),original,"en");
+	expect(partial.questions[0]?.translated).toBeUndefined();
+	const retried=await translateForm(async()=>({part0:"Choisissez",part1:"Oui",part2:"Non"}),partial,"en",undefined,"fr");
+	expect(retried.questions[0]?.translated?.options).toEqual(["Oui","Non"]);
 });

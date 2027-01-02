@@ -148,12 +148,14 @@ export async function action(args: Route.ActionArgs) {
 						const first = change === "up" ? i-1 : i;
 						if (!list[first] || !list[first+1] || dependsOn(list[first+1],list[first])) throw new DomainError("expert.rule_error");
 						list.splice(first,2,list[first+1]!,list[first]!);
-					} else if (change === "rule" && list[i] && list[i-1]) {
+					} else if ((change === "rule" || change === "filter") && list[i] && list[i-1]) {
 						const parent = list[i-1]!;
 						const rules:Rule[] = list[i].rules ?? [];
-						if (rules.length>=6) throw new DomainError("expert.rule_error");
+						const choice = change==="filter" ? list[i].options.findLast(v=>!rules.some(r=>r.choice===v)) : undefined;
+						if (change==="filter" && !choice || change==="rule" && rules.filter(r=>!r.choice).length>=6)
+							throw new DomainError("expert.rule_error");
 						const op = operators(parent)[0]!;
-						rules.push({source:parent.id,op,value:op==="is" ? choices(parent)[0] ?? "" : ""});
+						rules.push({choice,source:parent.id,op,value:op==="is" ? choices(parent)[0] ?? "" : ""});
 						list[i].rules=rules;
 					} else if (change === "unrule" && list[i]?.rules) list[i]!.rules!.splice(Number(detail),1);
 					else throw new DomainError("error.choice");

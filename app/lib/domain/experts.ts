@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { formats, isShown, isWriteIn, otherKey, readRules, ruleSchema, validateLogic, validText } from "./expert-logic";
+import { formats, hiddenChoices, isShown, isWriteIn, otherKey, readRules, ruleSchema, validateLogic, validText } from "./expert-logic";
 import { LANGS } from "./types";
 import { NETWORKS, teamChange } from "./team";
 import { DomainError } from "./errors";
@@ -14,7 +14,7 @@ const translatedValues = z.object({ to:z.enum(LANGS), values:z.array(z.string())
 export const question = z.object({
 	hint:z.string().max(500).optional(), format:z.enum(formats).optional(),
 	other:z.boolean().optional(), min:z.number().int().min(1).max(25).optional(), max:z.number().int().min(1).max(25).optional(),
-	rules:z.array(ruleSchema).max(6).optional(), any:z.boolean().optional(),
+	rules:z.array(ruleSchema).max(26).optional(), any:z.boolean().optional(),
 	translated:translatedQuestion.optional(), reply:translatedValues.optional(),
 	id: z.uuid(), label: z.string().max(300), type: z.enum(kinds),
 	options: z.array(z.string().trim().min(1).max(120)).max(20),
@@ -153,9 +153,10 @@ export function readAnswers(form: FormData, questions: Question[]): Answers {
 	for (const q of questions) {
 		if (!isShown(q,result,visible)) continue;
 		visible.add(q.id);
+		const unavailable = hiddenChoices(q,result,visible);
 		const rows = rowNames(q);
 		const values = rows.length ? rows.map((_, index) => String(form.get(q.id + "." + index) ?? ""))
-			: form.getAll(q.id).map(v => String(v).trim());
+			: form.getAll(q.id).map(v => String(v).trim()).filter(v=>!unavailable.has(v));
 		if (q.other && values.includes(otherKey)) {
 			const custom = lines(String(form.get(q.id+".other") ?? ""));
 			values.splice(values.indexOf(otherKey),1,...(custom.length ? custom : [""]).map(v=>otherKey+v));
@@ -173,13 +174,14 @@ export function validateAnswers(questions: Question[], answers: Answers) {
 		const values = answers[q.id];
 		if (!values && !q.required) continue;
 		const unique = new Set(values);
+		const unavailable = hiddenChoices(q,answers,visible);
 		const extra = values?.filter(v=>isWriteIn(q,v)).map(v=>v.slice(otherKey.length).trim().toLowerCase()) ?? [];
 		if (extra.length > 5 || new Set(extra).size !== extra.length ||
 			extra.some(v=> !v || v.length > 160 || q.options.some(o=>o.toLowerCase()===v)))
 			throw new DomainError("expert.other_error");
 		if (!values?.length || values.length < (q.min ?? 1) || values.length > (q.max ?? 25) || (q.type !== "multiple" && values.length !== (rowNames(q).length || 1))
 			|| (["multiple","rank"].includes(q.type) && unique.size !== values.length)
-			|| values.some(v => !v.trim() || (q.type === "text" ? !validText(q,v) : !isWriteIn(q,v) && !choices(q).includes(v))))
+			|| values.some(v => !v.trim() || unavailable.has(v) || (q.type === "text" ? !validText(q,v) : !isWriteIn(q,v) && !choices(q).includes(v))))
 			throw new DomainError("expert.answer_error");
 	}
 	if (!Object.keys(answers).length || Object.keys(answers).some(id=>!visible.has(id))) throw new DomainError("expert.answer_error");

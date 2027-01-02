@@ -167,7 +167,8 @@ Keep question wording consistent when collecting results. Removing a question hi
 starts a new breakdown for that question.
 
 A condition can only refer to an earlier question. All or any of up to six conditions can make a question
-visible. The browser hides inactive questions, the server discards stale values and the database checks each
+visible. Individual choices can also depend on an earlier answer. Leave enough unconditional choices
+to meet the minimum. The browser hides inactive questions and choices, the server discards stale values and the database checks each
 branch again. For single or multiple choice, the editor can enable **Other**. A person can supply one choice,
 or up to five for multiple choice. In statistics these count once per respondent under **Other**.
 

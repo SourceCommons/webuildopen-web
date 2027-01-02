@@ -17,17 +17,25 @@
 		return false;
 	}
 	for (const form of document.querySelectorAll(".answer-fields")) {
-		const questions = [...form.querySelectorAll("[data-question]")].map(box => ({
-			box, rules:JSON.parse(box.dataset.rules || "[]"), inputs:[...box.querySelectorAll("input,select,textarea")],
-		}));
+		const questions = [...form.querySelectorAll("[data-question]")].map(box => {
+			const rules = JSON.parse(box.dataset.rules || "[]");
+			return {box, rules:rules.filter(r=>!r.choice), filters:rules.filter(r=>r.choice),
+				inputs:[...box.querySelectorAll("input,select,textarea")]};
+		});
 		function update() {
 			const seen = new Map();
-			for (const { box, rules, inputs } of questions) {
+			for (const { box, rules, filters, inputs } of questions) {
 				const active = !rules.length || (box.dataset.any ? rules.some(r=>matches(r,seen)) : rules.every(r=>matches(r,seen)));
 				box.hidden = box.disabled = !active;
 				if (!active) continue;
 				const values = [];
 				for (const field of inputs) {
+					if (filters.length && !field.name.endsWith(".other")) {
+						const filter = filters.find(r=>r.choice===field.value);
+						field.disabled = !!filter && !matches(filter,seen);
+						field.closest("label").hidden = field.disabled;
+						if (field.disabled) continue;
+					}
 					if (field.name.endsWith(".other")) {
 						field.required = values.includes(other);
 						continue;
@@ -142,6 +150,17 @@
 		}
 		type.addEventListener("change",prepare);
 		prepare();
+	}
+
+	for (const target of editor.querySelectorAll(".choice-condition select")) {
+		const parent = target.closest(".question-editor");
+		parent.querySelector(".question-options").addEventListener("change",()=>{
+			const value = target.value;
+			const values = options(parent);
+			if (!values.includes(value)) values.unshift(value);
+			target.replaceChildren(...values.map(v=>new Option(v,v)));
+			target.value = value;
+		});
 	}
 
 	for (const rule of editor.querySelectorAll(".expert-rule")) {

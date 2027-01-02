@@ -19,7 +19,12 @@ export function Signature({ opinion }: { opinion: Opinion }) {
 
 export function Responses({ opinion, preview }: { opinion: Opinion; preview?: boolean }) {
 	const { t,lang } = useTexts();
-	const bilingual = opinion.questions.some(q=>(!preview || q.card) && (q.translated?.to===lang || q.reply?.to===lang));
+	const bilingual = opinion.questions.some(q=>{
+		if (!opinion.answers[q.id]?.length || preview && !q.card) return false;
+		const display = wording(q,lang);
+		return q.reply?.to===lang || display.label!==q.label || display.rows.some((v,i)=>v!==q.rows[i])
+			|| display.options.some((v,i)=>v!==q.options[i]);
+	});
 	const pair = (source:string, translated:string) => source===translated ? source : <>
 		<span className="translation">{translated}</span><span className="as-written" lang={lang==="fr" ? "en" : "fr"}>{source}</span>
 	</>;

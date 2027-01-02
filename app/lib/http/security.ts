@@ -1,6 +1,6 @@
 import type { Config } from "../config";
 
-export const EXPERT_INTEGRITY = "sha256-1vJbe0QUrqtVeVWy9AnYO5gWb5bJLC6Lyr7/F+k73AE=";
+export const EXPERT_INTEGRITY = "sha256-C0OQ6PXk5358IIfwAwJ+uF4NI43E/W3RXkcs+OrK8mo=";
 export const TAG_PICKER_INTEGRITY = "sha256-6rFQutVAm2IrCFr3VmOLDkMEsdcny0K1fEFznBLt2AU=";
 export const COPY_INTEGRITY = "sha256-NGx4ejbKI542DAbUMC+W+tnc6YvFH/hZNLcvcWYKFPg=";
 export const MENTIONS_INTEGRITY = "sha256-Fca7+Cf5dYwxvG5GYLsoUTUt/AREEWQb0gmdBkFnwRo=";

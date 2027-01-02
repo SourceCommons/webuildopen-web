@@ -12,7 +12,7 @@ export const demoExpertEngine: TranslationEngine = async ({fields,from,to}) => {
 	const translated: Record<string,string> = {};
 	for (const [key,source] of Object.entries(fields)) {
 		const value = await demoTranslator.translate(source,from,to);
-		if (value) translated[key] = value.text;
+		translated[key] = value?.text ?? source;
 	}
 	return translated;
 };
@@ -21,7 +21,11 @@ export const demoExpertEngine: TranslationEngine = async ({fields,from,to}) => {
 async function translate(engine: TranslationEngine | undefined, from: Lang, texts: string[]) {
 	const unique = [...new Set(texts.filter(text => text && /\p{L}/u.test(text)))];
 	const result = new Map<string,string>();
-	if (!engine || !unique.length) return (text:string) => text;
+	const output = {
+		copy:(text:string) => result.get(text) ?? text,
+		complete:(words:string[]) => words.every(w=>!/[\p{L}]/u.test(w) || result.has(w)),
+	};
+	if (!engine || !unique.length) return output;
 	const batches: string[][] = [];
 	let batch:string[] = [];
 	let length = 0;
@@ -46,7 +50,7 @@ async function translate(engine: TranslationEngine | undefined, from: Lang, text
 		}
 	}
 	await Promise.all([run(),run(),run()]);
-	return (text:string) => result.get(text) ?? text;
+	return output;
 }
 
 const wording = (q:Question) => [q.label,q.hint ?? "",...q.options,...q.rows];
@@ -69,10 +73,10 @@ export async function translateForm(engine:TranslationEngine | undefined, form:S
 	const input = missing.flatMap(wording);
 	if (!criteria && form.criteria) input.unshift(form.criteria);
 	if (!input.some(Boolean)) return { ...form, language, questions, translatedCriteria:criteria };
-	const copy = await translate(engine,language,input);
-	if (!criteria && form.criteria && copy(form.criteria)!==form.criteria) criteria = {to,text:copy(form.criteria)};
+	const { copy,complete } = await translate(engine,language,input);
+	if (!criteria && form.criteria && complete([form.criteria])) criteria = {to,text:copy(form.criteria)};
 	for (const q of missing) {
-		if (wording(q).some(text=>copy(text)!==text)) {
+		if (complete(wording(q)) && wording(q).some(text=>/\p{L}/u.test(text))) {
 			q.translated = {to,label:copy(q.label),hint:copy(q.hint ?? ""),rows:q.rows.map(copy),options:q.options.map(copy)};
 		}
 	}
@@ -95,9 +99,9 @@ export async function translateReplies(engine:TranslationEngine | undefined, que
 		groups.set(key,group);
 	}
 	for (const {from,rows} of groups.values()) {
-		const copy = await translate(engine,from,rows.flatMap(r=>r.values));
+		const { copy,complete } = await translate(engine,from,rows.flatMap(r=>r.values));
 		for (const {id,values} of rows) {
-			if (values.some(v=>copy(v)!==v)) replies[id] = {to:opposite(from),values:values.map(copy)};
+			if (complete(values) && values.some(v=>copy(v)!==v)) replies[id] = {to:opposite(from),values:values.map(copy)};
 		}
 	}
 	return replies;
@@ -109,11 +113,12 @@ const matching = (q:Question, p:Question) => p.id===q.id && unchanged(q,p);
 export async function translateExpertPage(engine:TranslationEngine | undefined, page:ExpertPage, lang:Lang, fallback:Lang, view:string) {
 	if (!engine || view==="questionnaire") return page;
 	const needsForm = ["write","stats","results"].includes(view);
-	const shown = view==="review" || view==="cards" ? page.opinions : page.opinions.filter(o=>o.id===view);
+	const opinions = page.opinions.map(o=>({...o}));
+	const shown = view==="review" || view==="cards" ? opinions : opinions.filter(o=>o.id===view);
 	const source = page.settings.language ?? guessLang(page.settings.questions.flatMap(wording).join(" ")) ?? fallback;
 	const selected = shown.flatMap(o=>o.questions.filter(q=>view!=="cards" || q.card));
 	const old = selected.filter((q,i)=>!q.translated && selected.findIndex(p=>matching(q,p))===i &&
-		!(needsForm && page.settings.questions.some(p=>matching(q,p))));
+		!page.settings.questions.some(p=>matching(q,p) && (needsForm || p.translated)));
 	const settings = needsForm ? await translateForm(engine,page.settings,source,undefined,lang) : page.settings;
 	const labels = old.length ? (await translateForm(engine,{ ...page.settings,criteria:"",questions:old },source,undefined,lang)).questions : [];
 	const localized = [...labels,...settings.questions];
@@ -121,5 +126,5 @@ export async function translateExpertPage(engine:TranslationEngine | undefined, 
 		const replies = await translateReplies(engine,o.questions.filter(q=>view!=="cards" || q.card),o.answers,source,lang);
 		o.questions = o.questions.map(q=>({ ...q,translated:q.translated ?? localized.find(p=>matching(q,p))?.translated,reply:q.reply ?? replies[q.id] }));
 	}
-	return { ...page, settings };
+	return { ...page, settings, opinions };
 }
