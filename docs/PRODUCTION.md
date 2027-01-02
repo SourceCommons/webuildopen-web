@@ -133,8 +133,9 @@ or may not do, then undoes everything. **Every line must say `ok`.**
 
 ## Tags
 
-The list of tags is `app/content/tags.json`. Each topic has its Wikidata item, its two names, the words that suggest it and
-the narrower subjects it covers. To retire a topic, move its item to the `covers` of another one: the pages that carry it follow.
+The list of tags is `app/content/tags.json`. Each topic has its Wikidata item, its two names, the words that suggest it (`terms`), the
+ones that only find it in a search (`also`) and the narrower subjects it covers. To retire a topic, move its item to the
+`covers` of another one and its name to `terms`: the pages that carry it and its address follow.
 
 ## Agent drafts
 

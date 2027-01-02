@@ -152,6 +152,10 @@
 		else form.removeAttribute("aria-busy");
 	}
 	let timer, controller;
+	// Topics follow the repository until the person ticks or unticks one.
+	const topics = [...form.querySelectorAll("input[name=tags]")];
+	let chosen = topics.some(box => box.checked);
+	for (const box of topics) box.addEventListener("change", () => { chosen = true; });
 	const importable = () => /^(?:https:\/\/)?(?:www\.)?(?:github\.com|huggingface\.co|hf\.co)\/[^/\s]+\/[^/\s]+/i.test(input.value.trim());
 	function reset() {
 		clearTimeout(timer);
@@ -164,6 +168,7 @@
 			control.value = "";
 			if (key === "summary") control.dispatchEvent(new Event("input"));
 		}
+		if (!chosen) for (const box of topics) box.checked = false;
 		origin.value = importable() ? "pending" : "";
 	}
 	async function read(legacy = false) {
@@ -197,9 +202,7 @@
 				if (key === "license") control.closest("details").open = true;
 			}
 			origin.value = [...filled].join(",");
-			// Topics are only offered while the person has chosen none.
-			const topics = [...form.querySelectorAll("input[name=tags]")];
-			if (!topics.some(box => box.checked)) for (const box of topics) box.checked = (page.tags || []).includes(box.value);
+			if (!chosen) for (const box of topics) box.checked = (page.tags || []).includes(box.value);
 			form.dispatchEvent(new Event("change"));
 			status.replaceChildren();
 			if (page.owner) {

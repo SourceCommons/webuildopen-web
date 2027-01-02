@@ -119,7 +119,7 @@ export async function action({ request, context }: Route.ActionArgs) {
 		let selection: string[] | undefined;
 		if (form.has("tags") && !content.isMissing) {
 			const parsed = tagField(true).safeParse(form.get("tags"));
-			if (!parsed.success) return fail({ tags: { key: "error.tags.unknown" } });
+			if (!parsed.success) return fail({ tags: { key: parsed.error.issues[0]?.message === "error.tags.many" ? "error.tags.many" : "error.tags.unknown" } });
 			selection = parsed.data;
 		}
 		const result = await attempt(async () => {

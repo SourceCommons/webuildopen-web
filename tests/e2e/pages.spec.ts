@@ -247,7 +247,7 @@ test("an assistant can write a page, and the person reads it again before publis
 	expect(filled).not.toContain("…");
 	await page.goto(filled);
 	await expect(page.getByText("Ce formulaire a été prérempli.")).toBeVisible();
-	await expect(page.getByLabel("Nom")).toHaveValue("Atlas de poche");
+	await expect(page.getByLabel("Nom", { exact: true })).toHaveValue("Atlas de poche");
 	await expect(page.getByLabel("Description")).toHaveValue("Garder ses cartes hors ligne & les partager.");
 	await expect(page.getByLabel("Adresse (facultatif)")).toHaveValue("https://example.org/atlas");
 
@@ -746,7 +746,7 @@ test("the switch of a page leaves the messages alone, and the lists keep their p
 	await expect(page.getByText("Agreed on keeping the spelling.")).toBeHidden();
 });
 
-test("a tag has one English name and its own page, separate from communities", async ({ page }) => {
+test("a tag is written in the language of the reader and its own page, separate from communities", async ({ page }) => {
 	for (const path of ["/fr", "/fr/ajouter"]) {
 		await page.goto(path);
 		await expect(page.locator("#spaces, [name=picked]")).toHaveCount(0);
