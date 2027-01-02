@@ -1,4 +1,5 @@
 import { data, redirect } from "react-router";
+import { missingProviderEmail } from "~/lib/auth/identities";
 import { HOME, pagePath, safeInternalPath } from "~/lib/i18n/paths";
 import { getServices } from "~/lib/services.server";
 import type { Route } from "./+types/auth-callback";
@@ -12,7 +13,7 @@ export async function loader({ request, context }: Route.LoaderArgs) {
 	const pending = session.takeNext();
 	const next = safeInternalPath(pending, HOME);
 	const link = session.takeLink();
-	const missingEmail = /error getting user email from external provider|email (?:not found|is required)/i.test(url.searchParams.get("error_description") ?? "");
+	const missingEmail = missingProviderEmail(url);
 	if (link) {
 		const valid = pending && user?.id === link.userId && link.expires > Date.now();
 		const linked = valid && await auth.finishLink?.(url, link.provider, link.userId).catch(() => false);

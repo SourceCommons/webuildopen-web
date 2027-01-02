@@ -70,7 +70,7 @@ function Section({ expanded, section, here, limits, offering, current, failed: l
 			{(section.todo.text || section.canEdit) && <details className="section-fold" open={expanded === "tasks-" + id || !!error("task","add_task")}>
 				<summary>{t("task.list")}{section.taskIds.length > 0 && <span> ({section.taskIds.length})</span>}</summary>
 				<Tasks ids={section.taskIds} href={ref.href} target={id} todo={section.todo.text} lang={section.todo.lang} names={section.names} canEdit={section.canEdit}
-				limit={limits.goal} error={error("task", "add_task")} />
+					limit={limits.goal} error={error("task", "add_task")} />
 			</details>}
 			{(section.solutions.length > 0 || isOpen) && <details className="section-fold" open={offers || expanded === "solutions-" + id}>
 				<summary>{t("solution.list")} <span>({section.solutions.length})</span></summary>

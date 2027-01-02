@@ -917,7 +917,7 @@
 	"build.index": "Section index",
 	"task.list": "Tasks",
 	"sign_in.check_x": "Check my email on X",
-	"flash.provider_email": "The provider did not share a verified email. On X, confirm your email and allow access to it, or choose another sign-in method.",
+	"flash.provider_email": "The provider did not share a verified email. Confirm your email on X or choose another sign-in method.",
 	"expert.who": "Who can share their expertise here?",
 	"expert.invitees": "Pre-approved profiles",
 	"expert.another": "Add a person",

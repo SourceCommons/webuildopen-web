@@ -64,7 +64,7 @@ https://<project>.supabase.co/auth/v1/callback
   Supabase does not announce this method to the site: `SIGN_IN_WITH_X` shows or hides the button.
   If Auth logs report “Error getting user email from external provider”, X did not supply a confirmed email.
   Check the email on the selected X account and the app permission above. Supabase requests `users.email` itself.
-  Sign-in without an email depends on the provider's email-optional setting. Never infer an address from a handle.
+  In Supabase, **Authentication → Providers → X → Allow users without an email** controls sign-in for these accounts.\n  The setting does not verify an email or a professional affiliation. Never infer an address from a handle.
   Test switching between two X accounts with the same callback and a fresh authorization after signing out.
 - **Email**: keep it closed until a sending service is set in **SMTP Settings**, since the one of Supabase only writes to the team
   of the project. When you open it, also raise **Rate Limits**, since every request comes from the addresses of Cloudflare, and

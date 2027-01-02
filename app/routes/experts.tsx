@@ -49,13 +49,16 @@ export async function loader(args: Route.LoaderArgs) {
 	const { build, services, here, path, view, manage, content } = await access(args);
 	const { session, images, user } = services;
 	const lang = requestLang(args.request);
+	let displayed = content.settings;
 	if (view === "questionnaire") {
 		const people = content.settings.targets.people ?? [];
 		const profiles = await services.repository.getItems(people.filter(p => p.network === "site").map(p => p.identifier));
-		for (const p of people) if (p.network === "site") {
+		// Keep the verified page ID in storage, including in the cookie-backed demo.
+		displayed = { ...content.settings, targets:{...content.settings.targets, people: people.map(p => {
+			if (p.network !== "site") return p;
 			const page = profiles.get(p.identifier);
-			p.identifier = page ? "@" + page.slugs.en : "";
-		}
+			return { ...p, identifier:page ? "@" + page.slugs.fr : "" };
+		}) } };
 	}
 	const opinion = content.opinions.find(one => one.id === view && one.state === "published");
 	if (!manage && view !== "write" && !opinion && !(view === "results" && content.settings.publish)) throw data(null, { status: 404 });
@@ -64,7 +67,7 @@ export async function loader(args: Route.LoaderArgs) {
 	const saved = draft?.kind === "expert:" + build.id && draft.version === content.settings.version ? draft : null;
 	return {
 		page: pageInfo(lang, { title, path, description: title, noindex: !opinion }),
-		here, path, view, manage, build: itemRef(lang, build), content, opinion,
+		here, path, view, manage, build: itemRef(lang, build), content:{ ...content, settings:displayed }, opinion,
 		invite: invitation(args.request, services.origin, itemRef(lang, build).title, here).message,
 		saved, responses: saved?.responses ? answerSchema.parse(JSON.parse(saved.responses)) : {},
 		photos: !!images && !!user,

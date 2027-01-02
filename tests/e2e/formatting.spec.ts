@@ -53,9 +53,9 @@ test("request questions and Markdown survive language, sign-in, publication and 
 		title: "Inventaire botanique", summary: "Comparer les **plantes**.\n> Usage local", goal: "Chaque plante a son nom.",
 		body: "Consulter [le guide](https://example.org/a).", already: "++Données++", todo: "~~Vérifier~~",
 	};
-	const questions = () => page.locator(".editor .field:has(textarea) > label").allTextContents();
-	const before = await questions();
-	expect(before).toHaveLength(6);
+	const questions = page.locator(".editor .field:has(textarea) > label");
+	await expect(questions).toHaveCount(6);
+	const before = await questions.allTextContents();
 	await expect(page.locator("#body")).toBeHidden();
 	await page.getByText("Préciser la demande (facultatif)").click();
 	for (const [name, value] of Object.entries(fields)) await page.locator("#" + name).fill(value);
@@ -75,7 +75,7 @@ test("request questions and Markdown survive language, sign-in, publication and 
 	await expect(page.locator(".item-more u")).toHaveText("Données");
 	await expect(page.locator(".item-more del")).toHaveText("Vérifier");
 	await page.getByRole("link", { name: "Modifier", exact: true }).first().click();
-	expect(await questions()).toEqual(before);
+	await expect(questions).toHaveText(before);
 	for (const [name, value] of Object.entries(fields)) await expect(page.locator("#" + name)).toHaveValue(value);
 	await page.locator("#todo").fill("Lire `README`");
 	await page.getByRole("button", { name: "Enregistrer", exact: true }).click();

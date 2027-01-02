@@ -77,7 +77,7 @@ export function QuestionnaireEditor({ config, message }: { config: Settings; mes
 		</fieldset>
 		{config.questions.map((q, i) => <QuestionEditor key={q.id} q={q} i={i} count={config.questions.length} />)}
 		<div className="row">
-			<button name="action" value="save" className="primary">{t(people.some(p => p.identifier) ? "expert.invite_save" : "edit.button")}</button>
+			<button name="action" value="save" className="primary"><span className="save-invites">{t("expert.invite_save")}</span><span className="save-questions">{t("edit.button")}</span></button>
 			{config.questions.length < 24 && <button className="as-link" name="action" formNoValidate value="append"
 				formAction={"#question-" + config.questions.length}>{t("expert.add")}</button>}
 		</div>

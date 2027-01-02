@@ -2792,3 +2792,6 @@ main blockquote > :last-child { margin-bottom: 0; }
 .held-project { margin: 10px 0; }
 .hold-form { max-width: 38rem; padding: 12px 0; }
 .hold-form select { max-width: 100%; }
+.questionnaire:has(.invitee input:not(:placeholder-shown)) .save-questions,
+.questionnaire:not(:has(.invitee input:not(:placeholder-shown))) .save-invites { display: none; }
+#assignment[open] { flex-basis: 100%; min-width: 0; }
