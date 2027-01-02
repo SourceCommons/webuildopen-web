@@ -42,6 +42,27 @@ it("keeps grants, keys and submissions private, even between inboxes", async () 
 	expect(await base.as(owner, read, [id])).toHaveLength(1);
 });
 
+it("keeps the assigned email private and lets only its verified owner publish the held solution once", async () => {
+	const claimant = await base.signUp("Builder");
+	const { id } = (await base.as(null, submit, [token, credited("Held project")]))[0]!;
+	const { revision } = (await base.as(owner, read, [id]))[0]!;
+	const { request } = (await base.as(owner,"select publish($1) as request", [{ item:newItem("Need", {type:"api",isMissing:true}),maintain:true }]))[0]!;
+	const hold = "select hold_project($1,$2,$3,'email','builder@example.org')";
+	await expect(base.as(other,hold,[id,revision,request])).rejects.toThrow("error.draft.changed");
+	await base.as(owner,hold,[id,revision,request]);
+	const previews = await base.as<{ preview: { id:string } }>(null, "select held_projects($1,null) as preview",[request]);
+	expect(JSON.stringify(previews)).not.toContain("builder@");
+	expect(previews[0]?.preview).toMatchObject({ title:"Held project",eligible:false });
+	const link = [previews[0]!.preview.id];
+	const claim = "select claim_project($1) as page";
+	await expect(base.as(other,claim,link)).rejects.toThrow("error.draft.owner");
+	await expect(base.as(owner,approve,[id,revision])).rejects.toThrow("error.draft.changed");
+	const { page } = (await base.as(claimant.id,claim,link))[0]!;
+	expect(await base.as(claimant.id,"select private.is_maintainer($1) as mine",[page])).toEqual([{mine:true}]);
+	expect(await base.as(null,"select solutions from item_cards where id=$1",[request])).toEqual([{solutions:[page]}]);
+	await expect(base.as(claimant.id,claim,link)).rejects.toThrow("error.draft.owner");
+});
+
 it.each([["project", false], ["api", false], ["data", true]] as const)("publishes %s once, after edits", async (type, isMissing) => {
 	const item = credited("Initial", { type, isMissing, url: isMissing ? null : "https://example.org/" + type });
 	const { id } = (await base.as(null, submit, [token, item]))[0]!;
