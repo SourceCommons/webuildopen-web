@@ -331,4 +331,7 @@ test("the expert directory leaves out invitation-only calls",async({page})=>{
 	await expect(page.locator(".expert-calls h1")).toHaveText("Share your expertise");
 	await expect(page.locator(".expert-calls li")).toHaveCount(0);
 	await expect(page.locator(".expert-calls .empty")).toBeVisible();
+	await expect(page.locator(".expert-calls a[href='/news/messages']")).toBeVisible();
+	await page.goto("/sign-in?tab=admin");
+	await expect(page.getByText(/once their first opinion is published/)).toBeVisible();
 });

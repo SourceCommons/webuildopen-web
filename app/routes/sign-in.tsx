@@ -195,6 +195,9 @@ export default function SignIn({ loaderData, actionData }: Route.ComponentProps)
 				{message}
 				{directory && <section>
 					<h2>{plural("admin.accounts", directory.length)}</h2>
+					{!directory.some(person=>person.expert) && <p className="meta">
+						<span className="expert-seal" aria-hidden="true" /> {t("expert.fields_pending")}
+					</p>}
 					<ErrorText error={actionData?.error} />
 					<ul className="account-list">
 						{directory.map(person => <li id={"person-"+person.id} key={person.id}>

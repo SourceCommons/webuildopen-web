@@ -96,6 +96,8 @@ test.describe("an existing discussion without JavaScript", () => {
 		await expect(edit).toHaveValue(/^I have 80 pages/);
 		await edit.fill("I have **80 pages**.\n\n```\n++untouched++\n```");
 		await own.getByRole("button", { name: "Enregistrer" }).click();
+		// Wait for the redirected document before testing persistence across a reload.
+		await expect(own.locator("strong")).toHaveText("80 pages");
 		await page.reload();
 		await expect(own.locator("strong")).toHaveText("80 pages");
 		await expect(own.locator("pre code")).toHaveText("++untouched++");
