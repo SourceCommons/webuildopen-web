@@ -15,7 +15,7 @@ test("an unsuccessful search can be revised without scripts in either language",
 		await expect(search).toHaveValue("zzzzzz");
 		await search.fill(term);
 		await search.press("Enter");
-		await expect(page).toHaveURL(path + "?q=" + term);
+		await expect(page).toHaveURL("/search?q=" + term);
 	}
 });
 

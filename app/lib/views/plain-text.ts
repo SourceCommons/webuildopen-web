@@ -3,7 +3,7 @@ import type { AddKind } from "./addition";
 import type { Repository } from "../repository/types";
 import { isPeople, isUsable, kindOf, reusable, type Item, type ItemCard, type Lang, type Link, type Verb } from "../domain/types";
 import { formatNumber, languageName, licenseText, type MessageKey, t, verbBefore } from "../i18n/messages";
-import { itemPath, itemTextPath, pagePath, searchTextPath } from "../i18n/paths";
+import { inLang, itemPath, itemTextPath, pagePath, searchTextPath } from "../i18n/paths";
 import { findItems } from "./find";
 import { type LinkSentence, linkSentences } from "./links-view";
 import { asListMarkdown } from "./rich-text";
@@ -127,7 +127,7 @@ export function itemMarkdown(lang: Lang, item: ItemCard, around: Surroundings, o
 		[fieldKey(item, "already"), bullets(already)],
 		[fieldKey(item, "todo"), bullets(todo)],
 		["item.links", around.sentences.map(({ verb, others }) =>
-			`- ${verbBefore(lang, verb, others[0]?.title ?? "")}${others.map((one) => link(one.title, `${origin}${one.href}.md`)).join(", ")}`).join("\n")],
+			`- ${verbBefore(lang, verb, others[0]?.title ?? "")}${others.map((one) => link(one.title, origin + inLang(lang, `${one.href}.md`))).join(", ")}`).join("\n")],
 		["review.title", [
 			...said(around.reviews ?? []), around.users?.length ? t(lang, "review.users", { people: around.users.join(", ") }) : "",
 		].filter(Boolean).join("\n\n")],

@@ -111,7 +111,7 @@ test.describe("without JavaScript", () => {
 
 		await page.getByLabel("Votre message").fill("Un premier commentaire.");
 		await page.locator("#reply > button").click();
-		await expect(page).toHaveURL(/connexion\?next=/);
+		await expect(page).toHaveURL(/sign-in\?next=/);
 		expect(page.url()).not.toContain("commentaire");
 		await page.getByRole("button", { name: "Continuer avec Google" }).click();
 		await page.getByRole("button", { name: "Continuer comme Émile" }).click();
@@ -386,7 +386,7 @@ test("the search on the front page finds related pages", async ({ page }) => {
 	const search = page.getByRole("searchbox", { name: "Rechercher" });
 	await search.fill("maps");
 	await page.getByRole("button", { name: "Rechercher" }).click();
-	await expect(page).toHaveURL(/recherche/);
+	await expect(page).toHaveURL(/\/search\?/);
 	// Only French has this article: "des" belongs to the name elsewhere.
 	await visit(page, "en:/search?from=home&q=des+moines");
 	await expect(page.locator("h1")).toContainText("des moines");
@@ -695,7 +695,7 @@ test("the plain add form finds an interrupted sign-in and the most recent edits"
 	await page.locator("#title").fill("Girofle");
 	await page.locator("#summary").fill("Un potager partagé.");
 	await page.locator(".publish-row .primary").click();
-	await expect(page).toHaveURL(/connexion/);
+	await expect(page).toHaveURL(/sign-in/);
 	await visit(page, "fr:/add");
 	await expect(page.locator("#title")).toHaveValue("Girofle");
 	await page.locator("#title").fill("Giroflée");

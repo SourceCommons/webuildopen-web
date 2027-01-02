@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signIn, visit } from "./helpers";
 
-const path = "en:/transcribed-old-registers";
+const path = "/transcribed-old-registers";
 
 test("the most upvoted thread comes first, while its replies keep their publication order", async ({ page }) => {
 	await signIn(page, "en", "Ruth", path);
@@ -47,7 +47,7 @@ test("the most upvoted thread comes first, while its replies keep their publicat
 
 test("a guest returns to the right thread after signing in, even without scripts", async ({ browser }) => {
 	const page = await browser.newPage({ javaScriptEnabled: false });
-	await visit(page, path);
+	await visit(page, "en:" + path);
 	await page.locator("#message-m1 .reply-link").click();
 	await page.locator("#reply-m1-text").fill("Here is a **source**.");
 	await page.getByRole("button", { name: "Post reply" }).click();
@@ -76,7 +76,7 @@ test("an open request uses its red link colour for the vote on the list and page
 	const share = page.locator(".actions-row:has(.request-up) .share-icon").first();
 	await expect(share).toHaveCSS("background-color", "rgb(185, 70, 70)");
 	await expect(vote).toHaveCSS("background-color", "rgb(185, 70, 70)");
-	await visit(page, path);
+	await visit(page, "en:" + path);
 	await expect(vote).toHaveCSS("background-color", "rgb(185, 70, 70)");
 	await expect(page.locator(".threads .request-up")).toHaveCount(0);
 	await expect(share).toHaveCSS("background-color", "rgb(185, 70, 70)");

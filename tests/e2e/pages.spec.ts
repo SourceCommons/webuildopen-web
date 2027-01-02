@@ -336,12 +336,12 @@ test("every address follows the browser, then the person", async ({ browser }) =
 
 	const page = await open("fr-FR", "/tree-reader?lang=en");
 	await expect(page.locator("html")).toHaveAttribute("lang", "fr");
-	await expect(page.locator("h1")).toHaveText("Lecteur d’arbres");
+	await expect(page).toHaveTitle(/^Lecteur d’arbres/);
 	await page.goto("/tree-reader#discussion");
 	await page.locator(".language-choice summary").click();
 	await page.getByRole("contentinfo").getByRole("button", { name: "English", exact: true }).click();
 	await expect(page).toHaveURL("/tree-reader");
-	await expect(page.locator("h1")).toHaveText("Tree reader");
+	await expect(page).toHaveTitle(/^Tree reader/);
 	// The choice is kept for the next visits, on every address.
 	await page.goto("/");
 	await expect(page.locator("html")).toHaveAttribute("lang", "en");
@@ -394,7 +394,7 @@ test("a shared profile has its own round portrait and a private message link", a
 	const bytes = await result.body();
 	expect([bytes.readUInt32BE(16), bytes.readUInt32BE(20)]).toEqual([1200, 630]);
 	await page.getByRole("link", { name: "Écrire un message privé" }).click();
-	await expect(page).toHaveURL(/connexion.*messages%3Fwith%3Druth/);
+	await expect(page).toHaveURL(/sign-in.*messages%3Fwith%3Druth/);
 });
 
 test("a private thread can be revised without appearing on the profile", async ({ page }) => {

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { signIn, visit } from "./helpers";
 
 test("the recipient edits a private draft before publishing it", async ({ page }) => {
-	const inbox = "fr:/news/drafts";
+	const inbox = "/news/drafts";
 	expect((await page.goto(inbox))?.status()).toBe(404);
 	await signIn(page, "fr", "Émile", "/news");
 	await page.getByRole("link", { name: "Brouillons des agents (1)" }).click();
@@ -61,7 +61,7 @@ test("only the superadmin can claim an unowned request", async ({ page }) => {
 });
 
 test("declining requires a private explanation and closes the preview", async ({ page }) => {
-	const inbox = "fr:/news/drafts";
+	const inbox = "/news/drafts";
 	await signIn(page, "fr", "Émile", inbox);
 	await page.getByRole("link", { name: "Pocket Atlas" }).click();
 	const preview = page.url();

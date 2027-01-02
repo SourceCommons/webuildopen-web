@@ -12,7 +12,7 @@ test("saying one uses a project, then reviewing it with a verified domain", asyn
 	await use.getByText("J’utilise ce projet").click();
 	await use.getByLabel("Votre avis").fill("Mon premier avis");
 	await use.getByRole("button", { name: "Publier" }).click();
-	await expect(page).toHaveURL(/connexion\?next=/);
+	await expect(page).toHaveURL(/sign-in\?next=/);
 	await page.getByRole("button", { name: "Continuer avec Google" }).click();
 	await page.getByRole("button", { name: "Continuer comme Ruth" }).click();
 	await expect(use.getByLabel("Votre avis")).toHaveValue("Mon premier avis");
