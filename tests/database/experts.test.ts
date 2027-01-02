@@ -103,3 +103,38 @@ it("delivers once for multiple identities, accepts invitees in open calls and al
 	await run(editor,"read_news()");
 	expect(await run(editor,"unread_news()")).toBe(0);
 });
+
+it("enforces conditional answers at the database boundary and never publishes write-ins in totals", async () => {
+	build = String(await run(editor,"publish($1)", [{item:newItem("Field work",{type:"build",goal:"Research"}),maintain:true}]));
+	const branch = crypto.randomUUID();
+	const first = { ...initialQuestion, label:"Sources", type:"multiple", other:true, stats:true,
+		options:["Maps","Books"], min:1, max:3, translated:{to:"fr",label:"Sources",options:["Cartes","Livres"],hint:"",rows:[]} };
+	const second = { ...initialQuestion, id:branch, label:"Why?", team:true, rules:[
+		{source:firstId,op:"is",value:"Books"}, {source:firstId,op:"other",value:""},
+	], any:true };
+	const config = {...initialSettings, language:"en", publish:true, questions:[first,second]};
+	await expect(save(editor,{...config,questions:[second,first]})).rejects.toThrow("expert.rule_error");
+	await save(editor,config);
+	const version = (await read(author,"write")).settings.version;
+	const attempt = (answers:unknown) => submit(author,{version,answers});
+	await expect(attempt({[firstId]:["Maps"],[branch]:["Hidden"]})).rejects.toThrow("expert.answer_error");
+	await expect(attempt({[firstId]:["Books"]})).rejects.toThrow("expert.answer_error");
+	for (const value of ["unlisted","~other:","~other:maps","~other:"+"x".repeat(161)]) {
+		await expect(attempt({[firstId]:[value],[branch]:["Private"]})).rejects.toThrow("expert.answer_error");
+	}
+	const answers = { [firstId]:["Maps","~other:Unique source","~other:Inventory"],[branch]:["Team note"] };
+	await submit(author,{version,answers,replies:{
+		[firstId]:{to:"fr",values:["","Source unique","Inventaire"]},[branch]:{to:"fr",values:["Note interne"]},
+	}});
+	const opinion = (await read(editor,"manage")).opinions[0]!;
+	const raw = (who:string|null,mode:string) => run(who,"expert_page($1,$2)",[build,mode]);
+	expect(JSON.stringify(await raw(editor,"manage"))).toContain("Note interne");
+	await review(editor,opinion.id);
+	const page = JSON.stringify(await raw(null,"public"));
+	expect(page).toContain("Source unique");
+	expect(page).not.toMatch(/Team note|Note interne|rules/);
+	const report = await read(null,"stats");
+	expect(report.totals).toHaveLength(2);
+	expect(report.totals).toContainEqual({id:firstId,row:0,value:"~other:",count:1});
+	expect(JSON.stringify(report)).not.toMatch(/Unique source|Inventaire|Inventory/);
+});
