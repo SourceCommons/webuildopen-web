@@ -34,7 +34,7 @@
 				"text": [
 					"The service you sign in with sends us your identifier, your name, your username, your email address and the address of your picture.",
 					"With GitHub, the site also keeps the list of your public repositories, to offer them when you add a project. You are the only person who sees it on the site.",
-					"Agent drafts and their notes are private. The recipient can edit or discard drafts. Only the approved page becomes public. Publication or account deletion removes the draft and notes.",
+					"Agent drafts and their notes are private. The recipient can edit or discard drafts. Only the approved page becomes public. Publication or account deletion removes the draft and notes. If a draft is declined, its title, address, summary and the reason stay private and are kept until the recipient’s account is deleted.",
 					"The site records when you signed in, so that you do not have to do it again on every page. It may also record an IP address and a browser."
 				]
 			},
@@ -51,10 +51,11 @@
 					"Your display name, your picture or drawing, your profile, your pages, your messages in public discussions and the history of your changes can be seen by everyone, search engines included.",
 					"The first display name comes from GitHub or X. With Google, the site picks a neutral one. You can change it on your profile.",
 					"Messages previously posted on profiles remain public.",
-					"When you say that you use a project or a resource, your name and your review appear on its page. You can take them back.",
+					"When you say that you use a project, your name and your review appear on its page. You can take them back.",
 					"If Google or GitHub confirmed your email, the site can show its domain on that page, under the title and next to your name, for example “@university.example”. Nothing appears without your consent, given for each page, and you can withdraw it. Your full address stays private. The site leaves out the mailboxes open to anyone that it knows, such as Gmail.",
 					"Anyone can see the number of views and reactions on a page. To count just one view per 60 seconds, the site generates a code from your IP address and the page. The code expires after 60 seconds and is cleared on the next counted page visit anywhere on the site. The counter does not store your IP address.",
 					"Your reaction is linked to your account. Only the totals are public. You can change or remove your reaction. Deleting your account also removes your reactions.",
+					"When someone invites you by email, the address they type stays private. It is used to show you the invitation when you sign in.",
 					"When you report a message, only moderators see your report."
 				]
 			},
@@ -74,7 +75,7 @@
 			{
 				"title": "Who processes it?",
 				"text": [
-					"Supabase keeps accounts, texts and uploaded photos, on servers in Canada.",
+					"Supabase keeps accounts, texts and uploaded photos and drawings, on servers in Canada.",
 					"Cloudflare hosts the site, translates published texts and private messages and resizes photos, on its servers around the world. Cloudflare commits not to train models with these texts.",
 					"GitHub, Google or X know that you sign in to the site if you use them to do so. Their own rules apply."
 				]
@@ -82,7 +83,7 @@
 			{
 				"title": "How long is it kept?",
 				"text": [
-					"Your account and what you publish stay until you ask for their deletion.",
+					"Your account and what you publish stay until you delete them or ask us to.",
 					"When an account is deleted, its profile, profile discussion, picture and sign-in data are deleted too. All private conversations and their translations are removed for both participants. Other pages and public messages on other pages remain online without the author’s name. You can ask to have them deleted as well."
 				]
 			},
@@ -108,7 +109,7 @@
 			{
 				"title": "The site",
 				"text": [
-					"We Build Open is a directory of projects, resources and requests, offered free of charge by Source Commons Inc., a company based in Montréal, Québec. Its Québec enterprise number (NEQ) is 1182342874.",
+					"We Build Open is a directory of projects, group builds and requests, offered free of charge by Source Commons Inc., a company based in Montréal, Québec. Its Québec enterprise number (NEQ) is 1182342874.",
 					"By creating an account or publishing, you accept these terms."
 				]
 			},
@@ -116,15 +117,15 @@
 				"title": "Your account",
 				"text": [
 					"You are responsible for what is published with your account. Do not pretend to be another person or an organisation.",
-					"You can ask for your account to be deleted by writing to {email}."
+					"You can delete your account from the “My account” page, or ask us to by writing to {email}."
 				]
 			},
 			{
 				"title": "What you publish",
 				"text": [
-					"Your texts and photos remain yours. You allow us to keep, show, translate and format them to run the site.",
+					"Your texts, photos and drawings remain yours. You allow us to keep, show, translate and format them to run the site.",
 					"Only publish what you have the right to publish.",
-					"The projects and resources in the directory keep their own licence. Check it with their author before using them."
+					"The projects in the directory keep their own licence. Check it with their author before using them."
 				]
 			},
 			{

@@ -34,7 +34,7 @@
 				"text": [
 					"Le service de connexion choisi nous transmet votre identifiant, votre nom, votre nom d’utilisateur, votre adresse courriel et l’adresse de votre photo.",
 					"Si vous utilisez GitHub, le site conserve aussi la liste de vos dépôts publics pour vous les proposer lors de l’ajout d’un projet. Seul votre compte donne accès à cette liste sur le site.",
-					"Les brouillons envoyés par des agents et leurs notes restent privés. Le compte destinataire peut les modifier ou les supprimer. Seule la fiche validée devient publique. Les brouillons et les notes sont effacés lors de la publication ou de la suppression du compte.",
+					"Les brouillons envoyés par des agents et leurs notes restent privés. Le compte destinataire peut les modifier ou les supprimer. Seule la fiche validée devient publique. Les brouillons et les notes sont effacés lors de la publication ou de la suppression du compte. Si un brouillon est refusé, son titre, son adresse, son résumé et le motif du refus restent privés et sont conservés jusqu’à la suppression du compte destinataire.",
 					"Le site enregistre la date de connexion pour maintenir votre session d’une page à l’autre. Il peut aussi noter une adresse IP et un navigateur."
 				]
 			},
@@ -51,10 +51,11 @@
 					"Votre nom affiché, votre photo ou votre dessin, votre profil, vos pages, vos messages dans les discussions publiques et l’historique de vos modifications sont visibles par tout le monde, moteurs de recherche compris.",
 					"Le nom affiché au départ vient de GitHub ou de X. Avec Google, le site en choisit un neutre. Vous pouvez le changer sur votre profil.",
 					"Les messages déjà publiés sur un profil restent publics.",
-					"Quand vous dites que vous utilisez un projet ou une ressource, votre nom et votre avis apparaissent sur sa fiche. Vous pouvez les retirer.",
+					"Quand vous dites que vous utilisez un projet, votre nom et votre avis apparaissent sur sa fiche. Vous pouvez les retirer.",
 					"Si votre courriel est confirmé par Google ou GitHub, le site peut montrer son domaine sur la fiche concernée, sous le titre et à côté de votre nom, par exemple « @universite.example ». Rien n’apparaît sans votre accord, donné pour chaque fiche, et vous pouvez le retirer. Votre adresse complète reste privée. Le site écarte les messageries ouvertes à tous qu’il connaît, comme Gmail.",
-					"Tout le monde peut voir le nombre de visites et de réactions sur une fiche. Pour compter une seule visite en 60 secondes, le site calcule un code à partir de votre adresse IP et de la fiche. Ce code expire après 60 secondes. Le site l’efface dès que quelqu’un ouvre ensuite une fiche de projet, de ressource ou de demande. Le compteur ne conserve pas votre adresse IP.",
+					"Tout le monde peut voir le nombre de visites et de réactions sur une fiche. Pour compter une seule visite en 60 secondes, le site calcule un code à partir de votre adresse IP et de la fiche. Ce code expire après 60 secondes. Le site l’efface dès que quelqu’un ouvre ensuite la page d’un projet, d’un chantier ou d’une demande. Le compteur ne conserve pas votre adresse IP.",
 					"Votre réaction est liée à votre compte. Vous pouvez la modifier ou la retirer. Seul le nombre de réactions est public. Supprimer votre compte efface aussi vos réactions.",
+					"Si quelqu’un vous invite par courriel, l’adresse saisie reste privée. Elle sert à vous montrer l’invitation quand vous vous connectez.",
 					"Seule l’équipe de modération voit vos signalements."
 				]
 			},
@@ -74,7 +75,7 @@
 			{
 				"title": "Qui les traite ?",
 				"text": [
-					"Supabase garde les comptes, les textes et les photos envoyées, sur des serveurs au Canada.",
+					"Supabase garde les comptes, les textes, les photos et les dessins envoyés, sur des serveurs au Canada.",
 					"Cloudflare héberge le site, traduit les textes publiés et les messages privés et redimensionne les photos, sur ses serveurs dans le monde entier. Cloudflare s’engage à ne pas entraîner de modèles avec ces textes.",
 					"Si vous passez par GitHub, Google ou X, le service choisi est informé de votre connexion au site. Ses propres règles s’appliquent."
 				]
@@ -82,7 +83,7 @@
 			{
 				"title": "Combien de temps sont-elles conservées ?",
 				"text": [
-					"Votre compte et vos publications restent tant que vous ne demandez pas leur suppression.",
+					"Votre compte et vos publications restent jusqu’à ce que vous les supprimiez ou nous demandiez de le faire.",
 					"Quand un compte est supprimé, son profil, sa discussion, sa photo et ses données de connexion le sont aussi. Tous ses échanges privés et leurs traductions sont effacés pour les deux personnes. Ses autres pages et ses messages publics sur d’autres pages restent en ligne sans son nom. Vous pouvez demander à les faire supprimer aussi."
 				]
 			},
@@ -108,7 +109,7 @@
 			{
 				"title": "Le site",
 				"text": [
-					"We Build Open est un annuaire de projets, de ressources et de demandes, proposé gratuitement par Source Commons Inc., une entreprise établie à Montréal, au Québec. Son numéro d’entreprise du Québec (NEQ) est le 1182342874.",
+					"We Build Open est un annuaire de projets, de chantiers et de demandes, proposé gratuitement par Source Commons Inc., une entreprise établie à Montréal, au Québec. Son numéro d’entreprise du Québec (NEQ) est le 1182342874.",
 					"En créant un compte ou en publiant, vous acceptez ces conditions."
 				]
 			},
@@ -116,15 +117,15 @@
 				"title": "Votre compte",
 				"text": [
 					"Vous êtes responsable de ce qui est publié avec votre compte. Ne vous faites pas passer pour une autre personne ou une organisation.",
-					"Vous pouvez demander la suppression de votre compte en écrivant à {email}."
+					"Vous pouvez supprimer votre compte depuis la page « Mon compte », ou nous le demander en écrivant à {email}."
 				]
 			},
 			{
 				"title": "Ce que vous publiez",
 				"text": [
-					"Vos textes et vos photos restent à vous. Vous nous autorisez à les conserver, à les afficher, à les traduire et à les mettre en forme pour faire fonctionner le site.",
+					"Vos textes, vos photos et vos dessins restent à vous. Vous nous autorisez à les conserver, à les afficher, à les traduire et à les mettre en forme pour faire fonctionner le site.",
 					"Publiez seulement ce que vous avez le droit de publier.",
-					"Les projets et les ressources de l’annuaire gardent leur propre licence. Vérifiez-la chez leur auteur avant de les utiliser."
+					"Les projets de l’annuaire gardent leur propre licence. Vérifiez-la chez leur auteur avant de les utiliser."
 				]
 			},
 			{

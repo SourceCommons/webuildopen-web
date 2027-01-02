@@ -10,7 +10,7 @@ import type { Route } from "./+types/legal";
 
 const TEXTS = { fr, en } satisfies Record<Lang, unknown>;
 /** To change with the texts. */
-const UPDATED = { privacy: "2027-01-02", terms: "2026-12-30" };
+const UPDATED = { privacy: "2027-01-02", terms: "2027-01-02" };
 
 /** The privacy page and the terms of use: same form, other words. */
 export function loader({ request }: Route.LoaderArgs) {
