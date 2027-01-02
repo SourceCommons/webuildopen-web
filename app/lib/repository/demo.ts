@@ -53,7 +53,8 @@ const building = (graph: Graph, item: Item) => {
 		const needing = new Set(sections.flatMap((one) => linkedTo(graph, "needs", one.id).map(({ id }) => id)));
 		return {
 			canArrange: worksOn(graph, item), neededBy: needing.size,
-			sections: sections.length, sectionsDone: sections.filter((one) => one.outcome || !one.isMissing).length,
+			sections: sections.length, sectionsDone: sections.filter((one) => one.outcome ? one.outcome === "solved" : !one.isMissing).length,
+			sectionsClosed: sections.filter((one) => one.outcome && one.outcome !== "solved").length,
 		};
 	}
 	const build = buildOf(graph, item.id);

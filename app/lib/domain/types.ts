@@ -93,9 +93,10 @@ export interface ItemCard extends Item {
 	buildId?: string;
 	/** On a group build and its sections: this person is on its team, contributors included. */
 	canArrange?: boolean;
-	/** How many requests a group build gathers, and how many of them are done. */
+	/** How many requests a group build gathers, how many are solved, and how many closed another way. */
 	sections?: number;
 	sectionsDone?: number;
+	sectionsClosed?: number;
 	/** What GitHub says of the repository, read once a day. */
 	github?: {
 		stars: number; pushedAt: string; owner?: string | null; organization: boolean;

@@ -158,10 +158,13 @@ export interface ListEntry {
 	/** How many projects need it. Null for what already exists. */
 	needed: number | null;
 	/** How far a group build has gone. */
-	progress: { done: number; total: number } | null;
+	progress: Tally | null;
 	/** Who uses it and under which licence. Null for a request, a standard and a profile. */
 	evidence: Evidence | null;
 }
+
+/** How many sections a group build has, how many are solved, and how many closed without a solution. */
+export interface Tally { done: number; closed: number; total: number }
 
 export function listEntry(lang: Lang, item: ItemCard): ListEntry {
 	const passage = localize(lang, item.text);
@@ -169,7 +172,7 @@ export function listEntry(lang: Lang, item: ItemCard): ListEntry {
 		ref: itemRef(lang, item), summary: passage.fields.summary,
 		summaryLang: passage.lang === lang ? null : passage.lang, pending: passage.state === "pending",
 		needed: item.isMissing ? item.neededBy : (item.type === "build" && item.neededBy) || null,
-		progress: item.sections ? { done: item.sectionsDone ?? 0, total: item.sections } : null,
+		progress: item.sections ? { done: item.sectionsDone ?? 0, closed: item.sectionsClosed ?? 0, total: item.sections } : null,
 		evidence: isUsable(item) ? { reuse: reusable(item), projects: item.usedBy, people: item.users, license: item.license ?? item.github?.license ?? null } : null,
 	};
 }

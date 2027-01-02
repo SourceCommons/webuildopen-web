@@ -110,13 +110,14 @@ export function BuildSections({ build, sections, toGather, canArrange, ...props 
 	canArrange: boolean;
 }) {
 	const { t } = useTexts();
-	const done = sections.filter(({ ref }) => ref.stage !== "request").length;
+	const done = sections.filter(({ state }) => state === "done").length;
+	const closed = sections.filter(({ state }) => state === "moved" || state === "stopped").length;
 	const error = props.failed?.intent === "add_section" ? props.failed.errors.form : undefined;
 	return (
 		<section aria-labelledby="sections" className="build">
 			<div className="section-head">
 				<h2 id="sections">{t("build.sections")}</h2>
-				{sections.length > 0 && <span className="meta"><Progress done={done} total={sections.length} /></span>}
+				{sections.length > 0 && <span className="meta"><Progress done={done} closed={closed} total={sections.length} /></span>}
 			</div>
 			{sections.length === 0 && <p className="empty">{t("build.empty")}</p>}
 			<ol className="build-sections">
