@@ -44,6 +44,8 @@ it("links replies and personal mentions once, only to their recipients, includin
 	await expect(base.as(other, "select * from private.mentions")).rejects.toThrow(/permission denied/);
 	const parent = (await base.as<{id: string}>(reader, "select add_message($1,'en','Hi!') as id", [page]))[0]!.id;
 	await base.as(reader, "select read_news()");
+	// The clock counts in milliseconds here: the reply must not fall in the same one.
+	await new Promise(resolve => setTimeout(resolve, 5));
 	const reply = (await base.as<{id: string}>(writer, "select add_reply($1,$2,'en','Hello @reader! @other @other') as id", [page,parent]))[0]!.id;
 	const audience = (who: string) => base.as<{ id: string }>(who, "select comment_audience($1) as id", [reply]);
 	expect((await audience(writer)).map(row => row.id).toSorted()).toEqual([reader, other].toSorted());
