@@ -3,11 +3,11 @@
 		"state": "online",
 		"fr": {
 			"title": "Des chantiers pour construire ensemble",
-			"text": "Un chantier réunit plusieurs demandes autour d’un même objectif. Chacune en devient une section, avec son objectif, ses tâches et les solutions proposées. Chaque tâche ouvre sa propre discussion. Toute l’équipe peut modifier les sections, y lier des solutions et les marquer comme résolues."
+			"text": "Un chantier réunit plusieurs demandes autour d’un même objectif. Chacune en devient une section, avec ses tâches et les solutions proposées. Invitez une personne avec son pseudo, ici, sur GitHub ou sur X. Toute l’équipe peut modifier les sections et choisir le dessin de fond."
 		},
 		"en": {
 			"title": "Group builds to build together",
-			"text": "A group build brings several requests together around one goal. Each becomes a section, with its own goal, its tasks and the suggested solutions. Each task opens its own discussion. The whole team can edit the sections, link solutions to them and mark them as solved."
+			"text": "A group build brings several requests together around one goal. Each becomes a section, with its tasks and the suggested solutions. Invite people by their name here, on GitHub or on X. The whole team can edit the sections and choose the background drawing."
 		}
 	},
 	{

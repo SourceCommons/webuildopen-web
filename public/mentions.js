@@ -38,16 +38,19 @@
 		});
 	}
 
-	for (const field of document.querySelectorAll("[data-mentions]")) {
+	for (const field of document.querySelectorAll("[data-mentions], [data-people]")) {
+		// An invitation is one name, with or without its @.
+		const people = "people" in field.dataset;
 		const label = field.labels[0];
-		field.parentElement.classList.add("mention-field");
+		const frame = people ? field.parentElement : field;
+		frame.parentElement.classList.add("mention-field");
 		const button = create("button", "@");
 		button.type = "button";
 		button.title = labels.hint;
 		button.setAttribute("aria-label", labels.pick);
 		button.setAttribute("aria-controls", field.id);
 		button.className = "mention-trigger";
-		label.after(button);
+		if (!people) label.after(button);
 
 		const menu = create("div");
 		menu.className = "mention-menu";
@@ -63,7 +66,7 @@
 		field.setAttribute("aria-haspopup", "listbox");
 		// Keep the character count immediately after the field.
 		const count = field.nextElementSibling;
-		(count?.classList.contains("char-count") ? count : field).after(menu);
+		(count?.classList.contains("char-count") ? count : frame).after(menu);
 		let timer, controller, index, completed;
 		function close() {
 			clearTimeout(timer);
@@ -108,7 +111,9 @@
 			if (event.isComposing || document.activeElement !== field || field.selectionStart !== field.selectionEnd) return;
 			const end = field.selectionStart;
 			const before = field.value.slice(0, end);
-			const match = /(?<![\p{L}\p{N}_/@.-])@([\p{L}\p{N}\p{M}'’+._-][\p{L}\p{N}\p{M}'’+._ -]{0,99})?$/u.exec(before);
+			if (people && field.form.elements.network.value !== "site") return;
+			const match = (people ? /^@?([^@/]{1,99})$/u
+				: /(?<![\p{L}\p{N}_/@.-])@([\p{L}\p{N}\p{M}'’+._-][\p{L}\p{N}\p{M}'’+._ -]{0,99})?$/u).exec(before);
 			if (!match || before.split("\x60").length % 2 === 0) return;
 			// Continuing a sentence after choosing a name must not start another search.
 			if (completed && before.startsWith(completed) && match.index < completed.length) return;
@@ -118,7 +123,7 @@
 			const { signal } = controller;
 			timer = setTimeout(async () => {
 				try {
-					const response = await fetch(endpoint + encodeURIComponent(query), { signal });
+					const response = await fetch(endpoint + encodeURIComponent(query) + (people ? "&only=people" : ""), { signal });
 					if (!response.ok) throw new Error();
 					const pages = await response.json();
 					if (signal.aborted) return;
@@ -136,18 +141,18 @@
 						option.addEventListener("mousedown", e => e.preventDefault());
 						option.addEventListener("click", () => {
 							const room = field.maxLength - (field.value.length - end + match.index);
-							const space = !field.value[end] && room > page.handle.length ? " " : "";
+							const space = !people && !field.value[end] && room > page.handle.length ? " " : "";
 							const prefix = before.slice(0, match.index) + page.handle;
 							insert(page.handle + space, match.index, end);
 							if (!status.textContent) {
-								completed = prefix + " ";
+								completed = prefix + space;
 								close();
 							}
 						});
 						list.append(option);
 					});
 					if (!pages.length) status.textContent = labels.none;
-					menu.hidden = false;
+					menu.hidden = people && !pages.length;
 					if (pages.length) activate(0);
 				} catch {
 					if (signal.aborted) return;

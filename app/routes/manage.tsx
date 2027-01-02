@@ -3,6 +3,7 @@ import { ErrorText } from "~/components/forms";
 import { ItemTabs } from "~/components/item-tabs";
 import { CsrfField, useTexts } from "~/components/shell";
 import { TeamEditor } from "~/components/team";
+import { DomainError } from "~/lib/domain/errors";
 import { teamChange } from "~/lib/domain/team";
 import { attempt, checkRate, type FormErrors, readForm } from "~/lib/http/forms";
 import { requestLang } from "~/lib/http/lang";
@@ -56,7 +57,13 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	if (intent === "team" && rights.team) {
 		const result = await attempt(async () => {
 			await checkRate(services, "link");
-			await repository.changeTeam(item.id, teamChange(form));
+			const change = teamChange(form);
+			if (change.member === null && change.network === "site") {
+				const person = (await repository.mentionedPages([change.identifier])).get(change.identifier);
+				if (person?.type !== "person") throw new DomainError("error.team.unknown");
+				change.identifier = person.id;
+			}
+			await repository.changeTeam(item.id, change);
 		});
 		if (result.error) return refuse({ form: result.error });
 		return redirect(itemPath(lang, item.slugs[lang], "manage") + "#team", 303);

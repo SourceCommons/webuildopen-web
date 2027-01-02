@@ -1,5 +1,5 @@
 import type { FormError } from "~/lib/http/forms";
-import { socialProfile, type TeamMember } from "~/lib/domain/team";
+import { NETWORKS, socialProfile, type TeamMember } from "~/lib/domain/team";
 import type { ItemRef } from "~/lib/views/present";
 import { CsrfField, useTexts, WebLink } from "./shell";
 import { ErrorText } from "./forms";
@@ -11,7 +11,7 @@ export function MemberName({ member }: { member: Member }) {
 	const { t } = useTexts();
 	if (member.ref) return <ItemLink item={member.ref} />;
 	const href = socialProfile(member);
-	if (!href) return <>{t("team.email_pending")} · {member.id.slice(0, 5)}</>;
+	if (!href) return <>{member.handle ?? <>{t("team.email_pending")} · {member.id.slice(0, 5)}</>}</>;
 	return <WebLink href={href}><NetworkIcon site={member.network === "github" ? "GitHub" : "X"} />{member.handle}</WebLink>;
 }
 
@@ -21,6 +21,46 @@ function Fields({ member }: { member?: Member }) {
 		<input type="hidden" name="intent" value="team" />
 		{member && <input type="hidden" name="member" value={member.id} />}
 	</>;
+}
+
+const NETWORK_LABELS = { site: "We Build Open", github: "GitHub", x: "X", email: null } as const;
+
+/** One field for an account here, on GitHub or on X, or an email. The answer comes on the management page. */
+export function InviteForm({ action, owner }: { action?: string; owner?: boolean }) {
+	const { t } = useTexts();
+	return (
+		<form method="post" action={action} className="stack invite">
+			<Fields />
+			<div className="team-id">
+				<div role="radiogroup" aria-label={t("team.network")}>
+					{NETWORKS.map(network => {
+						const label = NETWORK_LABELS[network] ?? t("team.email");
+						return (
+							<label key={network} title={label}>
+								<input className="visually-hidden" type="radio" name="network" value={network}
+									defaultChecked={network === "site"} aria-label={label} />
+								<img src={network === "site" ? "/mark.svg" : `/providers/${network}.svg`} alt="" width="18" height="18" />
+							</label>
+						);
+					})}
+				</div>
+				<input id="team-id" data-people={t("mention.pick")} aria-label={t("team.identifier")} autoComplete="off" autoCapitalize="none" spellCheck={false}
+					name="identifier" required maxLength={254} placeholder={t("team.placeholder")} />
+			</div>
+			<div className="row">
+				<select name="operation" aria-label={t("team.role")}>
+					<option value="contributor">{t("team.credit")}</option>
+					<option value="maintainer">{t("team.manage_private")}</option>
+					{owner && <option value="owner">{t("team.owner_social")}</option>}
+				</select>
+				<button>{t("team.invite")}</button>
+			</div>
+			<details className="team-rights meta">
+				<summary className="link-like">{t("team.rights")}</summary>
+				<p>{t("team.hint")}</p>
+			</details>
+		</form>
+	);
 }
 
 export function TeamEditor({ members, open, error }: { members: Member[]; open: boolean; error?: FormError }) {
@@ -54,7 +94,7 @@ export function TeamEditor({ members, open, error }: { members: Member[]; open: 
 							<button className="as-link" name="operation" value="cancel">{t("team.cancel")}</button>
 						)}
 					</form>
-					{m.role !== "owner" && (m.ref?.verified || m.handle) && (
+					{m.role !== "owner" && (m.ref?.verified || (m.handle && m.network !== "site")) && (
 						<details className="transfer">
 							<summary><span className="link-like">{t(m.handle ? "team.designate" : "team.transfer")}</span></summary>
 							<form method="post" className="stack">
@@ -66,37 +106,8 @@ export function TeamEditor({ members, open, error }: { members: Member[]; open: 
 					)}
 				</div>
 			))}
-			<form method="post" className="stack">
-				<Fields />
-				<label htmlFor="team-id"><b>{t("team.add")}</b></label>
-				<div className="team-id">
-					<div role="radiogroup" aria-label={t("team.network")}>
-						{(["email", "github", "x"] as const).map(network => {
-							const label = network === "email" ? t("team.email") : network === "github" ? "GitHub" : "X";
-							return (
-								<label key={network} title={label}>
-									<input className="visually-hidden" type="radio" name="network" value={network}
-										defaultChecked={network === "email"} aria-label={label} />
-									<img src={`/providers/${network}.svg`} alt="" width="18" height="18" />
-								</label>
-							);
-						})}
-					</div>
-					<input id="team-id" autoComplete="off" autoCapitalize="none" spellCheck={false} name="identifier" required maxLength={254} placeholder={t("team.identifier")} />
-				</div>
-				<div className="row">
-					<select name="operation" aria-label={t("team.role")}>
-						<option value="contributor">{t("team.credit")}</option>
-						<option value="maintainer">{t("team.manage_private")}</option>
-						<option value="owner">{t("team.owner_social")}</option>
-					</select>
-					<button>{t("team.add_button")}</button>
-				</div>
-				<details className="team-rights meta">
-					<summary className="link-like">{t("team.rights")}</summary>
-					<p>{t("team.hint")}</p>
-				</details>
-			</form>
+			<h3>{t("team.add")}</h3>
+			<InviteForm owner />
 		</details>
 	);
 }

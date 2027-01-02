@@ -53,6 +53,7 @@ export default [
 	route("images/share/:lang/:id?", "routes/share.tsx"),
 	route("images/badge/:lang/:id", "routes/badge.tsx"),
 	route("images/drafts/:id/:revision", "routes/draft-image.ts"),
+	route("images/builds/:id/:version", "routes/backdrop.ts"),
 	route("images/:id/:version", "routes/item-image.tsx"),
 	route("photos/:id", "routes/photo.tsx"),
 	route("robots.txt", "routes/robots.tsx"),

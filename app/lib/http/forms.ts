@@ -20,9 +20,9 @@ export type FormErrors = Record<string, FormError>;
 const MAX_BODY_BYTES = 64 * 1024;
 
 /** Only signed-in people can send pictures. */
-export function readIllustratedForm(request: Request, services: Services, fileBytes: number = LIMITS.photoBytes) {
+export function readIllustratedForm(request: Request, services: Services) {
 	const upload = services.user && request.headers.get("Content-Type")?.startsWith("multipart/form-data");
-	return readForm(request, services, MAX_BODY_BYTES + (upload ? fileBytes : 0));
+	return readForm(request, services, MAX_BODY_BYTES + (upload ? LIMITS.photoBytes : 0));
 }
 
 /** Reads a form after checking its size and its token. */

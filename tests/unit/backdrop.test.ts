@@ -68,4 +68,10 @@ L1 1"/></a><use xlink:href="#p" x="3"/></svg>`;
 	it("stays under the limit", () => {
 		expect(() => clean(drawing(`<path d="${"M0 0h1".repeat(LIMITS.backdropBytes / 6)}"/>`))).toThrow("error.backdrop.heavy");
 	});
+
+	it("writes the addresses inside the drawing without quotes, as the database expects", () => {
+		const gradient = '<linearGradient id="a"><stop offset="0" stop-color="red"/></linearGradient>';
+		const svg = clean(drawing(`${gradient}<rect width="1" height="1" style="fill:url(&quot;#a&quot;)"/><rect width="1" height="1" fill='url("#a")'/>`));
+		expect(svg.match(/url\(#a\)/g)).toHaveLength(2);
+	});
 });

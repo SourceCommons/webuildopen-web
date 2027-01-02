@@ -7,6 +7,7 @@ import { Feedback } from "~/components/feedback";
 import { data, redirect } from "react-router";
 import { z } from "zod";
 import { BuildSections } from "~/components/build-sections";
+import { BuildTeam } from "~/components/build-team";
 import { ConfirmUse, RequestActions, SolutionList } from "~/components/item-actions";
 import { Tasks } from "~/components/tasks";
 import { DiscardDraft, ErrorText } from "~/components/forms";
@@ -22,13 +23,14 @@ import { StageIcon } from "~/components/stage-icon";
 import { CsrfField, TextToCopy, TopicLabels, useShell, useTexts, WebLink } from "~/components/shell";
 import { picturePath } from "~/lib/domain/drawings";
 import { openIssues, repositoryPath } from "~/lib/domain/mentions";
+import { cleanBackdrop } from "~/lib/domain/backdrop";
 import { allFields, byVisits } from "~/lib/domain/search";
 import { DomainError } from "~/lib/domain/errors";
 import { mark, withCurrent } from "~/lib/domain/edits";
 import { stageOf } from "~/lib/domain/stages";
 import { acceptsImage, isPeople, isLang, isResource, isUsable, reusable, type ItemFields } from "~/lib/domain/types";
 import {
-	attempt, checkRate, type FormErrors, line, paragraphs, parseForm, readForm,
+	attempt, checkRate, type FormErrors, line, paragraphs, parseForm, readIllustratedForm,
 	typedValues, languageChoice, textLanguage,
 } from "~/lib/http/forms";
 import { tagRefs } from "~/lib/domain/tags";
@@ -71,7 +73,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 	const visit = !isPeople(item.type) && request.method === "GET" && headers.get("Sec-Fetch-Dest") === "document"
 		&& !/prefetch|prerender/i.test([headers.get("Sec-Purpose"), headers.get("Purpose")].join(" "))
 		&& !isbot(headers.get("User-Agent") ?? "");
-	const [links, messages, maintained, reported, imageVersion, team, visits, uses, myDomain, mentions, votes] = await Promise.all([
+	const [links, messages, maintained, reported, imageVersion, team, visits, uses, myDomain, mentions, votes, backdrop] = await Promise.all([
 		repository.linksOf([item.id]),
 		repository.messagesOf(item.id, taskId),
 
@@ -85,6 +87,7 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		user && isUsable(item) ? repository.myDomain().catch(() => null) : null,
 		repository.mentionsOf(item.id),
 		isPeople(item.type) ? null : repository.messageVotes(item.id).catch(() => null),
+		item.type === "build" ? repository.backdrops.version(item.id).catch(() => null) : null,
 	]);
 	if (item.stats && visits != null) item.stats.visits = visits;
 	const mentionTasks = await repository.messageTasks(mentions.flatMap(m => m.messageId ?? []));
@@ -223,6 +226,8 @@ export async function loader({ request, params, context }: Route.LoaderArgs) {
 		toGather: toGather.map((one) => itemRef(lang, one)),
 		canTick: isOpenRequest && !!user && !!tabs.edit,
 		imageVersion,
+		backdrop: backdrop && `/images/builds/${item.id}/${backdrop}`,
+		buildTeam: arranges ? { manage: item.canManage ? tabs.manage : null, drawing: repository.backdrops.save ? { version: backdrop } : null } : null,
 		picture: owner ? picturePath(owner) : null,
 		contact: item.verified && owner && owner.id !== user?.id ? messagesPath(lang, owner.id) : null,
 		// Someone who just arrived is shown where to say who they are.
@@ -335,7 +340,7 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 	const lang = requestLang(request);
 	const services = getServices(context);
 	const { repository, limits, session, user } = services;
-	const form = await readForm(request, services);
+	const form = await readIllustratedForm(request, services);
 	const item = await requireItem(repository, lang, params.slug, undefined, 307);
 	const taskId = new URL(request.url).searchParams.get("task") || undefined;
 	if (taskId && !(await repository.taskIds([item.id]))[item.id]?.includes(taskId)) throw data(null, { status: 404 });
@@ -520,6 +525,19 @@ export async function action({ request, params, context }: Route.ActionArgs) {
 			});
 			if (result.error) return refuse({ form: result.error });
 			return intent === "section" ? done("edited", place) : redirect(here + (place || "#todo"), 303);
+		}
+		case "backdrop":
+		case "unpaint": {
+			if (item.type !== "build") throw data(null, { status: 404 });
+			const previous = z.uuid().safeParse(form.get("previous")).data ?? null;
+			const file = form.get("backdrop");
+			const result = await attempt(async () => {
+				await checkRate(services, "edit");
+				if (intent === "unpaint") return repository.backdrops.save?.(item.id, previous, null);
+				if (!(file instanceof File && file.size)) throw new DomainError("error.backdrop");
+				return repository.backdrops.save?.(item.id, previous, cleanBackdrop(new Uint8Array(await file.arrayBuffer())));
+			});
+			return result.error ? refuse({ form: result.error }) : done("backdrop_changed");
 		}
 		case "finish":
 		case "reopen": {
@@ -732,11 +750,19 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 		<h1>{loaderData.task.title}</h1>
 		<div data-item={loaderData.task.id}>{discussion}</div>
 	</>;
+	const title = <ItemHeading item={item} picture={picture} heading={loaderData.heading}
+		original={before && before.title !== item.title ? { title: before.title, from: text.from } : null} />;
 	return (
 		<>
 			<ItemTabs tabs={tabs} current="page" />
-			<ItemHeading item={item} picture={picture} heading={loaderData.heading}
-				original={before && before.title !== item.title ? { title: before.title, from: text.from } : null} />
+			{isBuild ? <header className={loaderData.backdrop ? "build-head with-backdrop" : "build-head"}>
+				{loaderData.backdrop && <div className="backdrop"><img src={loaderData.backdrop} alt="" /></div>}
+				<div className="head-text">
+					{title}
+					<Feedback item={item} detail manage={viewer?.manage} />
+					{loaderData.buildTeam && <BuildTeam {...loaderData.buildTeam} error={(failed("backdrop") ?? failed("unpaint"))?.errors.form} />}
+				</div>
+			</header> : title}
 			{loaderData.partOf && (
 				<div className="part-of">
 					<span>{t("build.part_of")} <ItemLink item={loaderData.partOf.ref} /></span>
@@ -751,7 +777,7 @@ export default function ItemPage({ loaderData, actionData }: Route.ComponentProp
 				</div>
 			)}
 			{facts.proof && <p className="proof">{loaderData.reviews?.users.length || loaderData.reviews?.reviews.length ? <a href="#reviews">{facts.proof}</a> : facts.proof}</p>}
-			<Feedback item={item} detail manage={viewer?.manage && !item.missing} />
+			{!isBuild && <Feedback item={item} detail manage={viewer?.manage && !item.missing} />}
 			<div className="item" data-item={item.id}>
 				<div className="item-text">
 					<ErrorText error={failed("claim")?.errors.form} />
